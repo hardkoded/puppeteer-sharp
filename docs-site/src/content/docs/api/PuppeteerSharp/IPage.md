@@ -3577,7 +3577,7 @@ await Task.WhenAll(
     waitTask,
     page.ClickAsync("#upload-file-button")); // some button that triggers file selection
 
-await waitTask.Result.AcceptAsync('/tmp/myfile.pdf');
+await waitTask.Result.AcceptAsync("/tmp/myfile.pdf");
 ```
 
 
