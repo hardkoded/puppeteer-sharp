@@ -18,7 +18,7 @@ namespace PuppeteerSharp
 
         /// <summary>
         /// Optional factory for <see cref="WebSocket"/> implementations.
-        /// If <see cref="Transport"/> is set this property will be ignored.
+        /// If <see cref="TransportFactory"/> is set this property will be ignored.
         /// </summary>
         WebSocketFactory WebSocketFactory { get; set; }
 
@@ -28,12 +28,12 @@ namespace PuppeteerSharp
         TransportFactory TransportFactory { get; set; }
 
         /// <summary>
-        /// If not <see cref="Transport"/> is set this will be use to determine is the default <see cref="WebSocketTransport"/> will enqueue messages.
+        /// If <see cref="TransportFactory"/> is not set this will be use to determine is the default <see cref="WebSocketTransport"/> will enqueue messages.
         /// </summary>
         bool EnqueueTransportMessages { get; set; }
 
         /// <summary>
-        /// Affects how responses to <see cref="CDPSession.SendAsync"/> are returned to the caller.
+        /// Affects how responses to <see cref="ICDPConnection.SendAsync(string, object, bool, CommandOptions)"/> are returned to the caller.
         /// </summary>
         bool EnqueueAsyncMessages { get; set; }
 

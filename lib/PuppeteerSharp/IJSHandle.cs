@@ -55,9 +55,9 @@ namespace PuppeteerSharp
         Task<IJSHandle> EvaluateFunctionHandleAsync(string pageFunction, params object[] args);
 
         /// <summary>
-        /// Returns a <see cref="Dictionary{TKey, TValue}"/> with property names as keys and <see cref="IJSHandle"/> instances for the property values.
+        /// Returns a <c>Dictionary&lt;string, IJSHandle&gt;</c> with property names as keys and <see cref="IJSHandle"/> instances for the property values.
         /// </summary>
-        /// <returns>Task which resolves to a <see cref="Dictionary{TKey, TValue}"/>.</returns>
+        /// <returns>Task which resolves to a <c>Dictionary&lt;string, IJSHandle&gt;</c> keyed by property name.</returns>
         /// <example>
         /// <code>
         /// var handle = await page.EvaluateExpressionHandle("({window, document})");
