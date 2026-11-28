@@ -539,7 +539,7 @@ namespace PuppeteerSharp
         /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
         /// // → true
         /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
-        /// // → true
+        /// //false
         /// ]]>
         /// </code>
         /// </example>

@@ -33,7 +33,7 @@ namespace PuppeteerSharp.PageCoverage
         Task<CoverageEntry[]> StopCSSCoverageAsync();
 
         /// <summary>
-        /// Stops JS coverage and returns coverage reports for all non-anonymous scripts.
+        /// Stops JS coverage and returns coverage reports for all scripts. Anonymous scripts are included only when <see cref="CoverageStartOptions.ReportAnonymousScripts"/> is enabled.
         /// </summary>
         /// <returns>Task that resolves to the array of coverage reports for all scripts.</returns>
         /// <remarks>

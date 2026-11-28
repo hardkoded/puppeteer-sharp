@@ -60,7 +60,7 @@ namespace PuppeteerSharp
         /// <returns>Task which resolves to a <c>Dictionary&lt;string, IJSHandle&gt;</c> keyed by property name.</returns>
         /// <example>
         /// <code>
-        /// var handle = await page.EvaluateExpressionHandle("({window, document})");
+        /// var handle = await page.EvaluateExpressionHandleAsync("({window, document})");
         /// var properties = await handle.GetPropertiesAsync();
         /// var windowHandle = properties["window"];
         /// var documentHandle = properties["document"];
