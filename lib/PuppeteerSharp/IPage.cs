@@ -592,7 +592,7 @@ namespace PuppeteerSharp
         /// <example>
         /// An example of scraping information from all hyperlinks on the page.
         /// <code>
-        /// var hyperlinkInfo = await page.EvaluateExpressionAsync(@"
+        /// var hyperlinkInfo = await page.EvaluateExpressionAsync<JsonElement>(@"
         ///     Array
         ///        .from(document.querySelectorAll('a'))
         ///        .map(n => ({
