@@ -257,7 +257,7 @@ namespace PuppeteerSharp
         /// > **NOTE** <see cref="GoToAsync(string, int?, WaitUntilNavigation[])"/> either throws an error or returns a main resource response.
         /// The only exceptions are navigation to `about:blank` or navigation to the same URL with a different hash, which would succeed and return `null`.
         ///
-        /// > **NOTE** Headless mode doesn't support navigation to a PDF document. See the <see fref="https://bugs.chromium.org/p/chromium/issues/detail?id=761295">upstream issue</see>.
+        /// > **NOTE** Headless mode doesn't support navigation to a PDF document. See the <see href="https://bugs.chromium.org/p/chromium/issues/detail?id=761295">upstream issue</see>.
         /// </remarks>
         /// <param name="url">URL to navigate page to. The url should include scheme, e.g. https://.</param>
         /// <param name="options">Navigation parameters.</param>

@@ -75,6 +75,7 @@ namespace PuppeteerSharp
         /// </summary>
         /// <returns>A Task that when awaited detaches from the session target.</returns>
         /// <exception cref="T:PuppeteerSharp.PuppeteerException">If the <see cref="Connection"/> is closed.</exception>
+        /// <exception cref="NotImplementedException">When the session belongs to a WebDriver BiDi browser.</exception>
         Task DetachAsync();
 
         /// <summary>

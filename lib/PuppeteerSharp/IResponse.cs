@@ -111,6 +111,7 @@ namespace PuppeteerSharp
         /// Call this from the <see cref="Page.Response"/> event to receive the body while it is still loading.
         /// If the body has already finished loading, the stream contains the whole body as a single chunk.
         /// </remarks>
+        /// <exception cref="NotSupportedException">When the response belongs to a WebDriver BiDi browser, which cannot stream response bodies.</exception>
         /// <returns>A Task which resolves to a stream of the response body.</returns>
         Task<Stream> StreamAsync();
 

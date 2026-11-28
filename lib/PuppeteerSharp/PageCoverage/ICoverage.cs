@@ -24,18 +24,18 @@ namespace PuppeteerSharp.PageCoverage
         Task StartJSCoverageAsync(CoverageStartOptions options = null);
 
         /// <summary>
-        /// Stops JS coverage and returns coverage reports for all non-anonymous scripts.
+        /// Stops CSS coverage and returns coverage reports for all stylesheets.
         /// </summary>
         /// <returns>Task that resolves to the array of coverage reports for all stylesheets.</returns>
         /// <remarks>
-        /// JavaScript Coverage doesn't include anonymous scripts; however, scripts with sourceURLs are reported.
+        /// CSS Coverage doesn't include dynamically injected style tags without sourceURLs.
         /// </remarks>
         Task<CoverageEntry[]> StopCSSCoverageAsync();
 
         /// <summary>
-        /// Stops JS coverage and returns coverage reports for all scripts.
+        /// Stops JS coverage and returns coverage reports for all scripts. Anonymous scripts are included only when <see cref="CoverageStartOptions.ReportAnonymousScripts"/> is enabled.
         /// </summary>
-        /// <returns>Task that resolves to the array of coverage reports for all stylesheets.</returns>
+        /// <returns>Task that resolves to the array of coverage reports for all scripts.</returns>
         /// <remarks>
         /// JavaScript Coverage doesn't include anonymous scripts by default; however, scripts with sourceURLs are reported.
         /// </remarks>

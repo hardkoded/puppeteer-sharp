@@ -74,7 +74,7 @@ namespace PuppeteerSharp
         IBrowser Browser { get; }
 
         /// <summary>
-        /// Whether this <see href="IBrowserContext"/> is closed.
+        /// Whether this <see cref="IBrowserContext"/> is closed.
         /// </summary>
         bool IsClosed { get; }
 
@@ -134,8 +134,8 @@ namespace PuppeteerSharp
         /// </param>
         /// <example>
         /// <![CDATA[
-        /// var context = browser.DefaultBrowserContext;
-        /// await context.OverridePermissionsAsync("https://html5demos.com", new List<string> {"geolocation"});
+        /// var context = browser.DefaultContext;
+        /// await context.OverridePermissionsAsync("https://html5demos.com", new[] { OverridePermission.Geolocation });
         /// ]]>
         /// </example>
         /// <seealso href="https://developer.mozilla.org/en-US/docs/Glossary/Origin"/>

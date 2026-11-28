@@ -45,7 +45,7 @@ namespace PuppeteerSharp
         ///     {
         ///         System.Console.WriteLine($"{i}: {e.Message.Args[i]}");
         ///     }
-        /// }
+        /// };
         /// ]]>
         /// </code>
         /// </example>
@@ -439,7 +439,7 @@ namespace PuppeteerSharp
         /// using(var page = await browser.NewPageAsync())
         /// {
         ///     await page.EmulateAsync(iPhone);
-        ///     await page.goto('https://www.google.com');
+        ///     await page.GoToAsync("https://www.google.com");
         /// }
         /// ]]>
         /// </example>
@@ -486,32 +486,32 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature =  MediaFeature.PrefersColorScheme, Value = "dark" }});
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+        /// await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" }});
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
         /// // → false
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
         /// // → false
-        /// await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+        /// await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
         /// // → false
-        /// await page.EmulateMediaFeaturesAsync(new MediaFeature[]
+        /// await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]
         /// {
-        ///   new MediaFeature { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
-        ///   new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
+        ///   new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
+        ///   new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
         /// });
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
         /// // → false
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
         /// // → false
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
         /// // → false
         /// ]]>
         /// </code>
@@ -526,20 +526,20 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-        /// // → true
-        /// await page.EmulateMediaTypeAsync(MediaType.Print);
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
         /// // → false
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
+        /// await page.EmulateMediaTypeAsync(MediaType.Print);
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
+        /// // → false
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
         /// // → true
         /// await page.EmulateMediaTypeAsync(MediaType.None);
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
         /// // → true
-        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-        /// // → true
+        /// await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
+        /// //false
         /// ]]>
         /// </code>
         /// </example>
@@ -592,7 +592,8 @@ namespace PuppeteerSharp
         /// <example>
         /// An example of scraping information from all hyperlinks on the page.
         /// <code>
-        /// var hyperlinkInfo = await page.EvaluateExpressionAsync(@"
+        /// <![CDATA[
+        /// var hyperlinkInfo = await page.EvaluateExpressionAsync<JsonElement>(@"
         ///     Array
         ///        .from(document.querySelectorAll('a'))
         ///        .map(n => ({
@@ -602,6 +603,7 @@ namespace PuppeteerSharp
         ///         }))
         /// ");
         /// Console.WriteLine(hyperlinkInfo.ToString()); // Displays JSON array of hyperlinkInfo objects
+        /// ]]>
         /// </code>
         /// </example>
         /// <seealso cref="EvaluateFunctionAsync{T}(string, object[])"/>
@@ -899,7 +901,7 @@ namespace PuppeteerSharp
         /// > **NOTE** <see cref="GoToAsync(string, int?, WaitUntilNavigation[])"/> either throws an error or returns a main resource response.
         /// The only exceptions are navigation to `about:blank` or navigation to the same URL with a different hash, which would succeed and return `null`.
         ///
-        /// > **NOTE** Headless mode doesn't support navigation to a PDF document. See the <see fref="https://bugs.chromium.org/p/chromium/issues/detail?id=761295">upstream issue</see>.
+        /// > **NOTE** Headless mode doesn't support navigation to a PDF document. See the <see href="https://bugs.chromium.org/p/chromium/issues/detail?id=761295">upstream issue</see>.
         ///
         /// Shortcut for. <seealso cref="IFrame.GoToAsync(string, int?, WaitUntilNavigation[])"/>
         /// </remarks>
@@ -1319,13 +1321,13 @@ namespace PuppeteerSharp
         /// <![CDATA[
         /// using(var page = await browser.NewPageAsync())
         /// {
-        ///     await page.SetViewPortAsync(new ViewPortOptions
+        ///     await page.SetViewportAsync(new ViewPortOptions
         ///     {
         ///         Width = 640,
         ///         Height = 480,
         ///         DeviceScaleFactor = 1
         ///     });
-        ///     await page.goto('https://www.example.com');
+        ///     await page.GoToAsync("https://www.example.com");
         /// }
         /// ]]>
         /// </example>
@@ -1485,8 +1487,9 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// page.EvaluateFunctionAsync("() => fetch('some-url')");
-        /// await page.WaitForNetworkIdle(); // The Task resolves after fetch above finishes
+        /// var fetchTask = page.EvaluateFunctionAsync("() => fetch('some-url')");
+        /// await page.WaitForNetworkIdleAsync(); // The Task resolves after fetch above finishes
+        /// await fetchTask;
         /// ]]>
         /// </code>
         /// </example>
@@ -1498,7 +1501,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var request = await page.WaitForRequestAsync(request => request.Url === "http://example.com" && request.Method === HttpMethod.Get;
+        /// var request = await page.WaitForRequestAsync(request => request.Url == "http://example.com" && request.Method == HttpMethod.Get);
         /// return request.Url;
         /// ]]>
         /// </code>
@@ -1533,7 +1536,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+        /// var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
         /// return response.Url;
         /// ]]>
         /// </code>
@@ -1552,7 +1555,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+        /// var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
         /// return response.Url;
         /// ]]>
         /// </code>
