@@ -592,6 +592,7 @@ namespace PuppeteerSharp
         /// <example>
         /// An example of scraping information from all hyperlinks on the page.
         /// <code>
+        /// <![CDATA[
         /// var hyperlinkInfo = await page.EvaluateExpressionAsync<JsonElement>(@"
         ///     Array
         ///        .from(document.querySelectorAll('a'))
@@ -602,6 +603,7 @@ namespace PuppeteerSharp
         ///         }))
         /// ");
         /// Console.WriteLine(hyperlinkInfo.ToString()); // Displays JSON array of hyperlinkInfo objects
+        /// ]]>
         /// </code>
         /// </example>
         /// <seealso cref="EvaluateFunctionAsync{T}(string, object[])"/>
