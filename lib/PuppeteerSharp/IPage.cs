@@ -439,7 +439,7 @@ namespace PuppeteerSharp
         /// using(var page = await browser.NewPageAsync())
         /// {
         ///     await page.EmulateAsync(iPhone);
-        ///     await page.goto('https://www.google.com');
+        ///     await page.GoToAsync("https://www.google.com");
         /// }
         /// ]]>
         /// </example>
@@ -1325,7 +1325,7 @@ namespace PuppeteerSharp
         ///         Height = 480,
         ///         DeviceScaleFactor = 1
         ///     });
-        ///     await page.goto('https://www.example.com');
+        ///     await page.GoToAsync("https://www.example.com");
         /// }
         /// ]]>
         /// </example>
@@ -1499,7 +1499,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var request = await page.WaitForRequestAsync(request => request.Url === "http://example.com" && request.Method === HttpMethod.Get;
+        /// var request = await page.WaitForRequestAsync(request => request.Url == "http://example.com" && request.Method == HttpMethod.Get);
         /// return request.Url;
         /// ]]>
         /// </code>
@@ -1534,7 +1534,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+        /// var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
         /// return response.Url;
         /// ]]>
         /// </code>
@@ -1553,7 +1553,7 @@ namespace PuppeteerSharp
         /// <example>
         /// <code>
         /// <![CDATA[
-        /// var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+        /// var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
         /// return response.Url;
         /// ]]>
         /// </code>
