@@ -190,6 +190,16 @@ SerpApi is the world's leading provider of search data, pioneering APIs that tur
 
 PuppeteerSharp is sponsored by [IronPDF](https://ironpdf.com/?utm_source=github&utm_medium=puppeteer&utm_campaign=sponsor), a commercial C# .NET PDF library and HTML-to-PDF alternative with Chrome rendering, PDF editing, digital signatures, encryption, enterprise licensing, and 24/7 engineering support.
 
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
+  <img src="docs-site/public/images/sponsors/byteful-logo.png" alt="Byteful logo." width="180" />
+</a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code PUPPETEERSHARP: 10% off residential proxies.
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
+  <img src="docs-site/public/images/sponsors/Puppeteer_Sharp_Byteful_Wide.png" alt="Byteful: the fastest proxies on the market. Use code PUPPETEERSHARP for 10% off." width="480" />
+</a>
+
 And a huge thanks to everyone who sponsors this project through [Github sponsors](https://github.com/sponsors/hardkoded):
 
 <!-- sponsors --><a href="https://github.com/tolgabalci"><img src="https:&#x2F;&#x2F;github.com&#x2F;tolgabalci.png" width="60px" alt="User avatar: Tolga Balci" /></a><a href="https://github.com/nogginbox"><img src="https:&#x2F;&#x2F;github.com&#x2F;nogginbox.png" width="60px" alt="User avatar: Richard Garside" /></a><a href="https://github.com/htmlcsstoimage"><img src="https:&#x2F;&#x2F;github.com&#x2F;htmlcsstoimage.png" width="60px" alt="User avatar: HTML&#x2F;CSS to Image API" /></a><a href="https://github.com/iron-software"><img src="https:&#x2F;&#x2F;github.com&#x2F;iron-software.png" width="60px" alt="User avatar: Iron Software" /></a><!-- sponsors -->
