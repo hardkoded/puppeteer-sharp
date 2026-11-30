@@ -119,6 +119,55 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             PuppeteerTest(
                 "accessibility.spec",
                 "Accessibility iframes",
+                "cross-origin iframe with role=presentation (interesting only)"
+            )
+        ]
+        public async Task CrossOriginIframeWithRolePresentationInterestingOnly()
+        {
+            await FrameUtils.AttachFrameAsync(
+                Page,
+                "frame1",
+                TestConstants.CrossProcessUrl + "/empty.html"
+            );
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                const frame = document.querySelector('#frame1');
+                frame.setAttribute('role', 'presentation');
+                frame.setAttribute('title', 'Secure payment input frame');
+            }"
+            );
+            var frame1 = Page.Frames[1];
+            await frame1.EvaluateFunctionAsync(
+                @"() => {
+                const input = document.createElement('input');
+                input.setAttribute('aria-label', 'Card number');
+                document.body.appendChild(input);
+            }"
+            );
+            var snapshot = await Page.Accessibility.SnapshotAsync(
+                new AccessibilitySnapshotOptions { InterestingOnly = true, IncludeIframes = true }
+            );
+            Assert.That(snapshot.Role, Is.EqualTo("RootWebArea"));
+            Assert.That(snapshot.Name, Is.EqualTo(string.Empty));
+            Assert.That(snapshot.Children, Has.Length.EqualTo(1));
+
+            var iframeNode = snapshot.Children[0];
+            Assert.That(iframeNode.Role, Is.EqualTo("IframePresentational"));
+            Assert.That(iframeNode.Children, Has.Length.EqualTo(1));
+
+            var rootWebArea = iframeNode.Children[0];
+            Assert.That(rootWebArea.Role, Is.EqualTo("RootWebArea"));
+            Assert.That(rootWebArea.Name, Is.EqualTo(string.Empty));
+            Assert.That(rootWebArea.Children, Has.Length.EqualTo(1));
+            Assert.That(rootWebArea.Children[0].Role, Is.EqualTo("textbox"));
+            Assert.That(rootWebArea.Children[0].Name, Is.EqualTo("Card number"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "accessibility.spec",
+                "Accessibility iframes",
                 "same-origin iframe (all nodes)"
             )
         ]
