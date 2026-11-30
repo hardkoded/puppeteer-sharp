@@ -6,17 +6,15 @@ sidebar:
   order: 1
 ---
 
-Puppeteer Sharp 25.19.0 was released on November 30, 2026. It follows [25.18.1](/releases/v25-18-1/). Target frameworks are unchanged: `netstandard2.0`, `net8.0`, and `net10.0`.
-
-**Install 25.19.0** after nuget.org lists it. The [PushToNugetOrg](https://github.com/hardkoded/puppeteer-sharp/actions/runs/46407271095) workflow finished at 08:20 America/Buenos_Aires on November 30, 2026. A few minutes later, the NuGet versions feed still ended at [25.18.1](https://www.nuget.org/packages/PuppeteerSharp/25.18.1). Until the gallery lists 25.19.0, this command fails. Run it again after the version appears.
+Puppeteer Sharp 25.19.0 was released on November 30, 2026. Target frameworks are unchanged: `netstandard2.0`, `net8.0`, and `net10.0`.
 
 ```bash
 dotnet add package PuppeteerSharp --version 25.19.0
 ```
 
-The browsers downloaded by default move from Chrome 157.0.8103.78 to Chrome 158.0.8127.88, and from Firefox 160.0 (`stable_160.0`) to Firefox 161.0 (`stable_161.0`). The Chrome roll landed first as 158.0.8127.36 ([#3830](https://github.com/hardkoded/puppeteer-sharp/pull/3830)) and then 158.0.8127.88 ([#3887](https://github.com/hardkoded/puppeteer-sharp/pull/3887)). Firefox 160.0.1 landed in between ([#3831](https://github.com/hardkoded/puppeteer-sharp/pull/3831)) and was then rolled to 161.0 ([#3861](https://github.com/hardkoded/puppeteer-sharp/pull/3861)).
+The browsers downloaded by default are now Chrome 158.0.8127.88 and Firefox 161.0 (`stable_161.0`).
 
-The public API tracks [Puppeteer 25.19.0](https://github.com/puppeteer/puppeteer/releases/tag/puppeteer-v25.19.0) and [puppeteer-core 25.19.0](https://github.com/puppeteer/puppeteer/releases/tag/puppeteer-core-v25.19.0). The WebDriver BiDi `ReloadAsync` fix from [puppeteer#15746](https://github.com/puppeteer/puppeteer/pull/15746), which was not in 25.18.1, is in this tag ([#3800](https://github.com/hardkoded/puppeteer-sharp/pull/3800)).
+The public API tracks [Puppeteer 25.19.0](https://github.com/puppeteer/puppeteer/releases/tag/puppeteer-v25.19.0) and [puppeteer-core 25.19.0](https://github.com/puppeteer/puppeteer/releases/tag/puppeteer-core-v25.19.0).
 
 ## Locator.Clone() and copy-on-set setters
 
@@ -111,7 +109,7 @@ WebDriver BiDi [`ReloadAsync`](/api/PuppeteerSharp/IPage/) waits for the new doc
 
 Headful browsers on Windows are no longer launched with a hidden window ([#3836](https://github.com/hardkoded/puppeteer-sharp/pull/3836)). `CreateNoWindow` is set only when the browser is headless.
 
-[`GoBackAsync`](/api/PuppeteerSharp/IPage/) and `GoForwardAsync` no longer return a null response when a history navigation swaps the frame before the response arrives ([#3844](https://github.com/hardkoded/puppeteer-sharp/pull/3844)). Only activation-style swaps, such as prerender activation or a back/forward cache restore, resolve the response early. A cancelled `GoAsync` no longer waits for the history command to finish.
+[`GoBackAsync`](/api/PuppeteerSharp/IPage/) and `GoForwardAsync` no longer return a null response when a history navigation swaps the frame before the response arrives ([#3844](https://github.com/hardkoded/puppeteer-sharp/pull/3844)). Only activation-style swaps, such as prerender activation or a back/forward cache restore, resolve the response early. A cancelled `GoBackAsync` or `GoForwardAsync` no longer waits for the history command to finish.
 
 [`SetViewportAsync`](/api/PuppeteerSharp/IPage/) stores a copy of the `ViewPortOptions` it receives, and [`Viewport`](/api/PuppeteerSharp/IPage/) returns a copy ([#3848](https://github.com/hardkoded/puppeteer-sharp/pull/3848)). Later changes to the caller's object, a shared device descriptor, or the object returned by `Viewport` do not change the page.
 
@@ -123,10 +121,10 @@ Headful browsers on Windows are no longer launched with a hidden window ([#3836]
 
 Page screenshots are serialized across browser contexts, so a screenshot in one context no longer races with `NewPageAsync` or `CloseAsync` in another ([#3892](https://github.com/hardkoded/puppeteer-sharp/pull/3892)).
 
-Other fixes in this tag:
+Other fixes:
 
 - Old Windows Chromium builds (revision ≤ 591479) resolve their executable under `chrome-win32` instead of `chrome-win` ([#3817](https://github.com/hardkoded/puppeteer-sharp/pull/3817))
-- A stronger target subtype check in `IsPageTargetBecomingPrimary` ([#3832](https://github.com/hardkoded/puppeteer-sharp/pull/3832))
+- A target becomes the primary page only when it is a page and its subtype has been cleared ([#3832](https://github.com/hardkoded/puppeteer-sharp/pull/3832))
 - Concurrent manual CDP attaches are counted per target ([#3856](https://github.com/hardkoded/puppeteer-sharp/pull/3856))
 - CDP reports the numpad location on `keyup` ([#3866](https://github.com/hardkoded/puppeteer-sharp/pull/3866))
 - Emulating media features keeps the current media type ([#3864](https://github.com/hardkoded/puppeteer-sharp/pull/3864))
@@ -151,12 +149,6 @@ Other fixes in this tag:
 `TargetFilter` with WebDriver BiDi throws `NotSupportedException` on launch and on connect ([#3863](https://github.com/hardkoded/puppeteer-sharp/pull/3863)).
 
 `SetViewportAsync` and `Viewport` copy the `ViewPortOptions` object ([#3848](https://github.com/hardkoded/puppeteer-sharp/pull/3848)). Mutating the caller's object or the object returned by `Viewport` no longer changes the page.
-
-## Website, docs, and tests
-
-This site gained the [25.18.1 notes](/releases/v25-18-1/) ([#3814](https://github.com/hardkoded/puppeteer-sharp/pull/3814)). The API reference was regenerated for `Target.CloseAsync` and related corrections ([#3902](https://github.com/hardkoded/puppeteer-sharp/pull/3902), [#3904](https://github.com/hardkoded/puppeteer-sharp/pull/3904), [#3906](https://github.com/hardkoded/puppeteer-sharp/pull/3906), [#3908](https://github.com/hardkoded/puppeteer-sharp/pull/3908)). Network-restriction docs mention WebRTC and WebTransport limits ([#3838](https://github.com/hardkoded/puppeteer-sharp/pull/3838)). Cooperative Intercept Mode docs cover payload priority ([#3810](https://github.com/hardkoded/puppeteer-sharp/pull/3810)).
-
-Tests ported from upstream include FunctionLocator option preservation ([#3833](https://github.com/hardkoded/puppeteer-sharp/pull/3833), [puppeteer#15834](https://github.com/puppeteer/puppeteer/pull/15834)), WebSocket network restrictions ([#3849](https://github.com/hardkoded/puppeteer-sharp/pull/3849), [puppeteer#15847](https://github.com/puppeteer/puppeteer/pull/15847), [puppeteer#15846](https://github.com/puppeteer/puppeteer/pull/15846)), FrameManager unit tests ([#3821](https://github.com/hardkoded/puppeteer-sharp/pull/3821)), shared-worker network restrictions ([#3818](https://github.com/hardkoded/puppeteer-sharp/pull/3818)), and an empty post-data override in `ContinueAsync` ([#3877](https://github.com/hardkoded/puppeteer-sharp/pull/3877), [puppeteer#15849](https://github.com/puppeteer/puppeteer/pull/15849)). Sharp already sent an empty `PostData` string; that last change adds the upstream test.
 
 ## Links
 
