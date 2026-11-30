@@ -175,6 +175,16 @@ using (var browser = await PuppeteerSharp.Puppeteer.ConnectAsync(options))
 
 ### Supporters
 
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
+  <img src="docs-site/public/images/sponsors/byteful-logo.png" alt="Byteful logo." width="180" />
+</a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code PUPPETEERSHARP: 10% off residential proxies.
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
+  <img src="docs-site/public/images/sponsors/Puppeteer_Sharp_Byteful_Wide.png" alt="Byteful: the fastest proxies on the market. Use code PUPPETEERSHARP for 10% off." width="480" />
+</a>
+
 <a href="https://serpapi.com/?utm_source=puppeteersharp">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs-site/public/images/sponsors/serpapi-wordmark-white.svg">
