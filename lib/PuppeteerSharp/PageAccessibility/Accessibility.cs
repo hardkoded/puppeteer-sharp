@@ -99,7 +99,11 @@ namespace PuppeteerSharp.PageAccessibility
         {
             var realm = _realmProvider?.Invoke();
 
-            if (node.Payload.Role?.Value.ToObject<string>() == "Iframe")
+            // `role="presentation"` on an iframe removes the iframe's own semantics,
+            // not the embedded document, so Chromium reports it as
+            // `IframePresentational` and its content is still exposed.
+            var role = node.Payload.Role?.Value.ToObject<string>();
+            if (role == "Iframe" || role == "IframePresentational")
             {
                 if (
                     node.Payload.BackendDOMNodeId.ValueKind != JsonValueKind.Number
