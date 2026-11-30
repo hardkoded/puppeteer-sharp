@@ -71,6 +71,10 @@
       {
         "label": "How to log CDP communication",
         "slug": "docs/LogCDPCommunication"
+      },
+      {
+        "label": "Connect to Moli browser",
+        "slug": "docs/ConnectToMoli"
       }
     ]
   },
