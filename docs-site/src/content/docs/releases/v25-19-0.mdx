@@ -73,12 +73,12 @@ await popup.CloseAsync();
 
 `Opener` is a CDP value. On WebDriver BiDi, `ITarget.Opener` throws (`InvalidOperationException` for a page target, `PuppeteerException` with the message `Not supported` for the browser, a frame, and a worker). Match the popup by `Url` on BiDi, then call `CloseAsync` the same way.
 
-On CDP, open a page you control that registers a service worker, wait for the target, call `WorkerAsync` so Puppeteer attaches, then close the target. `https://example.com` does not register one, so the wait would time out. A WebDriver BiDi worker target throws, as described above:
+On CDP, open a page you control that registers a service worker, then wait for the target whose `Url` is that script. Call `WorkerAsync` so Puppeteer attaches, then close the target. A type-only match can return another service worker already in the context. `https://example.com` does not register one, so the wait would time out. A WebDriver BiDi worker target throws, as described above:
 
 ```csharp
 await page.GoToAsync(serviceWorkerPageUrl);
 ITarget target = await context.WaitForTargetAsync(t =>
-    t.Type == TargetType.ServiceWorker);
+    t.Type == TargetType.ServiceWorker && t.Url == serviceWorkerScriptUrl);
 await target.WorkerAsync();
 await target.CloseAsync();
 ```
