@@ -175,22 +175,28 @@ using (var browser = await PuppeteerSharp.Puppeteer.ConnectAsync(options))
 
 ### Supporters
 
+<p>
 <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
   <img src="docs-site/public/images/sponsors/byteful-logo.png" alt="Byteful logo." width="180" />
 </a>
+</p>
 
 Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code PUPPETEERSHARP: 10% off residential proxies.
 
+<p>
 <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=puppeteer_sharp_github_sponsorship">
   <img src="docs-site/public/images/sponsors/Puppeteer_Sharp_Byteful_Wide.png" alt="Byteful: the fastest proxies on the market. Use code PUPPETEERSHARP for 10% off." width="480" />
 </a>
+</p>
 
+<p>
 <a href="https://serpapi.com/?utm_source=puppeteersharp">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs-site/public/images/sponsors/serpapi-wordmark-white.svg">
     <img src="docs-site/public/images/sponsors/serpapi-wordmark-black.svg" alt="SerpApi logo." width="180" />
   </picture>
 </a>
+</p>
 
 SerpApi is the world's leading provider of search data, pioneering APIs that turn search engine results into structured, developer-ready information.
 
