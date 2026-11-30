@@ -30,6 +30,8 @@
   items:
     - name: How to log CDP communication
       href: LogCDPCommunication.md
+    - name: Connect to Moli browser
+      href: ConnectToMoli.md
 - name: Troubleshooting
   items:
     - name: Issues generating PDF files

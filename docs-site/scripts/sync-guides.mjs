@@ -34,7 +34,10 @@ const groups = [
     },
     {
         label: "Advanced",
-        items: [["LogCDPCommunication.md", "How to log CDP communication"]],
+        items: [
+            ["LogCDPCommunication.md", "How to log CDP communication"],
+            ["ConnectToMoli.md", "Connect to Moli browser"],
+        ],
     },
     {
         label: "Troubleshooting",
