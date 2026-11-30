@@ -61,13 +61,13 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 
 ## Connect and confirm the order
 
-In a second terminal, start Moli with layout enabled. Puppeteer Sharp's `ClickAsync` uses the button's position on the page.
+In a second terminal, start Moli with `--realtime --resource`. In Moli 1.1.28, `--realtime` enables experimental real-time layout. It keeps element positions up to date as the page changes, so Puppeteer Sharp can click the button at its current position. The `--resource` flag loads optional assets such as images and fonts, which can affect layout on the pages you test.
 
 ```sh
-moli serve --host 127.0.0.1 --port 9222 --layout
+moli serve --host 127.0.0.1 --port 9222 --realtime --resource
 ```
 
-Replace `Program.cs` in the console project with the following code. `BrowserURL` points to Moli on port 9222. The address passed to `GoToAsync` is the test page on port 8000.
+Replace `Program.cs` in the console project with the following code. `BrowserURL` points to Moli on port 9222. If that port is already in use, choose a free port in both the Moli command and `BrowserURL`. The address passed to `GoToAsync` is the test page on port 8000.
 
 ```cs
 using PuppeteerSharp;
@@ -112,5 +112,3 @@ Order 42 confirmed
 ```
 
 The first line comes from JavaScript that ran after navigation. The second comes from the button's click handler. The program closes its page and disconnects. Press Ctrl+C in the two server terminals when you are done.
-
-**When do you need `--layout`?** With Moli 1.1.28 in its default mode, this example can read the first status. The `ClickAsync` call then reports that coordinate-based mouse input requires layout hit testing. Restart Moli with `--layout` to run the click step.
