@@ -73,10 +73,10 @@ await popup.CloseAsync();
 
 `Opener` is a CDP value. On WebDriver BiDi, `ITarget.Opener` throws (`InvalidOperationException` for a page target, `PuppeteerException` with the message `Not supported` for the browser, a frame, and a worker). Match the popup by `Url` on BiDi, then call `CloseAsync` the same way.
 
-On CDP, for a service worker, wait for the target, call `WorkerAsync` so Puppeteer attaches, then close the target. A WebDriver BiDi worker target throws, as described above:
+On CDP, open a page you control that registers a service worker, wait for the target, call `WorkerAsync` so Puppeteer attaches, then close the target. `https://example.com` does not register one, so the wait would time out. A WebDriver BiDi worker target throws, as described above:
 
 ```csharp
-await page.GoToAsync("https://example.com/sw.html");
+await page.GoToAsync(serviceWorkerPageUrl);
 ITarget target = await context.WaitForTargetAsync(t =>
     t.Type == TargetType.ServiceWorker);
 await target.WorkerAsync();
@@ -130,7 +130,7 @@ Other fixes in this tag:
 - Concurrent manual CDP attaches are counted per target ([#3856](https://github.com/hardkoded/puppeteer-sharp/pull/3856))
 - CDP reports the numpad location on `keyup` ([#3866](https://github.com/hardkoded/puppeteer-sharp/pull/3866))
 - Emulating media features keeps the current media type ([#3864](https://github.com/hardkoded/puppeteer-sharp/pull/3864))
-- `GetPropertiesAsync` works on primitive and disposed handles ([#3876](https://github.com/hardkoded/puppeteer-sharp/pull/3876))
+- `GetPropertiesAsync` works on primitive handles: a number returns no properties, and a string returns one handle per character. A disposed handle throws `PuppeteerException` (`Attempted to use disposed` plus the handle type) ([#3876](https://github.com/hardkoded/puppeteer-sharp/pull/3876))
 - Navigation ends immediately when the page crashes ([#3878](https://github.com/hardkoded/puppeteer-sharp/pull/3878))
 - `WaitForFileChooserAsync` and device-prompt waits honor an already cancelled token ([#3879](https://github.com/hardkoded/puppeteer-sharp/pull/3879))
 - Unrecognized HTTP status codes use `"Unknown"` as the reason phrase ([#3885](https://github.com/hardkoded/puppeteer-sharp/pull/3885))
