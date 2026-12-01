@@ -897,10 +897,8 @@ public class CdpPage : Page
         var marginBottom = ConvertPrintParameterToInches(options.MarginOptions.Bottom);
         var marginRight = ConvertPrintParameterToInches(options.MarginOptions.Right);
 
-        if (options.Outline)
-        {
-            options.Tagged = true;
-        }
+        // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
+        var tagged = options.Outline || options.Tagged;
 
         if (options.OmitBackground)
         {
@@ -937,7 +935,7 @@ public class CdpPage : Page
                     MarginRight = marginRight,
                     PageRanges = options.PageRanges,
                     PreferCSSPageSize = options.PreferCSSPageSize,
-                    GenerateTaggedPDF = options.Tagged,
+                    GenerateTaggedPDF = tagged,
                     GenerateDocumentOutline = options.Outline,
                 }
             )
