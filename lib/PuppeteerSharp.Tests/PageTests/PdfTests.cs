@@ -304,6 +304,30 @@ namespace PuppeteerSharp.Tests.PageTests
             Assert.That(pdf, Is.Not.Empty);
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "pdf.spec",
+                "Page.pdf",
+                "should restore the default background if printing fails"
+            )
+        ]
+        public async Task ShouldRestoreTheDefaultBackgroundIfPrintingFails()
+        {
+            await Page.SetViewportAsync(new ViewPortOptions { Width = 100, Height = 100 });
+            await Page.SetContentAsync("<p>one page</p>");
+            Assert.ThrowsAsync<MessageException>(() =>
+                Page.PdfDataAsync(new PdfOptions { OmitBackground = true, PageRanges = "5" })
+            );
+
+            var screenshot = await Page.ScreenshotDataAsync();
+            using var image =
+                SixLabors.ImageSharp.Image.Load<SixLabors.ImageSharp.PixelFormats.Rgba32>(
+                    screenshot
+                );
+            Assert.That(image[0, 0].A, Is.EqualTo(255));
+        }
+
         [Test]
         public void ConvertPrintParameterToInchesTests()
         {

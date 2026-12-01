@@ -907,46 +907,61 @@ public class CdpPage : Page
             await _emulationManager.SetTransparentBackgroundColorAsync().ConfigureAwait(false);
         }
 
-        var timeout = options.Timeout ?? TimeoutSettings.Timeout;
-
-        if (options.WaitForFonts)
+        PagePrintToPDFResponse result;
+        try
         {
-            await FrameManager
-                .MainFrame.IsolatedRealm.EvaluateExpressionAsync("document.fonts.ready")
+            var timeout = options.Timeout ?? TimeoutSettings.Timeout;
+
+            if (options.WaitForFonts)
+            {
+                await FrameManager
+                    .MainFrame.IsolatedRealm.EvaluateExpressionAsync("document.fonts.ready")
+                    .WithTimeout(timeout)
+                    .ConfigureAwait(false);
+            }
+
+            result = await PrimaryTargetClient
+                .SendAsync<PagePrintToPDFResponse>(
+                    "Page.printToPDF",
+                    new PagePrintToPDFRequest
+                    {
+                        TransferMode = "ReturnAsStream",
+                        Landscape = options.Landscape,
+                        DisplayHeaderFooter = options.DisplayHeaderFooter,
+                        HeaderTemplate = options.HeaderTemplate,
+                        FooterTemplate = options.FooterTemplate,
+                        PrintBackground = options.PrintBackground,
+                        Scale = options.Scale,
+                        PaperWidth = paperWidth,
+                        PaperHeight = paperHeight,
+                        MarginTop = marginTop,
+                        MarginBottom = marginBottom,
+                        MarginLeft = marginLeft,
+                        MarginRight = marginRight,
+                        PageRanges = options.PageRanges,
+                        PreferCSSPageSize = options.PreferCSSPageSize,
+                        GenerateTaggedPDF = options.Tagged,
+                        GenerateDocumentOutline = options.Outline,
+                    }
+                )
                 .WithTimeout(timeout)
                 .ConfigureAwait(false);
         }
-
-        var result = await PrimaryTargetClient
-            .SendAsync<PagePrintToPDFResponse>(
-                "Page.printToPDF",
-                new PagePrintToPDFRequest
-                {
-                    TransferMode = "ReturnAsStream",
-                    Landscape = options.Landscape,
-                    DisplayHeaderFooter = options.DisplayHeaderFooter,
-                    HeaderTemplate = options.HeaderTemplate,
-                    FooterTemplate = options.FooterTemplate,
-                    PrintBackground = options.PrintBackground,
-                    Scale = options.Scale,
-                    PaperWidth = paperWidth,
-                    PaperHeight = paperHeight,
-                    MarginTop = marginTop,
-                    MarginBottom = marginBottom,
-                    MarginLeft = marginLeft,
-                    MarginRight = marginRight,
-                    PageRanges = options.PageRanges,
-                    PreferCSSPageSize = options.PreferCSSPageSize,
-                    GenerateTaggedPDF = options.Tagged,
-                    GenerateDocumentOutline = options.Outline,
-                }
-            )
-            .WithTimeout(timeout)
-            .ConfigureAwait(false);
-
-        if (options.OmitBackground)
+        finally
         {
-            await _emulationManager.ResetDefaultBackgroundColorAsync().ConfigureAwait(false);
+            if (options.OmitBackground)
+            {
+                try
+                {
+                    await _emulationManager
+                        .ResetDefaultBackgroundColorAsync()
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.ErrorWithException(ex, ex.ToString());
+                }
+            }
         }
 
         await ProtocolStreamReader
