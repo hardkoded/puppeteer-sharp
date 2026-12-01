@@ -356,8 +356,14 @@ namespace PuppeteerSharp.Tests.TargetTests
             void listener(object sender, TargetChangedArgs e) => targetChanged = true;
             Context.TargetChanged += listener;
             var targetCompletionTask = new TaskCompletionSource<ITarget>();
+            // Each tab also has a "tab" target. This test checks page targets.
             void TargetCreatedEventHandler(object sender, TargetChangedArgs e)
             {
+                if (e.Target.Type != TargetType.Page)
+                {
+                    return;
+                }
+
                 targetCompletionTask.SetResult(e.Target);
                 Context.TargetCreated -= TargetCreatedEventHandler;
             }
@@ -423,7 +429,13 @@ namespace PuppeteerSharp.Tests.TargetTests
         {
             await Page.GoToAsync(TestConstants.EmptyPage);
             var targetCreatedCompletion = new TaskCompletionSource<ITarget>();
-            Browser.TargetCreated += (_, e) => targetCreatedCompletion.TrySetResult(e.Target);
+            Browser.TargetCreated += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    targetCreatedCompletion.TrySetResult(e.Target);
+                }
+            };
             await Page.GoToAsync(TestConstants.ServerUrl + "/popup/window-open.html");
             var createdTarget = await targetCreatedCompletion.Task;
 

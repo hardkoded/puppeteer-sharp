@@ -119,6 +119,7 @@ public class CdpPage : Page
                 try
                 {
                     TabTarget.TargetManager.TargetGone -= OnDetachedFromTarget;
+                    TabTarget.RemoveTabPage(this);
                     OnClose();
                 }
                 finally
@@ -131,6 +132,9 @@ public class CdpPage : Page
 
         SetupPrimaryTargetListeners();
         AttachExistingTargets();
+
+        // Register the page once the activation listeners are set up, so it cannot miss a swap.
+        TabTarget.AddTabPage(this);
     }
 
     /// <inheritdoc cref="CDPSession"/>
@@ -156,6 +160,14 @@ public class CdpPage : Page
 
     /// <inheritdoc/>
     public override CdpWebMcp WebMcp => _webMcp;
+
+    /// <summary>
+    /// Completes when the page is initialized, or fails with the initialization error. A target
+    /// that adopts this page waits for it, because the page is registered on its tab target as
+    /// soon as it is created, as upstream does.
+    /// </summary>
+    internal TaskCompletionSource<Page> ReadyTaskWrapper { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <inheritdoc />
     protected override Browser Browser => PrimaryTarget.Browser;
@@ -766,10 +778,15 @@ public class CdpPage : Page
                 await page.SetViewportAsync(defaultViewPort).ConfigureAwait(false);
             }
 
+            page.ReadyTaskWrapper.TrySetResult(page);
             return page;
         }
-        catch
+        catch (Exception ex)
         {
+            // The page cannot be used. Remove it so that the tab target does not give it to other targets.
+            page.TabTarget.RemoveTabPage(page);
+            page.ReadyTaskWrapper.TrySetException(ex);
+
             // Close the target without waiting for screenshot operations. NewPageAsync can be holding
             // the screenshot guard at this point, and a queued screenshot would be waiting for it.
             try

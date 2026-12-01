@@ -18,7 +18,15 @@ namespace PuppeteerSharp.Tests.PageTests
         {
             var newPageTaskSource = new TaskCompletionSource<IPage>();
             Context.TargetCreated += async (_, e) =>
+            {
+                // The "tab" target is created before its "page" target.
+                if (e.Target.Type != TargetType.Page)
+                {
+                    return;
+                }
+
                 newPageTaskSource.TrySetResult(await e.Target.PageAsync());
+            };
 
             await Page.EvaluateExpressionAsync("window['newPage'] = window.open('about:blank');");
             var newPage = await newPageTaskSource.Task.WithTimeout();

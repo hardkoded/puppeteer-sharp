@@ -47,31 +47,43 @@ public class CdpBrowserContext : BrowserContext
         Array.FindAll(Browser.Targets(), target => target.BrowserContext == this);
 
     /// <inheritdoc/>
-    public override async Task<IPage[]> PagesAsync(bool includeAll = false) =>
-        (
+    public override async Task<IPage[]> PagesAsync(bool includeAll = false) => (
             await Task.WhenAll(
                     Targets()
                         .Where(t =>
-                            t.Type == TargetType.Page
-                            || (
-                                (t.Type == TargetType.Other || includeAll)
-                                && Browser.IsPageTargetFunc(t as Target)
-                            )
-                            || (
-                                _browser.HandleDevToolsAsPage
-                                && t.Type == TargetType.Other
-                                && t.Url.StartsWith(
-                                    "devtools://devtools/bundled/devtools_app.html",
-                                    StringComparison.OrdinalIgnoreCase
+                        {
+                            // Each tab has one page, which the tab target returns. Do not list
+                            // the children of a tab separately.
+                            if (t.Parent?.Type == TargetType.Tab)
+                            {
+                                return false;
+                            }
+
+                            var contentTarget =
+                                t.Type == TargetType.Tab ? ((CdpTarget)t).PrimaryChildTarget() : t;
+                            if (contentTarget == null)
+                            {
+                                return false;
+                            }
+
+                            return contentTarget.Type == TargetType.Page
+                                || (
+                                    (contentTarget.Type == TargetType.Other || includeAll)
+                                    && Browser.IsPageTargetFunc(contentTarget as Target)
                                 )
-                            )
-                        )
+                                || (
+                                    _browser.HandleDevToolsAsPage
+                                    && contentTarget.Type == TargetType.Other
+                                    && contentTarget.Url.StartsWith(
+                                        "devtools://devtools/bundled/devtools_app.html",
+                                        StringComparison.OrdinalIgnoreCase
+                                    )
+                                );
+                        })
                         .Select(t => t.PageAsync())
                 )
                 .ConfigureAwait(false)
-        )
-            .Where(p => p != null)
-            .ToArray();
+        ).Where(p => p != null).ToArray();
 
     /// <inheritdoc/>
     public override async Task<IPage> NewPageAsync(CreatePageOptions options = null)

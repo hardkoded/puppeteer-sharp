@@ -211,9 +211,28 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
         {
             await using var context = await Browser.CreateBrowserContextAsync();
             var events = new List<string>();
-            context.TargetCreated += (_, e) => events.Add("CREATED: " + e.Target.Url);
-            context.TargetChanged += (_, e) => events.Add("CHANGED: " + e.Target.Url);
-            context.TargetDestroyed += (_, e) => events.Add("DESTROYED: " + e.Target.Url);
+            // Each tab also has a "tab" target. This test checks the page target.
+            context.TargetCreated += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("CREATED: " + e.Target.Url);
+                }
+            };
+            context.TargetChanged += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("CHANGED: " + e.Target.Url);
+                }
+            };
+            context.TargetDestroyed += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("DESTROYED: " + e.Target.Url);
+                }
+            };
             var page = await context.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             await page.CloseAsync();
@@ -249,8 +268,12 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
             // Create two incognito contexts.
             var context1 = await Browser.CreateBrowserContextAsync();
             var context2 = await Browser.CreateBrowserContextAsync();
-            Assert.That(context1.Targets(), Is.Empty);
-            Assert.That(context2.Targets(), Is.Empty);
+            // With CDP, each tab also has a "tab" target. Check the page targets only.
+            static ITarget[] PageTargets(IBrowserContext context) =>
+                context.Targets().Where(target => target.Type == TargetType.Page).ToArray();
+
+            Assert.That(PageTargets(context1), Is.Empty);
+            Assert.That(PageTargets(context2), Is.Empty);
 
             // Create a page in first incognito context.
             var page1 = await context1.NewPageAsync();
@@ -262,8 +285,8 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
             }"
             );
 
-            Assert.That(context1.Targets(), Has.Exactly(1).Items);
-            Assert.That(context2.Targets(), Is.Empty);
+            Assert.That(PageTargets(context1), Has.Exactly(1).Items);
+            Assert.That(PageTargets(context2), Is.Empty);
 
             // Create a page in second incognito context.
             var page2 = await context2.NewPageAsync();
@@ -275,10 +298,10 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
             }"
             );
 
-            Assert.That(context1.Targets(), Has.Exactly(1).Items);
-            Assert.That(await context1.Targets()[0].PageAsync(), Is.EqualTo(page1));
-            Assert.That(context2.Targets(), Has.Exactly(1).Items);
-            Assert.That(await context2.Targets()[0].PageAsync(), Is.EqualTo(page2));
+            Assert.That(PageTargets(context1), Has.Exactly(1).Items);
+            Assert.That(await PageTargets(context1)[0].PageAsync(), Is.EqualTo(page1));
+            Assert.That(PageTargets(context2), Has.Exactly(1).Items);
+            Assert.That(await PageTargets(context2)[0].PageAsync(), Is.EqualTo(page2));
 
             // Make sure pages don't share localstorage or cookies.
             Assert.That(

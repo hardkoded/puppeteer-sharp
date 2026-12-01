@@ -19,13 +19,16 @@ namespace PuppeteerSharp
         event EventHandler<ConsoleEventArgs> Console;
 
         /// <summary>
-        /// Raised when the url of a target changes
+        /// Raised when the URL or the <see cref="ITarget.Subtype"/> of a target changes
         /// </summary>
         event EventHandler<TargetChangedArgs> TargetChanged;
 
         /// <summary>
         /// Raised when a target is created, for example when a new page is opened by <c>window.open</c> <see href="https://developer.mozilla.org/en-US/docs/Web/API/Window/open"/> or <see cref="NewPageAsync(CreatePageOptions)"/>.
         /// </summary>
+        /// <remarks>
+        /// With CDP, this event is also emitted for <c>"tab"</c> targets and for targets with a <see cref="ITarget.Subtype"/>, such as prerendered pages.
+        /// </remarks>
         event EventHandler<TargetChangedArgs> TargetCreated;
 
         /// <summary>
@@ -161,6 +164,9 @@ namespace PuppeteerSharp
         /// <summary>
         /// Gets an array of all active targets inside the browser context.
         /// </summary>
+        /// <remarks>
+        /// With CDP, this includes <c>"tab"</c> targets and targets with a <see cref="ITarget.Subtype"/>, such as prerendered pages.
+        /// </remarks>
         /// <returns>An array of all active targets inside the browser context.</returns>
         ITarget[] Targets();
 
@@ -170,13 +176,18 @@ namespace PuppeteerSharp
         /// <code>
         /// <![CDATA[
         /// await page.EvaluateAsync("() => window.open('https://www.example.com/')");
-        /// var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target.Url == "https://www.example.com/");
+        /// var newWindowTarget = await browserContext.WaitForTargetAsync((target) =>
+        /// target.Type == TargetType.Page && target.Subtype == null && target.Url == "https://www.example.com/");
         /// ]]>
         /// </code>
         /// </example>
         /// </summary>
         /// <param name="predicate">A function to be run for every target.</param>
         /// <param name="options">options.</param>
+        /// <remarks>
+        /// With CDP, a tab has a <c>"tab"</c> target and a <c>"page"</c> target with the same URL, and a prerendered page has a <c>"page"</c> target
+        /// with the <c>"prerender"</c> <see cref="ITarget.Subtype"/>. Check the type and the subtype in the predicate, as the example shows.
+        /// </remarks>
         /// <returns>Resolves to the first target found that matches the predicate function.</returns>
         Task<ITarget> WaitForTargetAsync(
             Func<ITarget, bool> predicate,

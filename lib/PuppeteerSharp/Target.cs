@@ -27,6 +27,12 @@ namespace PuppeteerSharp
         public abstract ITarget Opener { get; }
 
         /// <inheritdoc/>
+        public virtual string Subtype => null;
+
+        /// <inheritdoc/>
+        public virtual ITarget Parent => null;
+
+        /// <inheritdoc/>
         IBrowser ITarget.Browser { get; }
 
         /// <inheritdoc/>
@@ -54,7 +60,11 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public abstract Task CloseAsync();
 
-        internal void AddChildTarget(CdpTarget target) => _childTargets.Add(target);
+        internal void AddChildTarget(CdpTarget target)
+        {
+            target.SetParentTarget((CdpTarget)this);
+            _childTargets.Add(target);
+        }
 
         internal void RemoveChildTarget(CdpTarget target) => _childTargets.Remove(target);
     }

@@ -40,6 +40,24 @@ namespace PuppeteerSharp
         string Url { get; }
 
         /// <summary>
+        /// Gets the subtype of the target, as CDP reports it. For example, a prerendered page has the subtype <c>"prerender"</c>.
+        /// <c>null</c> if the target has no subtype.
+        /// </summary>
+        /// <remarks>
+        /// Only supported for Chrome and the CDP protocol. With WebDriver BiDi, returns <c>null</c>.
+        /// </remarks>
+        string Subtype { get; }
+
+        /// <summary>
+        /// Gets the target that Puppeteer attached this target through. For example, the parent of a <c>"page"</c> target
+        /// is the <c>"tab"</c> target of its tab. <c>null</c> for top-level targets, such as <c>"tab"</c> targets.
+        /// </summary>
+        /// <remarks>
+        /// Only supported for Chrome and the CDP protocol. With WebDriver BiDi, returns <c>null</c>.
+        /// </remarks>
+        ITarget Parent { get; }
+
+        /// <summary>
         /// Gets the target's child targets.
         /// </summary>
         IEnumerable<ITarget> ChildTargets { get; }
@@ -51,8 +69,15 @@ namespace PuppeteerSharp
         Task<ICDPSession> CreateCDPSessionAsync();
 
         /// <summary>
-        /// Returns the <see cref="IPage"/> associated with the target. If the target is not <c>"page"</c>, <c>"webview"</c> or <c>"background_page"</c> returns <c>null</c>.
+        /// Returns the <see cref="IPage"/> of the target, or <c>null</c> if the target has no page.
         /// </summary>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item>A <c>"tab"</c> target and its primary <c>"page"</c> target return the same <see cref="IPage"/>.</item>
+        /// <item>A target with the <c>"prerender"</c> <see cref="Subtype"/> returns <c>null</c>. After Chrome activates the prerendered page, the target returns the <see cref="IPage"/> of the tab.</item>
+        /// <item>Targets that are not of type <c>"page"</c>, <c>"tab"</c>, <c>"webview"</c> or <c>"background_page"</c> return <c>null</c>.</item>
+        /// </list>
+        /// </remarks>
         /// <returns>a task that returns a <see cref="IPage"/>.</returns>
         Task<IPage> PageAsync();
 
@@ -67,6 +92,10 @@ namespace PuppeteerSharp
         /// want to handle a CDP target of type `other` as a page. If you deal with a
         /// regular page target, use <see cref="ITarget.PageAsync"/>.
         /// </summary>
+        /// <remarks>
+        /// For a <c>"tab"</c> target, forces a page for the child target that shows the content of the tab, and throws
+        /// if the tab has no such child yet. Throws for a target with the <c>"prerender"</c> <see cref="Subtype"/>.
+        /// </remarks>
         /// <returns>A task that returns a <see cref="IPage"/>.</returns>
         Task<IPage> AsPageAsync();
 

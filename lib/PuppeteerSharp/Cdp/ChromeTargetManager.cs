@@ -470,6 +470,7 @@ namespace PuppeteerSharp.Cdp
             }
 
             var previousURL = target.Url;
+            var previousSubtype = target.Subtype;
             var wasInitialized = target.IsInitialized;
 
             if (IsPageTargetBecomingPrimary(target, e.TargetInfo))
@@ -480,7 +481,7 @@ namespace PuppeteerSharp.Cdp
 
             target.TargetInfoChanged(e.TargetInfo);
 
-            if (wasInitialized && previousURL != target.Url)
+            if (wasInitialized && (previousURL != target.Url || previousSubtype != target.Subtype))
             {
                 TargetChanged?.Invoke(
                     this,

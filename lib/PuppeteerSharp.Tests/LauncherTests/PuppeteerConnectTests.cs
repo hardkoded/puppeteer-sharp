@@ -400,8 +400,14 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var tcs = new TaskCompletionSource<IPage>();
             async void TargetCreated(object sender, TargetChangedArgs e)
             {
-                tcs.TrySetResult(await e.Target.PageAsync());
+                // With CDP, the "tab" target is created before its "page" target.
+                if (e.Target.Type != TargetType.Page)
+                {
+                    return;
+                }
+
                 browserOne.TargetCreated -= TargetCreated;
+                tcs.TrySetResult(await e.Target.PageAsync());
             }
             browserOne.TargetCreated += TargetCreated;
             var page2Task = browserTwo.NewPageAsync();

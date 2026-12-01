@@ -1,11 +1,73 @@
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.PrerenderTests;
 
 public class PrerenderTests : PuppeteerPageBaseTest
 {
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "reports the prerender target and keeps the page when it activates"
+        )
+    ]
+    [System.Obsolete]
+    public async Task ReportsThePrerenderTargetAndKeepsThePageWhenItActivates()
+    {
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+        var initialTarget = Page.Target;
+
+        var prerenderTargetTask = new TaskCompletionSource<ITarget>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Browser.TargetCreated += (_, e) =>
+        {
+            if (e.Target.Subtype == "prerender")
+            {
+                prerenderTargetTask.TrySetResult(e.Target);
+            }
+        };
+
+        var button = await Page.WaitForSelectorAsync("button");
+        await button.ClickAsync();
+        var prerenderTarget = await prerenderTargetTask.Task.WithTimeout();
+
+        Assert.That(prerenderTarget.Type, Is.EqualTo(TargetType.Page));
+        Assert.That(prerenderTarget.Parent, Is.SameAs(initialTarget.Parent));
+        Assert.That(Browser.Targets(), Does.Contain(prerenderTarget));
+        Assert.That(await prerenderTarget.PageAsync(), Is.Null);
+        var exception = Assert.ThrowsAsync<PuppeteerException>(() => prerenderTarget.AsPageAsync());
+        Assert.That(
+            exception.Message,
+            Does.Contain("Cannot create a page for a prerender target.")
+        );
+
+        var changedTargetTask = new TaskCompletionSource<ITarget>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Browser.TargetChanged += (_, e) =>
+        {
+            if (e.Target == prerenderTarget)
+            {
+                changedTargetTask.TrySetResult(e.Target);
+            }
+        };
+
+        var link = await Page.WaitForSelectorAsync("a");
+        await Task.WhenAll(Page.WaitForNavigationAsync(), link.ClickAsync());
+        await changedTargetTask.Task.WithTimeout();
+
+        Assert.That(prerenderTarget.Subtype, Is.Null);
+        Assert.That(Page.Target, Is.SameAs(prerenderTarget));
+        Assert.That(await prerenderTarget.PageAsync(), Is.SameAs(Page));
+        Assert.That(await prerenderTarget.Parent.PageAsync(), Is.SameAs(Page));
+        Assert.That(Browser.Targets(), Does.Not.Contain(initialTarget));
+    }
+
     [
         Test,
         PuppeteerTest("prerender.spec", "Prerender", "can navigate to a prerendered page via input")
