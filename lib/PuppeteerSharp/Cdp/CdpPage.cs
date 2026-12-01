@@ -62,6 +62,7 @@ public class CdpPage : Page
         TabTargetClient = (CdpCDPSession)client.ParentSession;
         TabTarget = (CdpTarget)TabTargetClient.Target;
         TabId = TabTarget.TargetId;
+        TabTarget.AddTabPage(this);
         PrimaryTarget = target;
         _targetManager = target.TargetManager;
         Keyboard = new CdpKeyboard(client);
@@ -157,6 +158,14 @@ public class CdpPage : Page
 
     /// <inheritdoc/>
     public override CdpWebMcp WebMcp => _webMcp;
+
+    /// <summary>
+    /// Completes when the page is initialized, or fails with the initialization error. A target
+    /// that adopts this page waits for it, because the page is registered on its tab target as
+    /// soon as it is created, as upstream does.
+    /// </summary>
+    internal TaskCompletionSource<Page> ReadyTaskWrapper { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <inheritdoc />
     protected override Browser Browser => PrimaryTarget.Browser;
@@ -767,16 +776,14 @@ public class CdpPage : Page
                 await page.SetViewportAsync(defaultViewPort).ConfigureAwait(false);
             }
 
-            // Upstream registers the page in its constructor. Threads can interleave in .NET, so a
-            // page is registered once it is fully initialized. Otherwise AdoptExistingPage could
-            // hand out a page that is still initializing.
-            page.TabTarget.AddTabPage(page);
+            page.ReadyTaskWrapper.TrySetResult(page);
             return page;
         }
-        catch
+        catch (Exception ex)
         {
             // The page cannot be used. Remove it so that the tab target does not give it to other targets.
             page.TabTarget.RemoveTabPage(page);
+            page.ReadyTaskWrapper.TrySetException(ex);
 
             // Close the target without waiting for screenshot operations. NewPageAsync can be holding
             // the screenshot guard at this point, and a queued screenshot would be waiting for it.

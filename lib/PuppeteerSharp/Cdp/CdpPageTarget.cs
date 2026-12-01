@@ -87,7 +87,7 @@ namespace PuppeteerSharp.Cdp
             var page = FindExistingPage();
             if (page != null)
             {
-                PageTask = Task.FromResult<Page>(page);
+                PageTask = page.ReadyTaskWrapper.Task;
             }
         }
 
