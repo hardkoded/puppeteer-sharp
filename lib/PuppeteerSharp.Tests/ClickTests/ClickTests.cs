@@ -384,6 +384,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             await Page.SetViewportAsync(new ViewPortOptions { Width = 800, Height = 400 });
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     body { margin: 0; height: 3000px; }
                     #sticky { position: sticky; top: 0; height: 100px; }
@@ -428,6 +429,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             await Page.SetViewportAsync(new ViewPortOptions { Width = 800, Height = 400 });
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     body { margin: 0; height: 3000px; }
                     #target { position: absolute; top: 300px; left: 50px; width: 120px; height: 40px; }
@@ -452,6 +454,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             await Page.SetViewportAsync(new ViewPortOptions { Width = 800, Height = 400 });
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     body { margin: 0; }
                     #overlay { position: fixed; inset: 0; }
@@ -490,6 +493,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     label { position: relative; display: inline-block; width: 60px; height: 30px; }
                     input { position: absolute; inset: 0; opacity: 0; margin: 0; }
@@ -520,6 +524,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             await Page.SetViewportAsync(new ViewPortOptions { Width = 800, Height = 400 });
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     body { margin: 0; height: 3000px; }
                     #target { position: absolute; top: 200px; left: 50px; width: 200px; height: 40px; }
@@ -558,6 +563,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <div id="host"><span id="slotted">slotted</span></div>
                 <script>
                     const shadowRoot = document.querySelector('#host').attachShadow({ mode: 'open' });
@@ -591,6 +597,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     label { position: absolute; top: 20px; left: 20px; width: 100px; height: 30px; }
                     input { position: absolute; top: 20px; left: 20px; width: 100px; height: 30px; margin: 0; opacity: 0; }
@@ -621,6 +628,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             await Page.SetViewportAsync(new ViewPortOptions { Width = 400, Height = 300 });
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     body { margin: 0; }
                     iframe { position: absolute; top: 0; left: 0; width: 700px; height: 200px; border: 0; }
@@ -647,7 +655,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         public async Task ShouldClickAnElementThatHasSlottedContentInAClosedShadowRoot()
         {
             await Page.SetContentAsync(
-                """<div id="host"><span id="slotted">slotted</span></div>"""
+                """<!DOCTYPE html><div id="host"><span id="slotted">slotted</span></div>"""
             );
             await using var handle = await Page.EvaluateFunctionHandleAsync(
                 """
@@ -683,6 +691,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     label { position: relative; display: block; width: 100px; height: 30px; }
                     input { position: absolute; inset: 0; margin: 0; opacity: 0; z-index: 1; }
@@ -715,6 +724,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
                 </style>
