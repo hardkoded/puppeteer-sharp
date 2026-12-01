@@ -261,7 +261,9 @@ Returns the [IPage](/api/PuppeteerSharp/IPage/) of the target, or `null` if the 
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — a task that returns a [IPage](/api/PuppeteerSharp/IPage/).
 
-&lt;ul&gt;&lt;li&gt;A `"tab"` target and its primary `"page"` target return the same [IPage](/api/PuppeteerSharp/IPage/).&lt;/li&gt;&lt;li&gt;A target with the `"prerender"` [Subtype](#PuppeteerSharp_ITarget_Subtype) returns `null`. After Chrome activates the prerendered page, the target returns the [IPage](/api/PuppeteerSharp/IPage/) of the tab.&lt;/li&gt;&lt;li&gt;Targets that are not of type `"page"`, `"tab"`, `"webview"` or `"background_page"` return `null`.&lt;/li&gt;&lt;/ul&gt;
+- A `"tab"` target and its primary `"page"` target return the same [IPage](/api/PuppeteerSharp/IPage/).
+- A target with the `"prerender"` [Subtype](#PuppeteerSharp_ITarget_Subtype) returns `null`. After Chrome activates the prerendered page, the target returns the [IPage](/api/PuppeteerSharp/IPage/) of the tab.
+- Targets that are not of type `"page"`, `"tab"`, `"webview"` or `"background_page"` return `null`.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L82)
 

@@ -3784,7 +3784,7 @@ Waits for a request.
 **Example**
 
 ```csharp
-var request = await page.WaitForRequestAsync(request => request.Url == "http://example.com" && request.Method == HttpMethod.Get);
+var request = await page.WaitForRequestAsync(req => req.Url == "http://example.com" && req.Method == HttpMethod.Get);
 return request.Url;
 ```
 
@@ -3845,7 +3845,7 @@ Waits for a response.
 **Example**
 
 ```csharp
-var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
+var response = await page.WaitForResponseAsync(res => res.Url == "http://example.com" && res.Status == HttpStatusCode.OK);
 return response.Url;
 ```
 
@@ -3875,7 +3875,7 @@ Waits for a response.
 **Example**
 
 ```csharp
-var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
+var response = await page.WaitForResponseAsync(res => Task.FromResult(res.Url == "http://example.com" && res.Status == HttpStatusCode.OK));
 return response.Url;
 ```
 
