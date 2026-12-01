@@ -355,13 +355,14 @@ public class CdpPage : Page
             throw new ArgumentNullException(nameof(options));
         }
 
-        var client = PrimaryTargetClient;
-        await client.SendAsync("HeapProfiler.enable").ConfigureAwait(false);
-        await client.SendAsync("HeapProfiler.collectGarbage").ConfigureAwait(false);
-
+        // Open the file first: if it cannot be opened, the profiler is never enabled.
         using var fileStream = new StreamWriter(
             AsyncFileHelper.CreateStream(options.Path, FileMode.Create)
         );
+
+        var client = PrimaryTargetClient;
+        await client.SendAsync("HeapProfiler.enable").ConfigureAwait(false);
+        await client.SendAsync("HeapProfiler.collectGarbage").ConfigureAwait(false);
 
         void Handler(object sender, MessageEventArgs e)
         {
