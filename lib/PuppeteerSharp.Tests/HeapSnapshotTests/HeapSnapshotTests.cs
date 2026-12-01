@@ -44,7 +44,7 @@ namespace PuppeteerSharp.Tests.HeapSnapshotTests
                 "should reject without an unhandled rejection when the file cannot be opened"
             )
         ]
-        public async Task ShouldRejectWithoutAnUnhandledRejectionWhenTheFileCannotBeOpened()
+        public void ShouldRejectWithoutAnUnhandledRejectionWhenTheFileCannotBeOpened()
         {
             var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
             Directory.CreateDirectory(tempDir);
