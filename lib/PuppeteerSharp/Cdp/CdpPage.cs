@@ -62,7 +62,6 @@ public class CdpPage : Page
         TabTargetClient = (CdpCDPSession)client.ParentSession;
         TabTarget = (CdpTarget)TabTargetClient.Target;
         TabId = TabTarget.TargetId;
-        TabTarget.AddTabPage(this);
         PrimaryTarget = target;
         _targetManager = target.TargetManager;
         Keyboard = new CdpKeyboard(client);
@@ -133,6 +132,9 @@ public class CdpPage : Page
 
         SetupPrimaryTargetListeners();
         AttachExistingTargets();
+
+        // Register the page once the activation listeners are set up, so it cannot miss a swap.
+        TabTarget.AddTabPage(this);
     }
 
     /// <inheritdoc cref="CDPSession"/>
