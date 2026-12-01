@@ -35,5 +35,32 @@ namespace PuppeteerSharp.Tests.HeapSnapshotTests
                 Directory.Delete(tempDir, true);
             }
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "heapSnapshot.spec",
+                "Heap Snapshot",
+                "should reject without an unhandled rejection when the file cannot be opened"
+            )
+        ]
+        public async Task ShouldRejectWithoutAnUnhandledRejectionWhenTheFileCannotBeOpened()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var filePath = Path.Combine(tempDir, "missing", "heap.heapsnapshot");
+
+                Assert.ThrowsAsync<DirectoryNotFoundException>(() =>
+                    Page.CaptureHeapSnapshotAsync(new HeapSnapshotOptions { Path = filePath })
+                );
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
     }
 }
