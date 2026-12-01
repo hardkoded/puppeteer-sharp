@@ -13,14 +13,16 @@ namespace PuppeteerSharp.Cdp
             CDPSession session,
             BrowserContext context,
             ITargetManager targetManager,
-            Func<bool, Task<CDPSession>> sessionFactory
+            Func<bool, Task<CDPSession>> sessionFactory,
+            CdpTarget parentTarget = null
         )
             : base(
                 targetInfo,
                 (CdpCDPSession)session,
                 (CdpBrowserContext)context,
                 targetManager,
-                sessionFactory
+                sessionFactory,
+                parentTarget
             ) { }
     }
 }

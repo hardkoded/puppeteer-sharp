@@ -62,6 +62,7 @@ public class CdpPage : Page
         TabTargetClient = (CdpCDPSession)client.ParentSession;
         TabTarget = (CdpTarget)TabTargetClient.Target;
         TabId = TabTarget.TargetId;
+        TabTarget.AddTabPage(this);
         PrimaryTarget = target;
         _targetManager = target.TargetManager;
         Keyboard = new CdpKeyboard(client);
@@ -119,6 +120,7 @@ public class CdpPage : Page
                 try
                 {
                     TabTarget.TargetManager.TargetGone -= OnDetachedFromTarget;
+                    TabTarget.RemoveTabPage(this);
                     OnClose();
                 }
                 finally
@@ -770,6 +772,9 @@ public class CdpPage : Page
         }
         catch
         {
+            // The page cannot be used. Remove it so that the tab target does not give it to other targets.
+            page.TabTarget.RemoveTabPage(page);
+
             // Close the target without waiting for screenshot operations. NewPageAsync can be holding
             // the screenshot guard at this point, and a queued screenshot would be waiting for it.
             try

@@ -150,7 +150,7 @@ public class CdpBrowser : Browser
 
     /// <inheritdoc/>
     public override ITarget[] Targets() =>
-        TargetManager.GetAvailableTargets().Values.Where(IsTargetExposed).ToArray();
+        TargetManager.GetAvailableTargets().Values.Cast<ITarget>().ToArray();
 
     /// <inheritdoc/>
     public override async Task<string> GetVersionAsync() =>
@@ -416,9 +416,8 @@ public class CdpBrowser : Browser
             );
         }
 
-        // `PWA.launch` resolves with the id of the launched *tab* target. Tab targets sit above page targets
-        // in the target hierarchy and are not exposed through Targets(), so the returned id can't be awaited
-        // directly.
+        // `PWA.launch` resolves with the id of the launched *tab* target (see the CDP `PWA.LaunchResponse`
+        // docs). The page target of the tab can attach after the tab target, so wait for the page target directly.
         var response = await Connection
             .SendAsync<PWALaunchResponse>(
                 "PWA.launch",
@@ -718,9 +717,6 @@ public class CdpBrowser : Browser
         }
     }
 
-    private static bool IsTargetExposed(CdpTarget target) =>
-        target.Type != TargetType.Tab && string.IsNullOrEmpty(target.TargetInfo.Subtype);
-
     private static bool IsDevToolsPageTarget(string url)
     {
         return url?.StartsWith(
@@ -773,13 +769,23 @@ public class CdpBrowser : Browser
         Task<CDPSession> CreateSession(bool isAutoAttachEmulated) =>
             Connection.CreateSessionAsync(targetInfo, isAutoAttachEmulated);
 
+        var parentTarget = (parentSession as CdpCDPSession)?.Target as CdpTarget;
         var otherTarget = new CdpOtherTarget(
             targetInfo,
             session,
             context,
             TargetManager,
-            CreateSession
+            CreateSession,
+            parentTarget
         );
+
+        // A tab target is never a page target, even if its URL is a DevTools URL
+        // or the IsPageTarget callback accepts it. CdpTarget.PageAsync returns the
+        // page of the tab.
+        if (targetInfo.Type == TargetType.Tab)
+        {
+            return otherTarget;
+        }
 
         if (IsDevToolsPageTarget(targetInfo.Url))
         {
@@ -789,7 +795,8 @@ public class CdpBrowser : Browser
                 context,
                 TargetManager,
                 CreateSession,
-                DefaultViewport
+                DefaultViewport,
+                parentTarget
             );
         }
 
@@ -801,7 +808,8 @@ public class CdpBrowser : Browser
                 context,
                 TargetManager,
                 CreateSession,
-                DefaultViewport
+                DefaultViewport,
+                parentTarget
             );
         }
 
@@ -810,7 +818,14 @@ public class CdpBrowser : Browser
             || targetInfo.Type == TargetType.SharedWorker
         )
         {
-            return new CdpWorkerTarget(targetInfo, session, context, TargetManager, CreateSession);
+            return new CdpWorkerTarget(
+                targetInfo,
+                session,
+                context,
+                TargetManager,
+                CreateSession,
+                parentTarget
+            );
         }
 
         return otherTarget;
@@ -872,11 +887,6 @@ public class CdpBrowser : Browser
     private void OnTargetChanged(object sender, TargetChangedArgs e)
     {
         var target = (CdpTarget)e.Target;
-        if (!IsTargetExposed(target))
-        {
-            return;
-        }
-
         var args = new TargetChangedArgs(e.Target);
         OnTargetChanged(args);
         target.BrowserContext.OnTargetChanged(args);
@@ -889,11 +899,6 @@ public class CdpBrowser : Browser
             var target = (CdpTarget)e.Target;
             target.InitializedTaskWrapper.TrySetResult(InitializationStatus.Aborted);
             target.CloseTaskWrapper.TrySetResult(true);
-
-            if (!IsTargetExposed(target))
-            {
-                return;
-            }
 
             if (
                 (await target.InitializedTask.ConfigureAwait(false)) == InitializationStatus.Success
@@ -918,11 +923,6 @@ public class CdpBrowser : Browser
         try
         {
             var target = (CdpTarget)e.Target;
-            if (!IsTargetExposed(target))
-            {
-                return;
-            }
-
             if (await target.InitializedTask.ConfigureAwait(false) == InitializationStatus.Success)
             {
                 var args = new TargetChangedArgs(e.Target);

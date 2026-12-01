@@ -65,6 +65,8 @@ internal class CdpExtension : Extension
             var targetUrl = target.Url;
             if (
                 (target.Type == TargetType.Page || target.Type == TargetType.BackgroundPage)
+                // Prerendered pages are not visible and have no page.
+                && target.Subtype == null
                 && targetUrl.StartsWith("chrome-extension://" + Id, StringComparison.Ordinal)
             )
             {

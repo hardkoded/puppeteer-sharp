@@ -32,16 +32,22 @@ namespace PuppeteerSharp.Cdp;
 /// <inheritdoc />
 public class CdpTarget : Target
 {
+    // Pages for which this target is the tab target. A page keeps its tab target for its whole life,
+    // but its primary target can change, for example when a prerendered page activates.
+    private readonly ConcurrentSet<CdpPage> _tabPages = [];
     private TaskCompletionSource<bool> _closeOperation;
+    private CdpTarget _parentTarget;
 
     internal CdpTarget(
         TargetInfo targetInfo,
         CdpCDPSession session,
         CdpBrowserContext context,
         ITargetManager targetManager,
-        Func<bool, Task<CDPSession>> sessionFactory
+        Func<bool, Task<CDPSession>> sessionFactory,
+        CdpTarget parentTarget = null
     )
     {
+        _parentTarget = parentTarget;
         TargetInfo = targetInfo;
         Session = session;
         BrowserContext = context;
@@ -67,6 +73,13 @@ public class CdpTarget : Target
     /// </summary>
     /// <value>The target identifier.</value>
     public string TargetId => TargetInfo.TargetId;
+
+    /// <inheritdoc/>
+    public override string Subtype =>
+        string.IsNullOrEmpty(TargetInfo.Subtype) ? null : TargetInfo.Subtype;
+
+    /// <inheritdoc/>
+    public override ITarget Parent => _parentTarget;
 
     /// <inheritdoc/>
     public override ITarget Opener =>
@@ -111,8 +124,39 @@ public class CdpTarget : Target
     private protected bool IsClosing => _closeOperation != null;
 
     /// <inheritdoc/>
+    public override async Task<IPage> PageAsync()
+    {
+        if (Type == TargetType.Tab)
+        {
+            var child = PrimaryChildTarget();
+            return child == null ? null : await child.PageAsync().ConfigureAwait(false);
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<IPage> AsPageAsync()
     {
+        if (Type == TargetType.Tab)
+        {
+            // Force a page for the content of the tab, like AsPageAsync() does for
+            // other targets. The child can be a target that PageAsync() ignores.
+            var child = PrimaryChildTarget();
+            if (child == null)
+            {
+                throw new PuppeteerException("The tab target has no page.");
+            }
+
+            return await child.AsPageAsync().ConfigureAwait(false);
+        }
+
+        if (Subtype == "prerender")
+        {
+            throw new PuppeteerException("Cannot create a page for a prerender target.");
+        }
+
+        AdoptExistingPage();
         if (Session == null)
         {
             var session = (CdpCDPSession)await CreateCDPSessionAsync().ConfigureAwait(false);
@@ -179,6 +223,34 @@ public class CdpTarget : Target
 
         await operation.Task.ConfigureAwait(false);
     }
+
+    internal virtual void AdoptExistingPage() { }
+
+    internal void AddTabPage(CdpPage page) => _tabPages.Add(page);
+
+    internal void RemoveTabPage(CdpPage page) => _tabPages.Remove(page);
+
+    /// <summary>
+    /// If an open page already uses this target as its primary target, returns that page.
+    /// This happens when a prerendered target activates: the page stays the same, but its
+    /// primary target changes to this target. Chrome detaches the old primary target before it
+    /// activates the prerendered target, so the old target cannot give its page to this target.
+    /// </summary>
+    /// <returns>The page that uses this target as its primary target, if any.</returns>
+    internal CdpPage FindExistingPage() =>
+        _parentTarget?._tabPages.FirstOrDefault(page => !page.IsClosed && page.Target == this);
+
+    /// <summary>
+    /// For a tab target, returns the child target that shows the content of the tab: the child
+    /// without a subtype. Prerendered children have the <c>"prerender"</c> subtype.
+    /// </summary>
+    /// <returns>The child target that shows the content of the tab.</returns>
+    internal CdpTarget PrimaryChildTarget() =>
+        ((ITarget)this)
+            .ChildTargets.OfType<CdpTarget>()
+            .FirstOrDefault(child => child.Subtype == null);
+
+    internal void SetParentTarget(CdpTarget parent) => _parentTarget ??= parent;
 
     internal void SetSession(CdpCDPSession session)
     {

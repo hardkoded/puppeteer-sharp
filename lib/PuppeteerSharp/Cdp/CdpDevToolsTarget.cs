@@ -14,8 +14,17 @@ namespace PuppeteerSharp.Cdp
             BrowserContext context,
             ITargetManager targetManager,
             Func<bool, Task<CDPSession>> sessionFactory,
-            ViewPortOptions defaultViewport
+            ViewPortOptions defaultViewport,
+            CdpTarget parentTarget = null
         )
-            : base(targetInfo, session, context, targetManager, sessionFactory, defaultViewport) { }
+            : base(
+                targetInfo,
+                session,
+                context,
+                targetManager,
+                sessionFactory,
+                defaultViewport,
+                parentTarget
+            ) { }
     }
 }

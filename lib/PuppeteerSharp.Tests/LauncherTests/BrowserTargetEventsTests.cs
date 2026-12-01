@@ -21,9 +21,28 @@ namespace PuppeteerSharp.Tests.LauncherTests
             );
             var events = new List<string>();
 
-            Browser.TargetCreated += (_, _) => events.Add("CREATED");
-            Browser.TargetChanged += (_, _) => events.Add("CHANGED");
-            Browser.TargetDestroyed += (_, _) => events.Add("DESTROYED");
+            // With CDP, each tab also has a "tab" target. Check the page target.
+            Browser.TargetCreated += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("CREATED");
+                }
+            };
+            Browser.TargetChanged += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("CHANGED");
+                }
+            };
+            Browser.TargetDestroyed += (_, e) =>
+            {
+                if (e.Target.Type == TargetType.Page)
+                {
+                    events.Add("DESTROYED");
+                }
+            };
             var page = await Browser.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             await page.CloseAsync();

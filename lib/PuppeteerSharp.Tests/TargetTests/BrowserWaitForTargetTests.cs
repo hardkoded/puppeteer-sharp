@@ -18,7 +18,10 @@ namespace PuppeteerSharp.Tests.TargetTests
         public async Task ShouldWaitForATarget()
         {
             var targetTask = Browser.WaitForTargetAsync(
-                (target) => target.Url == TestConstants.EmptyPage,
+                (target) =>
+                    target.Type == TargetType.Page
+                    && target.Subtype == null
+                    && target.Url == TestConstants.EmptyPage,
                 new() { Timeout = 3000 }
             );
             var page = await Browser.NewPageAsync();
@@ -66,7 +69,10 @@ namespace PuppeteerSharp.Tests.TargetTests
         public async Task ShouldBeAbleToUseAsyncWaitForTarget()
         {
             var targetTask = Context.WaitForTargetAsync(
-                target => target.Url == TestConstants.CrossProcessHttpPrefix + "/empty.html",
+                target =>
+                    // A "tab" target can exist before its "page" target.
+                    target.Type == TargetType.Page
+                    && target.Url == TestConstants.CrossProcessHttpPrefix + "/empty.html",
                 new() { Timeout = 3000 }
             );
             await Page.EvaluateFunctionAsync(

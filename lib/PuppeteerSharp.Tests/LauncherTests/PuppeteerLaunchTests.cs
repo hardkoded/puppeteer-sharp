@@ -798,7 +798,9 @@ namespace PuppeteerSharp.Tests.LauncherTests
         public async Task ShouldSupportTargetFilterOptionInPuppeteerLaunch()
         {
             var options = TestConstants.DefaultBrowserOptions();
-            options.TargetFilter = target => target.Type != TargetType.Page;
+            // With CDP, the page target of a tab attaches through its "tab" target. Filter out both.
+            options.TargetFilter = target =>
+                target.Type != TargetType.Page && target.Type != TargetType.Tab;
             options.WaitForInitialPage = false;
 
             await using var browser = await Puppeteer.LaunchAsync(

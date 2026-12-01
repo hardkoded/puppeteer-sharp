@@ -17,14 +17,16 @@ namespace PuppeteerSharp.Cdp
             BrowserContext context,
             ITargetManager targetManager,
             Func<bool, Task<CDPSession>> sessionFactory,
-            ViewPortOptions defaultViewport
+            ViewPortOptions defaultViewport,
+            CdpTarget parentTarget = null
         )
             : base(
                 targetInfo,
                 (CdpCDPSession)session,
                 (CdpBrowserContext)context,
                 targetManager,
-                sessionFactory
+                sessionFactory,
+                parentTarget
             )
         {
             _defaultViewport = defaultViewport;
@@ -36,6 +38,12 @@ namespace PuppeteerSharp.Cdp
         /// <inheritdoc/>
         public override async Task<IPage> AsPageAsync()
         {
+            if (Subtype == "prerender")
+            {
+                throw new PuppeteerException("Cannot create a page for a prerender target.");
+            }
+
+            AdoptExistingPage();
             if (PageTask != null)
             {
                 var page = await PageTask.ConfigureAwait(false);
@@ -51,6 +59,12 @@ namespace PuppeteerSharp.Cdp
         /// <inheritdoc/>
         public override async Task<IPage> PageAsync()
         {
+            if (Subtype == "prerender")
+            {
+                return null;
+            }
+
+            AdoptExistingPage();
             if (PageTask == null)
             {
                 var session = (CdpCDPSession)(
@@ -61,6 +75,20 @@ namespace PuppeteerSharp.Cdp
             }
 
             return await PageTask.ConfigureAwait(false);
+        }
+
+        internal override void AdoptExistingPage()
+        {
+            if (PageTask != null)
+            {
+                return;
+            }
+
+            var page = FindExistingPage();
+            if (page != null)
+            {
+                PageTask = Task.FromResult<Page>(page);
+            }
         }
 
         internal override void Initialize()
@@ -75,6 +103,7 @@ namespace PuppeteerSharp.Cdp
                     }
 
                     var opener = Opener as CdpPageTarget;
+                    opener?.AdoptExistingPage();
 
                     var openerPageTask = opener?.PageTask;
                     if (openerPageTask == null || Type != TargetType.Page)
@@ -89,7 +118,10 @@ namespace PuppeteerSharp.Cdp
                     }
 
                     var popupPage = await PageAsync().ConfigureAwait(false);
-                    openerPage.OnPopup(popupPage);
+                    if (popupPage != null)
+                    {
+                        openerPage.OnPopup(popupPage);
+                    }
                 },
                 TaskScheduler.Default
             );

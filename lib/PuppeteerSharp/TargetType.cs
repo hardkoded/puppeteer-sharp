@@ -102,7 +102,7 @@ namespace PuppeteerSharp
         Webview,
 
         /// <summary>
-        /// Target type tab.
+        /// A browser tab. With CDP, a tab target is the parent of the page target that shows the tab content.
         /// </summary>
         [EnumMember(Value = "tab")]
         Tab,
