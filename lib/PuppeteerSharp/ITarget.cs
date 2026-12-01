@@ -49,6 +49,30 @@ namespace PuppeteerSharp
         string Subtype { get; }
 
         /// <summary>
+        /// Gets a value indicating whether the target is a <c>"tab"</c> target and the tab has no loaded document,
+        /// for example after a discard, after session restore without a load, or after a renderer crash.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// An unloaded tab without a page target (for example, a discarded tab or a tab that session restore did not
+        /// load yet) returns <c>null</c> from <see cref="PageAsync"/>, throws from <see cref="AsPageAsync"/>, and is not
+        /// included in <see cref="IBrowser.PagesAsync"/>. A crashed tab keeps its page target, so <see cref="PageAsync"/>
+        /// still returns its <see cref="IPage"/>.
+        /// </para>
+        /// <para>
+        /// A <see cref="IPage"/> that is open when its tab is discarded closes. When the tab loads again, it gets a new
+        /// page target and a new <see cref="IPage"/>.
+        /// </para>
+        /// <para>
+        /// Puppeteer Sharp emits <see cref="IBrowser.TargetChanged"/> for the tab target when its unloaded state changes.
+        /// </para>
+        /// <para>
+        /// Only supported for Chrome and the CDP protocol. With WebDriver BiDi, returns <c>false</c>.
+        /// </para>
+        /// </remarks>
+        bool IsUnloaded { get; }
+
+        /// <summary>
         /// Gets the target that Puppeteer attached this target through. For example, the parent of a <c>"page"</c> target
         /// is the <c>"tab"</c> target of its tab. <c>null</c> for top-level targets, such as <c>"tab"</c> targets.
         /// </summary>

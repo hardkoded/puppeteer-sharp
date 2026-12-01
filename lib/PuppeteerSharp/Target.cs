@@ -33,6 +33,9 @@ namespace PuppeteerSharp
         public virtual ITarget Parent => null;
 
         /// <inheritdoc/>
+        public virtual bool IsUnloaded => false;
+
+        /// <inheritdoc/>
         IBrowser ITarget.Browser { get; }
 
         /// <inheritdoc/>

@@ -27,6 +27,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp.Messaging;
@@ -55,6 +56,8 @@ public class CdpPage : Page
         TaskCompletionSource<FileChooser>
     > _fileChooserInterceptors = new();
     private readonly ConcurrentDictionary<string, string> _exposedFunctions = new();
+
+    private int _markedClosed;
 
     private CdpPage(CdpCDPSession client, CdpTarget target)
     {
@@ -112,26 +115,16 @@ public class CdpPage : Page
         TabTargetClient.Ready += (sender, args) =>
             _ = OnSecondaryTargetAsync(args.Session as CdpCDPSession);
         _targetManager.TargetGone += OnDetachedFromTarget;
+        _targetManager.TargetChanged += OnTargetChanged;
 
         _closedFinishedTask = TabTarget.CloseTask.ContinueWith(
-            _ =>
-            {
-                try
-                {
-                    TabTarget.TargetManager.TargetGone -= OnDetachedFromTarget;
-                    TabTarget.RemoveTabPage(this);
-                    OnClose();
-                }
-                finally
-                {
-                    IsClosed = true;
-                }
-            },
+            _ => MarkClosed(),
             TaskScheduler.Default
         );
 
         SetupPrimaryTargetListeners();
         AttachExistingTargets();
+        CloseIfTabUnloadedWithoutPage();
 
         // Register the page once the activation listeners are set up, so it cannot miss a swap.
         TabTarget.AddTabPage(this);
@@ -1244,9 +1237,56 @@ public class CdpPage : Page
         }
     }
 
+    private void MarkClosed()
+    {
+        if (Interlocked.Exchange(ref _markedClosed, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            _targetManager.TargetGone -= OnDetachedFromTarget;
+            _targetManager.TargetChanged -= OnTargetChanged;
+            TabTarget.RemoveTabPage(this);
+            OnClose();
+        }
+        finally
+        {
+            IsClosed = true;
+        }
+    }
+
+    // Closes the page when its tab is unloaded and its primary page target is gone, as happens
+    // on an in-place discard. A detached primary target alone does not close the page, because
+    // the primary target can change (for example, on prerender activation). An unloaded tab alone
+    // does not close the page either, because a crashed tab is unloaded but keeps its page target
+    // so that callers can reload it.
+    private void CloseIfTabUnloadedWithoutPage()
+    {
+        if (TabTarget.IsUnloaded && !((ITarget)TabTarget).ChildTargets.Contains(PrimaryTarget))
+        {
+            MarkClosed();
+        }
+    }
+
+    private void OnTargetChanged(object sender, TargetChangedArgs e)
+    {
+        if (e.Target == TabTarget)
+        {
+            CloseIfTabUnloadedWithoutPage();
+        }
+    }
+
     private void OnDetachedFromTarget(object sender, TargetChangedArgs e)
     {
         FrameManager.OnDetachedFromTarget((CdpTarget)e.Target);
+        if (e.Target == PrimaryTarget)
+        {
+            CloseIfTabUnloadedWithoutPage();
+            return;
+        }
+
         var sessionId = ((CdpTarget)e.Target).Session?.Id;
         if (sessionId != null && _workers.TryRemove(sessionId, out var worker))
         {

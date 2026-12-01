@@ -79,6 +79,9 @@ public class CdpTarget : Target
         string.IsNullOrEmpty(TargetInfo.Subtype) ? null : TargetInfo.Subtype;
 
     /// <inheritdoc/>
+    public override bool IsUnloaded => Type == TargetType.Tab && Subtype == "unloaded";
+
+    /// <inheritdoc/>
     public override ITarget Parent => _parentTarget;
 
     /// <inheritdoc/>
