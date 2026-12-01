@@ -1249,7 +1249,16 @@ public class CdpPage : Page
             _targetManager.TargetGone -= OnDetachedFromTarget;
             _targetManager.TargetChanged -= OnTargetChanged;
             TabTarget.RemoveTabPage(this);
-            OnClose();
+            try
+            {
+                OnClose();
+            }
+            catch (Exception ex)
+            {
+                // A throwing Close subscriber must not reach the target manager's message
+                // handler, which closes the whole connection on an exception.
+                _logger.ErrorWithException(ex, "A Close event handler threw an exception.");
+            }
         }
         finally
         {

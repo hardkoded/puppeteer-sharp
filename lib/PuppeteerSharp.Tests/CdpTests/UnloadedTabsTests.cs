@@ -146,7 +146,7 @@ public class UnloadedTabsTests
         // An unloaded tab without a page attaches no child.
         h.Transport.OnBrowserAutoAttach = () => h.AttachTabWithoutPage("main", subtype: "unloaded");
 
-        await h.AttachAsync();
+        await h.AttachAsync().WaitAsync(TimeSpan.FromMilliseconds(TestTimeout));
 
         Assert.That(h.TargetIds(), Is.EqualTo(new[] { "tab-main" }));
         Assert.That(h.FindTarget("tab-main").IsUnloaded, Is.True);
@@ -174,7 +174,7 @@ public class UnloadedTabsTests
             }
         };
 
-        await h.AttachAsync();
+        await h.AttachAsync().WaitAsync(TimeSpan.FromMilliseconds(TestTimeout));
 
         Assert.That(h.TargetIds(), Is.EqualTo(new[] { "tab-main", "page-main" }));
         var page = await h.FindTarget("tab-main").PageAsync();
