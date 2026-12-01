@@ -301,13 +301,27 @@ namespace PuppeteerSharp
                         .ContinueWith(
                             task =>
                             {
-                                if (task.IsFaulted)
+                                if (!task.IsFaulted)
                                 {
-                                    _logger.ErrorMessage(task.Exception!.Message);
+                                    return task;
                                 }
+
+                                var exception = task.Exception!.GetBaseException();
+                                if (
+                                    exception.Message.Contains(
+                                        "Target does not support metrics override"
+                                    )
+                                )
+                                {
+                                    _logger.ErrorMessage(exception.Message);
+                                    return Task.CompletedTask;
+                                }
+
+                                return task;
                             },
                             TaskScheduler.Default
-                        ),
+                        )
+                        .Unwrap(),
                     client.SendAsync(
                         "Emulation.setTouchEmulationEnabled",
                         new EmulationSetTouchEmulationEnabledRequest { Enabled = hasTouch }
