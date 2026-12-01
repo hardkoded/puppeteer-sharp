@@ -271,6 +271,19 @@ namespace PuppeteerSharp.Tests.PageTests
             Assert.That(exception, Is.Not.Null);
         }
 
+        [Test, PuppeteerTest("page.spec", "Page.pdf", "should not modify the options")]
+        public async Task ShouldNotModifyTheOptions()
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/pdf.html");
+
+            var options = new PdfOptions { Outline = true, Tagged = false };
+            var pdf = await Page.PdfDataAsync(options);
+
+            Assert.That(pdf, Is.Not.Empty);
+            Assert.That(options.Outline, Is.True);
+            Assert.That(options.Tagged, Is.False);
+        }
+
         [
             Test,
             PuppeteerTest(
