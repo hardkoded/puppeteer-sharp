@@ -62,7 +62,6 @@ public class CdpPage : Page
         TabTargetClient = (CdpCDPSession)client.ParentSession;
         TabTarget = (CdpTarget)TabTargetClient.Target;
         TabId = TabTarget.TargetId;
-        TabTarget.AddTabPage(this);
         PrimaryTarget = target;
         _targetManager = target.TargetManager;
         Keyboard = new CdpKeyboard(client);
@@ -768,6 +767,10 @@ public class CdpPage : Page
                 await page.SetViewportAsync(defaultViewPort).ConfigureAwait(false);
             }
 
+            // Upstream registers the page in its constructor. Threads can interleave in .NET, so a
+            // page is registered once it is fully initialized. Otherwise AdoptExistingPage could
+            // hand out a page that is still initializing.
+            page.TabTarget.AddTabPage(page);
             return page;
         }
         catch
