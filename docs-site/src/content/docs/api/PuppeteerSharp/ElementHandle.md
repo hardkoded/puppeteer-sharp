@@ -66,7 +66,7 @@ Converts this [IElementHandle](/api/PuppeteerSharp/IElementHandle/) into a [Loca
 
 **Returns:** [Locator](/api/PuppeteerSharp.Locators/Locator/) — A [Locator](/api/PuppeteerSharp.Locators/Locator/) backed by this element handle.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L865)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L877)
 
 <a id="PuppeteerSharp_ElementHandle_AssertConnectedElementAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_AssertConnectedElementAsync"></a>
@@ -89,7 +89,7 @@ Checks whether the element is still connected to the browser.
 | --- | --- |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | The exception if the element is not connected. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L889)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L901)
 
 <a id="PuppeteerSharp_ElementHandle_AutofillAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_AutofillAsync_PuppeteerSharp_AutofillData_"></a>
@@ -117,7 +117,7 @@ Throws an error if the form cannot be autofilled.
 Currently, Puppeteer supports auto-filling credit card information only and
 in Chrome in the new headless and headful modes only.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L862)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L874)
 
 <a id="PuppeteerSharp_ElementHandle_BackendNodeIdAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_BackendNodeIdAsync"></a>
@@ -134,7 +134,7 @@ When connected using Chrome DevTools Protocol, it returns a DOM.BackendNodeId fo
 
 **Returns:** [Task&lt;int&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the backend node ID.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L859)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L871)
 
 <a id="PuppeteerSharp_ElementHandle_BindIsolatedHandleAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_BindIsolatedHandleAsync__2_System_Func___1_System_Threading_Tasks_Task___0___"></a>
@@ -170,7 +170,7 @@ Executes a function in the isolated context.
 | --- | --- |
 | [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception) | Thrown if `action` is `null`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L919)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L931)
 
 <a id="PuppeteerSharp_ElementHandle_BoundingBoxAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_BoundingBoxAsync"></a>
@@ -188,7 +188,7 @@ or null if the element is not visible.
 
 **Returns:** [Task&lt;BoundingBox&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — The BoundingBox task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L345)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L372)
 
 <a id="PuppeteerSharp_ElementHandle_BoxModelAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_BoxModelAsync"></a>
@@ -205,7 +205,7 @@ returns boxes of the element, or `null` if the element is not visible. Box point
 
 **Returns:** [Task&lt;BoxModel&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task BoxModel task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L386)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L413)
 
 <a id="PuppeteerSharp_ElementHandle_ClickAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_ClickAsync_PuppeteerSharp_Input_ClickOptions_"></a>
@@ -219,6 +219,9 @@ public Task ClickAsync(ClickOptions options = null)
 
 
 Scrolls element into view if needed, and then uses [Mouse](/api/PuppeteerSharp/IPage/#PuppeteerSharp_IPage_Mouse) to click in the center of the element.
+If another element covers the click point, the element is scrolled to the center of the viewport,
+and the method throws an error if the click point is still covered. The covered check does not run
+for elements in child frames and can be turned off with [CheckCoverage](/api/PuppeteerSharp.Input/ClickOptions/#PuppeteerSharp_Input_ClickOptions_CheckCoverage).
 
 **Parameters**
 
@@ -263,7 +266,7 @@ Returns the middle point within an element unless a specific offset is provided.
 | --- | --- |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | When the node is not visible or not an HTMLElement. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L785)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L812)
 
 <a id="PuppeteerSharp_ElementHandle_ContentFrameAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_ContentFrameAsync"></a>
@@ -280,7 +283,7 @@ Resolves the frame associated with the element..
 
 **Returns:** [Task&lt;IFrame&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the frame associated with the element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L506)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L533)
 
 <a id="PuppeteerSharp_ElementHandle_DisposeAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DisposeAsync"></a>
@@ -298,7 +301,7 @@ resetting unmanaged resources asynchronously.
 
 **Returns:** [ValueTask](https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask) — A task that represents the asynchronous dispose operation.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L845)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L857)
 
 <a id="PuppeteerSharp_ElementHandle_DragAndDropAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DragAndDropAsync_PuppeteerSharp_IElementHandle_System_Int32_"></a>
@@ -322,7 +325,7 @@ Performs a drag, dragenter, dragover, and drop in sequence.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L756)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L783)
 
 <a id="PuppeteerSharp_ElementHandle_DragAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DragAsync_PuppeteerSharp_IElementHandle_"></a>
@@ -345,7 +348,7 @@ This method creates and captures a dragevent from the element.
 
 **Returns:** [Task&lt;DragData&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task that resolves when the message was confirmed by the browser with the drag data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L647)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L674)
 
 <a id="PuppeteerSharp_ElementHandle_DragAsync_System_Decimal_System_Decimal_"></a>
 
@@ -368,7 +371,7 @@ This method creates and captures a dragevent from the element.
 
 **Returns:** [Task&lt;DragData&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task that resolves when the message was confirmed by the browser with the drag data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L594)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L621)
 
 <a id="PuppeteerSharp_ElementHandle_DragEnterAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DragEnterAsync_PuppeteerSharp_DragData_"></a>
@@ -391,7 +394,7 @@ Dispatches a `dragenter` event.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L706)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L733)
 
 <a id="PuppeteerSharp_ElementHandle_DragOverAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DragOverAsync_PuppeteerSharp_DragData_"></a>
@@ -414,7 +417,7 @@ Dispatches a `dragover` event.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L718)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L745)
 
 <a id="PuppeteerSharp_ElementHandle_DropAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_DropAsync_PuppeteerSharp_DragData_"></a>
@@ -437,7 +440,7 @@ Performs a dragenter, dragover, and drop in sequence.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L730)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L757)
 
 <a id="PuppeteerSharp_ElementHandle_DropAsync_PuppeteerSharp_IElementHandle_"></a>
 
@@ -459,7 +462,7 @@ Performs a dragenter, dragover, and drop in sequence.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L742)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L769)
 
 <a id="PuppeteerSharp_ElementHandle_FocusAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_FocusAsync"></a>
@@ -476,7 +479,7 @@ Calls `focus` [https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focu
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L241)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L268)
 
 <a id="PuppeteerSharp_ElementHandle_GetPropertiesAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_GetPropertiesAsync"></a>
@@ -489,21 +492,21 @@ public override Task<Dictionary<string, IJSHandle>> GetPropertiesAsync()
 ```
 
 
-Returns a `Dictionary<T1, T2>` with property names as keys and [IJSHandle](/api/PuppeteerSharp/IJSHandle/) instances for the property values.
+Returns a `Dictionary<string, IJSHandle>` with property names as keys and [IJSHandle](/api/PuppeteerSharp/IJSHandle/) instances for the property values.
 
-**Returns:** [Task&lt;Dictionary&lt;string, IJSHandle&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a `Dictionary<T1, T2>`.
+**Returns:** [Task&lt;Dictionary&lt;string, IJSHandle&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a `Dictionary<string, IJSHandle>` keyed by property name.
 
 **Example**
 
 ```csharp
-var handle = await page.EvaluateExpressionHandle("({window, document})");
+var handle = await page.EvaluateExpressionHandleAsync("({window, document})");
 var properties = await handle.GetPropertiesAsync();
 var windowHandle = properties["window"];
 var documentHandle = properties["document"];
 await handle.DisposeAsync();
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L828)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L840)
 
 <a id="PuppeteerSharp_ElementHandle_GetPropertyAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_GetPropertyAsync_System_String_"></a>
@@ -526,7 +529,7 @@ Fetches a single property from the referenced object.
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task of [IJSHandle](/api/PuppeteerSharp/IJSHandle/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L822)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L834)
 
 <a id="PuppeteerSharp_ElementHandle_HoverAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_HoverAsync"></a>
@@ -560,7 +563,7 @@ Checks if an element is hidden using the same mechanism as `IElementHandle.WaitF
 
 **Returns:** [Task&lt;bool&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to true if the element is hidden.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L816)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L828)
 
 <a id="PuppeteerSharp_ElementHandle_IsIntersectingViewportAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_IsIntersectingViewportAsync_System_Decimal_"></a>
@@ -583,7 +586,7 @@ Evaluates if the element is visible in the current viewport. If an element is an
 
 **Returns:** [Task&lt;bool&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task which resolves to true if the element is visible in the current viewport.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L509)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L536)
 
 <a id="PuppeteerSharp_ElementHandle_IsVisibleAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_IsVisibleAsync"></a>
@@ -600,7 +603,7 @@ Checks if an element is visible using the same mechanism as `IElementHandle.Wait
 
 **Returns:** [Task&lt;bool&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to true if the element is visible.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L810)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L822)
 
 <a id="PuppeteerSharp_ElementHandle_JsonValueAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_JsonValueAsync__1"></a>
@@ -625,7 +628,7 @@ Returns a JSON representation of the object.
 
 The method will return an empty JSON if the referenced object is not stringifiable. It will throw an error if the object has circular references.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L839)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L851)
 
 <a id="PuppeteerSharp_ElementHandle_PressAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_PressAsync_System_String_PuppeteerSharp_Input_PressOptions_"></a>
@@ -651,7 +654,7 @@ Focuses the element, and then uses `IKeyboard.DownAsync()` and [UpAsync(string)]
 
 If `key` is a single character and no modifier keys besides `Shift` are being held down, a `keypress`/`input` event will also be generated. The [Text](/api/PuppeteerSharp.Input/DownOptions/#PuppeteerSharp_Input_DownOptions_Text) option can be specified to force an input event to be generated.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L256)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L283)
 
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAllAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAllAsync_System_String_"></a>
@@ -674,7 +677,7 @@ Runs `element.querySelectorAll` within the page. If no elements match the select
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to ElementHandles pointing to the frame elements.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L279)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L306)
 
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAllAsync_System_String_PuppeteerSharp_QueryOptions_"></a>
 
@@ -697,7 +700,7 @@ Runs `element.querySelectorAll` within the page. If no elements match the select
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to ElementHandles pointing to the frame elements.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L283)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L310)
 
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAllHandleAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAllHandleAsync_System_String_"></a>
@@ -720,7 +723,7 @@ A utility function to be used with `PuppeteerHandleExtensions.EvaluateFunctionAs
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a [IJSHandle](/api/PuppeteerSharp/IJSHandle/) of `document.querySelectorAll` result.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L296)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L323)
 
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_QuerySelectorAsync_System_String_"></a>
@@ -743,7 +746,7 @@ The method runs `element.querySelector` within the page. If no element matches t
 
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to [IElementHandle](/api/PuppeteerSharp/IElementHandle/) pointing to the frame element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L265)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L292)
 
 <a id="PuppeteerSharp_ElementHandle_ScreenshotAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_ScreenshotAsync_System_String_"></a>
@@ -931,7 +934,7 @@ Scrolls the element into view using either the automation protocol client or by 
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L871)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L883)
 
 <a id="PuppeteerSharp_ElementHandle_SelectAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_SelectAsync_System_String___"></a>
@@ -962,7 +965,7 @@ await handle.SelectAsync("blue"); // single selection
 await handle.SelectAsync("red", "green", "blue"); // multiple selections
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L539)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L566)
 
 <a id="PuppeteerSharp_ElementHandle_TapAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_TapAsync"></a>
@@ -985,7 +988,7 @@ Scrolls element into view if needed, and then uses `Touchscreen.TapAsync()` to t
 | --- | --- |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | if the element is detached from DOM. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L189)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L216)
 
 <a id="PuppeteerSharp_ElementHandle_ToString_"></a>
 <a id="PuppeteerSharp_ElementHandle_ToString"></a>
@@ -1019,7 +1022,7 @@ public Task TouchEndAsync()
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L232)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L259)
 
 <a id="PuppeteerSharp_ElementHandle_TouchMoveAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_TouchMoveAsync_PuppeteerSharp_Input_ITouchHandle_"></a>
@@ -1042,7 +1045,7 @@ Dispatches a `touchmove` event.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A Task that resolves when the message was confirmed by the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L212)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L239)
 
 <a id="PuppeteerSharp_ElementHandle_TouchStartAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_TouchStartAsync"></a>
@@ -1059,7 +1062,7 @@ Dispatches a `touchstart` event.
 
 **Returns:** [Task&lt;ITouchHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task that resolves to the [ITouchHandle](/api/PuppeteerSharp.Input/ITouchHandle/) for the started touch.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L201)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L228)
 
 <a id="PuppeteerSharp_ElementHandle_TypeAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_TypeAsync_System_String_PuppeteerSharp_Input_TypeOptions_"></a>
@@ -1102,7 +1105,7 @@ await elementHandle.TypeAsync("some text");
 await elementHandle.PressAsync("Enter");
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L247)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L274)
 
 <a id="PuppeteerSharp_ElementHandle_UploadFileAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_UploadFileAsync_System_Boolean_System_String___"></a>
@@ -1128,7 +1131,7 @@ Uploads files.
 
 This method expects `elementHandle` to point to an `input element` [https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L186)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L213)
 
 <a id="PuppeteerSharp_ElementHandle_UploadFileAsync_System_String___"></a>
 
@@ -1152,7 +1155,7 @@ Uploads files.
 
 This method expects `elementHandle` to point to an `input element` [https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L183)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L210)
 
 <a id="PuppeteerSharp_ElementHandle_WaitForSelectorAsync_"></a>
 <a id="PuppeteerSharp_ElementHandle_WaitForSelectorAsync_System_String_PuppeteerSharp_WaitForSelectorOptions_"></a>
@@ -1200,4 +1203,4 @@ Evaluates the XPath expression relative to the elementHandle. If there's no such
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to an array of [IElementHandle](/api/PuppeteerSharp/IElementHandle/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L327)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ElementHandle.cs#L354)

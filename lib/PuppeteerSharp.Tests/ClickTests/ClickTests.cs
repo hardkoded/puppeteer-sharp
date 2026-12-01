@@ -474,7 +474,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             );
             Assert.That(
                 await Page.EvaluateFunctionAsync<string[]>("() => window.clicked"),
-                Is.EqualTo(new[] { })
+                Is.Empty
             );
         }
 
@@ -500,7 +500,9 @@ namespace PuppeteerSharp.Tests.ClickTests
             );
             await Page.ClickAsync("#checkbox");
             Assert.That(
-                await Page.EvalOnSelectorAsync<bool>("#checkbox", "element => element.checked"),
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('#checkbox').checked"
+                ),
                 Is.True
             );
         }
@@ -599,7 +601,9 @@ namespace PuppeteerSharp.Tests.ClickTests
             );
             await Page.ClickAsync("label");
             Assert.That(
-                await Page.EvalOnSelectorAsync<bool>("#checkbox", "element => element.checked"),
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('#checkbox').checked"
+                ),
                 Is.True
             );
         }
@@ -692,7 +696,9 @@ namespace PuppeteerSharp.Tests.ClickTests
             );
             await Page.ClickAsync("#checkmark");
             Assert.That(
-                await Page.EvalOnSelectorAsync<bool>("#checkbox", "element => element.checked"),
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('#checkbox').checked"
+                ),
                 Is.True
             );
         }
