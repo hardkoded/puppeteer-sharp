@@ -1231,15 +1231,23 @@ public class BidiFrame : Frame
             OnSameDocumentNavigation();
         };
 
+        // Like CDP, the page-level load events are only emitted for the main frame.
         BrowsingContext.Load += (sender, args) =>
         {
-            ((Page)Page).OnLoad();
+            if (ParentFrame == null)
+            {
+                ((Page)Page).OnLoad();
+            }
         };
 
         BrowsingContext.DomContentLoaded += (sender, args) =>
         {
             OnLoadingStarted();
-            ((Page)Page).OnDOMContentLoaded();
+            if (ParentFrame == null)
+            {
+                ((Page)Page).OnDOMContentLoaded();
+            }
+
             ((Page)Page).OnFrameNavigated(
                 new FrameNavigatedEventArgs(this, NavigationType.Navigation)
             );
