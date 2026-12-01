@@ -276,7 +276,7 @@ Converts the response to an [HttpResponseMessage](https://learn.microsoft.com/do
 Headers are copied to the new response, with multi-line `set-cookie` headers split into
 individual header entries. For responses with null body statuses (101, 204, 205, 304), the body is omitted.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L148)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L149)
 
 <a id="PuppeteerSharp_IResponse_BufferAsync_"></a>
 <a id="PuppeteerSharp_IResponse_BufferAsync"></a>
@@ -316,7 +316,7 @@ Returns a Task which resolves to a [JsonDocument](https://learn.microsoft.com/do
 
 **Returns:** [Task&lt;JsonDocument&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task which resolves to a [JsonDocument](https://learn.microsoft.com/dotnet/api/system.text.json.jsondocument) representation of response body.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L129)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L130)
 
 <a id="PuppeteerSharp_IResponse_JsonAsync__1_System_Text_Json_JsonSerializerOptions_"></a>
 
@@ -344,7 +344,7 @@ Returns a Task which resolves to a `T` representation of response body.
 
 **Returns:** [Task&lt;T&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task which resolves to a `T` representation of response body.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L138)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L139)
 
 <a id="PuppeteerSharp_IResponse_StreamAsync_"></a>
 <a id="PuppeteerSharp_IResponse_StreamAsync"></a>
@@ -361,10 +361,16 @@ Returns a Task which resolves to a stream of the response body, with chunks deli
 
 **Returns:** [Task&lt;Stream&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task which resolves to a stream of the response body.
 
+**Exceptions**
+
+| Type | Condition |
+| --- | --- |
+| [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) | When the response belongs to a WebDriver BiDi browser, which cannot stream response bodies. |
+
 Call this from the [Response](/api/PuppeteerSharp/Page/#PuppeteerSharp_Page_Response) event to receive the body while it is still loading.
 If the body has already finished loading, the stream contains the whole body as a single chunk.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L115)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L116)
 
 <a id="PuppeteerSharp_IResponse_TextAsync_"></a>
 <a id="PuppeteerSharp_IResponse_TextAsync"></a>
@@ -381,4 +387,4 @@ Returns a Task which resolves to a text representation of response body.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task which resolves to a text representation of response body.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L121)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IResponse.cs#L122)

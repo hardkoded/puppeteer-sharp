@@ -127,8 +127,8 @@ Overrides the browser context permissions.
 
 **Example**
 
-var context = browser.DefaultBrowserContext;
-await context.OverridePermissionsAsync("https://html5demos.com", new List&lt;string&gt; {"geolocation"});
+var context = browser.DefaultContext;
+await context.OverridePermissionsAsync("https://html5demos.com", new[] { OverridePermission.Geolocation });
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiBrowserContext.cs#L62)
 
@@ -218,5 +218,7 @@ public override ITarget[] Targets()
 Gets an array of all active targets inside the browser context.
 
 **Returns:** `ITarget[]` — An array of all active targets inside the browser context.
+
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiBrowserContext.cs#L321)

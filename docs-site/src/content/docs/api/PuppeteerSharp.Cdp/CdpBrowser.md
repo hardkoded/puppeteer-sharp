@@ -220,7 +220,7 @@ registered file handlers.
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_). Meaningful
 only for an app that is currently installed; querying an unknown manifest id rejects.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L479)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L478)
 
 <a id="PuppeteerSharp_Cdp_CdpBrowser_GetUserAgentAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpBrowser_GetUserAgentAsync"></a>
@@ -359,9 +359,8 @@ Launches an installed Progressive Web App (PWA) and resolves with the [IPage](/a
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the page backing the app window.
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
-`PWA.launch` resolves with the id of the launched *tab* target. Puppeteer does not expose tab
-targets through [Targets()](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_Targets); this method instead resolves with the tab's child page target
-(the app's web contents). If Chromium focuses an existing app window, this returns that window's
+`PWA.launch` resolves with the id of the launched *tab* target. This method resolves with the tab's
+child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
 existing page.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L405)
@@ -446,7 +445,7 @@ targets are detached on the initial attach.
 The restrictions have the same WebTransport and WebRTC limitations as
 [BlockList](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_BlockList) and [Allowlist](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_Allowlist).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L508)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L507)
 
 <a id="PuppeteerSharp_Cdp_CdpBrowser_ScreensAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpBrowser_ScreensAsync"></a>
@@ -503,6 +502,8 @@ public override ITarget[] Targets()
 Returns An Array of all active targets.
 
 **Returns:** `ITarget[]` — An Array of all active targets.
+
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpBrowser.cs#L152)
 

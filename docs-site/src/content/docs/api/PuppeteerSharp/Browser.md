@@ -342,7 +342,7 @@ public event EventHandler<TargetChangedArgs> TargetChanged
 ```
 
 
-Raised when the url of a target changes
+Raised when the URL or the [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) of a target changes
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
@@ -361,6 +361,8 @@ public event EventHandler<TargetChangedArgs> TargetCreated
 Raised when a target is created, for example when a new page is opened by `window.open` [https://developer.mozilla.org/en-US/docs/Web/API/Window/open](https://developer.mozilla.org/en-US/docs/Web/API/Window/open) or [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_).
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
+
+With CDP, this event is also emitted for `"tab"` targets and for targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Browser.cs#L42)
 
@@ -839,9 +841,8 @@ Launches an installed Progressive Web App (PWA) and resolves with the [IPage](/a
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the page backing the app window.
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
-`PWA.launch` resolves with the id of the launched *tab* target. Puppeteer does not expose tab
-targets through [Targets()](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_Targets); this method instead resolves with the tab's child page target
-(the app's web contents). If Chromium focuses an existing app window, this returns that window's
+`PWA.launch` resolves with the id of the launched *tab* target. This method resolves with the tab's
+child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
 existing page.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Browser.cs#L149)
@@ -1200,6 +1201,8 @@ Returns An Array of all active targets.
 
 **Returns:** `ITarget[]` — An Array of all active targets.
 
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Browser.cs#L111)
 
 <a id="PuppeteerSharp_Browser_UninstallExtensionAsync_"></a>
@@ -1289,7 +1292,8 @@ This searches for a target in this specific browser context.
 
 ```csharp
 await page.EvaluateAsync("() => window.open('https://www.example.com/')");
-var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target.Url == "https://www.example.com/");
+var newWindowTarget = await browserContext.WaitForTargetAsync((target) =>
+target.Type == TargetType.Page && target.Subtype == null && target.Url == "https://www.example.com/");
 ```
 
 
@@ -1303,5 +1307,8 @@ var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target
 | `options` | [WaitForOptions](/api/PuppeteerSharp/WaitForOptions/) | options. |
 
 **Returns:** [Task&lt;ITarget&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Resolves to the first target found that matches the predicate function.
+
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target
+with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype). Check the type and the subtype in the predicate, as the example shows.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Browser.cs#L182)

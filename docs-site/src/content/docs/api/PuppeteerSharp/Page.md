@@ -445,7 +445,7 @@ page.Console += (sender, e) =>
     {
         System.Console.WriteLine($"{i}: {e.Message.Args[i]}");
     }
-}
+};
 ```
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L84)
@@ -1209,7 +1209,7 @@ var iPhone = Puppeteer.Devices[DeviceDescriptorName.IPhone6];
 using(var page = await browser.NewPageAsync())
 {
     await page.EmulateAsync(iPhone);
-    await page.goto('https://www.google.com');
+    await page.GoToAsync("https://www.google.com");
 }
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L543)
@@ -1342,32 +1342,32 @@ Given an array of media feature objects, emulates CSS media features on the page
 **Example**
 
 ```csharp
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature =  MediaFeature.PrefersColorScheme, Value = "dark" }});
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" }});
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]
 {
-  new MediaFeature { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
-  new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
+  new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
+  new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
 });
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
 ```
 
@@ -1397,20 +1397,20 @@ Emulates a media such as screen or print.
 **Example**
 
 ```csharp
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-// → true
-await page.EmulateMediaTypeAsync(MediaType.Print);
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
+await page.EmulateMediaTypeAsync(MediaType.Print);
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
+// → false
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
 // → true
 await page.EmulateMediaTypeAsync(MediaType.None);
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-// → true
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
+//false
 ```
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L534)
@@ -1520,7 +1520,7 @@ An example of scraping information from all hyperlinks on the page.
 
 
 ```csharp
-var hyperlinkInfo = await page.EvaluateExpressionAsync(@"
+var hyperlinkInfo = await page.EvaluateExpressionAsync<JsonElement>(@"
     Array
        .from(document.querySelectorAll('a'))
        .map(n => ({
@@ -2170,7 +2170,7 @@ including 404 "Not Found" and 500 "Internal Server Error".  The status code for 
 &gt; **NOTE** `IPage.GoToAsync()` either throws an error or returns a main resource response.
 The only exceptions are navigation to `about:blank` or navigation to the same URL with a different hash, which would succeed and return `null`.
 
-&gt; **NOTE** Headless mode doesn't support navigation to a PDF document. See the &lt;see fref="https://bugs.chromium.org/p/chromium/issues/detail?id=761295"&gt;upstream issue&lt;/see&gt;.
+&gt; **NOTE** Headless mode doesn't support navigation to a PDF document. See the [upstream issue](https://bugs.chromium.org/p/chromium/issues/detail?id=761295).
 
 Shortcut for. `IFrame.GoToAsync()`
 
@@ -3623,13 +3623,13 @@ In the case of multiple pages in a single browser, each page can have its own vi
 
 using(var page = await browser.NewPageAsync())
 {
-    await page.SetViewPortAsync(new ViewPortOptions
+    await page.SetViewportAsync(new ViewPortOptions
     {
         Width = 640,
         Height = 480,
         DeviceScaleFactor = 1
     });
-    await page.goto('https://www.example.com');
+    await page.GoToAsync("https://www.example.com");
 }
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L540)
@@ -4015,8 +4015,9 @@ Waits for Network Idle.
 **Example**
 
 ```csharp
-page.EvaluateFunctionAsync("() => fetch('some-url')");
-await page.WaitForNetworkIdle(); // The Task resolves after fetch above finishes
+var fetchTask = page.EvaluateFunctionAsync("() => fetch('some-url')");
+await page.WaitForNetworkIdleAsync(); // The Task resolves after fetch above finishes
+await fetchTask;
 ```
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1016)
@@ -4046,7 +4047,7 @@ Waits for a request.
 **Example**
 
 ```csharp
-var request = await page.WaitForRequestAsync(request => request.Url === "http://example.com" && request.Method === HttpMethod.Get;
+var request = await page.WaitForRequestAsync(request => request.Url == "http://example.com" && request.Method == HttpMethod.Get);
 return request.Url;
 ```
 
@@ -4107,7 +4108,7 @@ Waits for a response.
 **Example**
 
 ```csharp
-var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
 return response.Url;
 ```
 
@@ -4137,7 +4138,7 @@ Waits for a response.
 **Example**
 
 ```csharp
-var response = await page.WaitForResponseAsync(response => response.Url === "http://example.com" && response.Status === HttpStatus.Ok;
+var response = await page.WaitForResponseAsync(response => response.Url == "http://example.com" && response.Status == HttpStatusCode.OK);
 return response.Url;
 ```
 

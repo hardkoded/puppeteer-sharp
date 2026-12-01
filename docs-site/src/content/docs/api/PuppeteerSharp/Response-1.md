@@ -369,6 +369,12 @@ Returns a Task which resolves to a stream of the response body, with chunks deli
 
 **Returns:** [Task&lt;Stream&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A Task which resolves to a stream of the response body.
 
+**Exceptions**
+
+| Type | Condition |
+| --- | --- |
+| [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) | When the response belongs to a WebDriver BiDi browser, which cannot stream response bodies. |
+
 Call this from the [Response](/api/PuppeteerSharp/Page/#PuppeteerSharp_Page_Response) event to receive the body while it is still loading.
 If the body has already finished loading, the stream contains the whole body as a single chunk.
 
