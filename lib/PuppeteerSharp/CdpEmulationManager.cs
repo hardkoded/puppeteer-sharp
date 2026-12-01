@@ -32,8 +32,8 @@ namespace PuppeteerSharp
         internal async Task RegisterSpeculativeSessionAsync(CDPSession client)
         {
             _secondaryClients.Add(client);
-            await ApplyViewportAsync(client).ConfigureAwait(false);
             client.Disconnected += (_, _) => _secondaryClients.Remove(client);
+            await ApplyViewportAsync(client).ConfigureAwait(false);
         }
 
         internal async Task EmulateTimezoneAsync(string timezoneId)

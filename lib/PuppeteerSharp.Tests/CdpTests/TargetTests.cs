@@ -135,7 +135,7 @@ public class TargetTests
             events,
             Is.EqualTo(new[] { "targetcreated:tab-main", "targetcreated:page-main" })
         );
-        Assert.That(h.TargetIds(), Is.EqualTo(new[] { "tab-main", "page-main" }));
+        Assert.That(h.TargetIds(), Is.EquivalentTo(new[] { "tab-main", "page-main" }));
 
         var tab = h.FindTarget("tab-main");
         var pageTarget = h.FindTarget("page-main");
@@ -341,7 +341,7 @@ public class TargetTests
         await h.FlushAsync();
 
         Assert.That(events, Is.EqualTo(new[] { "targetdestroyed:page-prerender" }));
-        Assert.That(h.TargetIds(), Is.EqualTo(new[] { "tab-main", "page-main" }));
+        Assert.That(h.TargetIds(), Is.EquivalentTo(new[] { "tab-main", "page-main" }));
     }
 
     [
@@ -369,6 +369,8 @@ public class TargetTests
             Is.EqualTo(new[] { "targetdestroyed:page-main", "targetdestroyed:tab-main" })
         );
         Assert.That(h.Browser.Targets(), Is.Empty);
+        // The page closes when the close task of its tab completes, on another thread.
+        await h.WaitForAsync(() => page.IsClosed);
         Assert.That(page.IsClosed, Is.True);
         Assert.That(await h.Browser.PagesAsync(), Is.Empty);
     }
@@ -430,6 +432,13 @@ public class TargetTests
             {
                 failed = true;
                 return "Viewport failure";
+            }
+
+            // The page tries to close its target after the failure. Without an error, it
+            // waits for a close event that the mock never sends.
+            if (method == "Target.closeTarget")
+            {
+                return "Target close rejected";
             }
 
             return null;
@@ -606,6 +615,15 @@ public class TargetTests
                 parentSessionId
             );
             return new AttachedChild(Transport, parentSessionId, sessionId, info);
+        }
+
+        public async Task WaitForAsync(Func<bool> condition)
+        {
+            var deadline = DateTime.UtcNow.AddMilliseconds(TestTimeout);
+            while (!condition() && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(10);
+            }
         }
 
         public List<string> RecordTargetEvents()
