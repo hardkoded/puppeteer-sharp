@@ -416,9 +416,8 @@ namespace PuppeteerSharp
         /// <returns>A task that resolves to the page backing the app window.</returns>
         /// <remarks>
         /// Only available over a pipe connection. See <see cref="InstallPWAAsync(InstallPWAOptions)"/>.
-        /// <c>PWA.launch</c> resolves with the id of the launched <i>tab</i> target. Puppeteer does not expose tab
-        /// targets through <see cref="Targets"/>; this method instead resolves with the tab's child page target
-        /// (the app's web contents). If Chromium focuses an existing app window, this returns that window's
+        /// <c>PWA.launch</c> resolves with the id of the launched <i>tab</i> target. This method resolves with the tab's
+        /// child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
         /// existing page.
         /// </remarks>
         Task<IPage> LaunchPWAAsync(LaunchPWAOptions options);
