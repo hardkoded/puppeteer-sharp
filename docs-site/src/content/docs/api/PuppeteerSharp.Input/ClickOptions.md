@@ -44,6 +44,25 @@ The button to use for the click. Defaults to [Left](/api/PuppeteerSharp.Input/Mo
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Input/ClickOptions.cs#L21)
 
+<a id="PuppeteerSharp_Input_ClickOptions_CheckCoverage_"></a>
+<a id="PuppeteerSharp_Input_ClickOptions_CheckCoverage"></a>
+
+### CheckCoverage
+
+
+```csharp
+public bool CheckCoverage { get; set; }
+```
+
+
+Whether to check that the click point is not covered by another element.
+Set to `false` to skip the check and click even if the click point is covered.
+Defaults to `true`.
+
+**Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Input/ClickOptions.cs#L33)
+
 <a id="PuppeteerSharp_Input_ClickOptions_Count_"></a>
 <a id="PuppeteerSharp_Input_ClickOptions_Count"></a>
 

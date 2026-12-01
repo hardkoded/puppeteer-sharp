@@ -169,13 +169,40 @@ namespace PuppeteerSharp
         public Task ClickAsync(ClickOptions options = null) =>
             BindIsolatedHandleAsync<IElementHandle, ElementHandle>(async handle =>
             {
+                var checkCovered = options?.CheckCoverage != false;
                 await handle.ScrollIntoViewIfNeededAsync().ConfigureAwait(false);
-                var clickablePoint = await handle
-                    .ClickablePointAsync(options?.OffSet)
+                var (point, coveredBy) = await handle
+                    .ClickablePointInternalAsync(options?.OffSet, checkCovered)
                     .ConfigureAwait(false);
-                await Page
-                    .Mouse.ClickAsync(clickablePoint.X, clickablePoint.Y, options)
-                    .ConfigureAwait(false);
+                if (coveredBy != null)
+                {
+                    // Scroll the element to the center of the viewport. ScrollIntoView()
+                    // cannot be used here: on CDP it calls DOM.scrollIntoViewIfNeeded,
+                    // which does not scroll when the element is already in the viewport
+                    // even if it is covered by another element.
+                    await handle
+                        .EvaluateFunctionAsync(
+                            @"element => {
+                                element.scrollIntoView({
+                                    block: 'center',
+                                    inline: 'center',
+                                    behavior: 'instant',
+                                });
+                            }"
+                        )
+                        .ConfigureAwait(false);
+                    (point, coveredBy) = await handle
+                        .ClickablePointInternalAsync(options?.OffSet, checkCovered)
+                        .ConfigureAwait(false);
+                    if (coveredBy != null)
+                    {
+                        throw new PuppeteerException(
+                            $"Node is covered by {coveredBy} at the click point"
+                        );
+                    }
+                }
+
+                await Page.Mouse.ClickAsync(point.X, point.Y, options).ConfigureAwait(false);
                 return handle;
             });
 
@@ -785,25 +812,10 @@ namespace PuppeteerSharp
         public Task<BoxModelPoint> ClickablePointAsync(Offset? offset = null) =>
             BindIsolatedHandleAsync<BoxModelPoint, ElementHandle>(async handle =>
             {
-                var box = await handle.ClickableBoxAsync().ConfigureAwait(false)
-                    ?? throw new PuppeteerException(
-                        "Node is either not clickable or not an Element"
-                    );
-
-                if (offset != null)
-                {
-                    return new BoxModelPoint()
-                    {
-                        X = box.X + offset.Value.X,
-                        Y = box.Y + offset.Value.Y,
-                    };
-                }
-
-                return new BoxModelPoint()
-                {
-                    X = box.X + (box.Width / 2),
-                    Y = box.Y + (box.Height / 2),
-                };
+                var (point, _) = await handle
+                    .ClickablePointInternalAsync(offset, false)
+                    .ConfigureAwait(false);
+                return point;
             });
 
         /// <inheritdoc/>
@@ -1146,17 +1158,130 @@ namespace PuppeteerSharp
             return point;
         }
 
-        private async Task<BoundingBox> ClickableBoxAsync()
+        private async Task<(BoxModelPoint Point, string CoveredBy)> ClickablePointInternalAsync(
+            Offset? offset,
+            bool checkCovered
+        )
         {
-            var boxes = await EvaluateFunctionAsync<BoundingBox[]>(
-                    @"element => {
+            var box = await ClickableBoxAsync(offset, checkCovered).ConfigureAwait(false)
+                ?? throw new PuppeteerException("Node is either not clickable or not an Element");
+
+            if (offset != null)
+            {
+                return (
+                    new BoxModelPoint() { X = box.X + offset.Value.X, Y = box.Y + offset.Value.Y },
+                    box.CoveredBy
+                );
+            }
+
+            return (
+                new BoxModelPoint() { X = box.X + (box.Width / 2), Y = box.Y + (box.Height / 2) },
+                box.CoveredBy
+            );
+        }
+
+        private async Task<ClickableBox> ClickableBoxAsync(Offset? offset, bool checkCovered)
+        {
+            // The covered check is only reliable when the click point is computed in
+            // the frame of the element itself. For elements in child frames the point
+            // is also clipped by the parent frames, which is not known here.
+            var shouldCheckCovered = checkCovered && Frame.ParentFrame == null;
+            var boxes = await EvaluateFunctionAsync<ClickableBox[]>(
+                    @"(element, offset, checkCovered) => {
                 if (!(element instanceof Element)) {
                     return null;
                 }
-                return [...element.getClientRects()].map(rect => {
-                    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
-                });
-            }"
+                const root = element.getRootNode();
+                const viewportWidth = document.documentElement.clientWidth;
+                const viewportHeight = document.documentElement.clientHeight;
+                // Walks the flat tree, i.e. through slots and shadow hosts.
+                const isFlatTreeAncestor = (ancestor, node) => {
+                    let current = node;
+                    while (current) {
+                        if (current === ancestor) {
+                            return true;
+                        }
+                        current =
+                            current instanceof ShadowRoot
+                                ? current.host
+                                : ((current instanceof Element ? current.assignedSlot : null) ??
+                                  current.parentNode);
+                    }
+                    // Element.assignedSlot returns null for slots in closed shadow
+                    // roots, so the walk cannot see them. The slot assignment can
+                    // still be checked from within the tree via assignedNodes.
+                    if (ancestor instanceof Element) {
+                        for (const slot of ancestor.querySelectorAll('slot')) {
+                            if (slot.assignedNodes({flatten: true}).includes(node)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                };
+                const boxes = [];
+                for (const rect of element.getClientRects()) {
+                    // Clip the rect to the viewport of the frame of the element. The
+                    // click point and the covered check are computed from this box.
+                    const x = Math.max(rect.x, 0);
+                    const y = Math.max(rect.y, 0);
+                    const width = Math.max(
+                        Math.min(rect.x + rect.width, viewportWidth) - x,
+                        0,
+                    );
+                    const height = Math.max(
+                        Math.min(rect.y + rect.height, viewportHeight) - y,
+                        0,
+                    );
+                    const box = {x, y, width, height, coveredBy: null};
+                    boxes.push(box);
+                    if (!checkCovered || width < 1 || height < 1) {
+                        continue;
+                    }
+                    // elementFromPoint is only defined on Document and ShadowRoot. For
+                    // other roots the covered check cannot run.
+                    const topElement =
+                        root instanceof Document || root instanceof ShadowRoot
+                            ? root.elementFromPoint(
+                                offset ? x + offset.x : x + width / 2,
+                                offset ? y + offset.y : y + height / 2,
+                            )
+                            : null;
+                    if (
+                        !topElement ||
+                        isFlatTreeAncestor(element, topElement) ||
+                        isFlatTreeAncestor(topElement, element)
+                    ) {
+                        continue;
+                    }
+                    // A click on a label activates its control and the other way round.
+                    if (
+                        element instanceof HTMLLabelElement &&
+                        element.control === topElement
+                    ) {
+                        continue;
+                    }
+                    // A click inside a label activates the labeled control.
+                    if (element.closest('label')?.control === topElement) {
+                        continue;
+                    }
+                    if (
+                        element instanceof HTMLElement &&
+                        'labels' in element &&
+                        element.labels instanceof NodeList &&
+                        [...element.labels].some(label => {
+                            return label.contains(topElement);
+                        })
+                    ) {
+                        continue;
+                    }
+                    const id = topElement.id ? `#${topElement.id}` : '';
+                    box.coveredBy = `<${topElement.localName}${id}>`;
+                }
+                return boxes;
+            }",
+                    offset == null ? null : new { x = offset.Value.X, y = offset.Value.Y },
+                    shouldCheckCovered
                 )
                 .ConfigureAwait(false);
 
@@ -1164,8 +1289,6 @@ namespace PuppeteerSharp
             {
                 return null;
             }
-
-            await IntersectBoundingBoxesWithFrameAsync(boxes).ConfigureAwait(false);
 
             var frame = Frame;
             var parentFrame = frame.ParentFrame;
@@ -1253,6 +1376,11 @@ namespace PuppeteerSharp
             );
             box.X = Math.Max(box.X, 0);
             box.Y = Math.Max(box.Y, 0);
+        }
+
+        private sealed class ClickableBox : BoundingBox
+        {
+            public string CoveredBy { get; set; }
         }
     }
 }

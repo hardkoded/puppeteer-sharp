@@ -24,5 +24,12 @@ namespace PuppeteerSharp.Input
         /// Offset for the clickable point relative to the top-left corner of the border-box.
         /// </summary>
         public Offset? OffSet { get; set; }
+
+        /// <summary>
+        /// Whether to check that the click point is not covered by another element.
+        /// Set to <c>false</c> to skip the check and click even if the click point is covered.
+        /// Defaults to <c>true</c>.
+        /// </summary>
+        public bool CheckCoverage { get; set; } = true;
     }
 }
