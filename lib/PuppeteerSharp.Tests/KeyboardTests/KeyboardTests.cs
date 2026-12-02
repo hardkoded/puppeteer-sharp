@@ -345,6 +345,31 @@ namespace PuppeteerSharp.Tests.KeyboardTests
             await keyboard.UpAsync("Shift");
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "keyboard.spec",
+                "Keyboard",
+                "should type upper case letters while Shift is held"
+            )
+        ]
+        public async Task ShouldTypeUpperCaseLettersWhileShiftIsHeld()
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/input/textarea.html");
+            await Page.FocusAsync("textarea");
+            await Page.Keyboard.DownAsync("Shift");
+            await Page.Keyboard.PressAsync("a");
+            await Page.Keyboard.TypeAsync("bc");
+            await Page.Keyboard.UpAsync("Shift");
+            await Page.Keyboard.TypeAsync("d");
+            Assert.That(
+                await Page.EvaluateExpressionAsync<string>(
+                    "document.querySelector('textarea').value"
+                ),
+                Is.EqualTo("ABCd")
+            );
+        }
+
         [Test, PuppeteerTest("keyboard.spec", "Keyboard", "should send the Enter code for Enter")]
         public async Task ShouldSendTheEnterCodeForEnter()
         {
