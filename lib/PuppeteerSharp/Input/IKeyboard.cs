@@ -48,6 +48,7 @@ namespace PuppeteerSharp.Input
         /// <param name="options">type options.</param>
         /// <remarks>
         /// To press a special key, like <c>Control</c> or <c>ArrowDown</c>, use <see cref="PressAsync(string, PressOptions)"/>.
+        /// Modifier keys DO influence <see cref="TypeAsync(string, TypeOptions)"/>, the same as <see cref="PressAsync(string, PressOptions)"/>. Holding down <c>Shift</c> will type the text in upper case.
         /// </remarks>
         /// <returns>Task.</returns>
         Task TypeAsync(string text, TypeOptions options = null);
