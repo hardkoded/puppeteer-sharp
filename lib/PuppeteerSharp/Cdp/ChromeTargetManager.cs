@@ -722,15 +722,7 @@ namespace PuppeteerSharp.Cdp
             try
             {
                 await Task.WhenAll(
-                        session.SendAsync(
-                            "Target.setAutoAttach",
-                            new TargetSetAutoAttachRequest
-                            {
-                                WaitForDebuggerOnStart = true,
-                                Flatten = true,
-                                AutoAttach = true,
-                            }
-                        ),
+                        SetAutoAttachAsync(session, targetInfo),
                         MaybeSetupNetworkBlockListAsync(session, targetInfo),
                         session.SendAsync("Runtime.runIfWaitingForDebugger")
                     )
@@ -739,6 +731,34 @@ namespace PuppeteerSharp.Cdp
             catch (Exception ex)
             {
                 _logger.FailedToSetAutoAttach(ex);
+            }
+        }
+
+        private async Task SetAutoAttachAsync(CDPSession session, TargetInfo targetInfo)
+        {
+            try
+            {
+                await session
+                    .SendAsync(
+                        "Target.setAutoAttach",
+                        new TargetSetAutoAttachRequest
+                        {
+                            WaitForDebuggerOnStart = true,
+                            Flatten = true,
+                            AutoAttach = true,
+                        }
+                    )
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                // The browser attaches the existing children of the target before it responds.
+                // A tab without a page, such as a discarded tab or a tab that session restore
+                // did not load yet, has no child to wait for.
+                if (targetInfo.Type == TargetType.Tab)
+                {
+                    FinishInitializationIfReady(targetInfo.TargetId);
+                }
             }
         }
 

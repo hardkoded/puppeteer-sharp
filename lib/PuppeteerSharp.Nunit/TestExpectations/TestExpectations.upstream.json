@@ -254,6 +254,52 @@
     "comment": "Not supported in Firefox"
   },
   {
+    "testIdPattern": "[discardedTabs.test] *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "CDP-specific: WebDriver BiDi has no tab targets."
+  },
+  {
+    "testIdPattern": "[discardedTabs.test] *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome-headless-shell"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "No extensions in chrome-headless-shell"
+  },
+  {
+    "testIdPattern": "[discardedTabs.test] *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "cdp",
+      "chrome"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "TODO: enable when Chrome reports the unloaded subtype for tab targets and stops loading them on attach (crrev.com/c/8757231, crrev.com/c/8774568)"
+  },
+  {
     "testIdPattern": "[extensions.spec] *",
     "platforms": [
       "darwin",
