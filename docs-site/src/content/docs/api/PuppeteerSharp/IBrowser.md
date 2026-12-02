@@ -66,7 +66,7 @@ Returns the browser type. Chrome, Chromium or Firefox.
 
 **Value:** [SupportedBrowser](/api/PuppeteerSharp/SupportedBrowser/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L114)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L117)
 
 <a id="PuppeteerSharp_IBrowser_DebugInfo_"></a>
 <a id="PuppeteerSharp_IBrowser_DebugInfo"></a>
@@ -85,7 +85,7 @@ Get debug information from Puppeteer.
 
 Currently, includes pending protocol calls. In the future, more info might be added.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L159)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L162)
 
 <a id="PuppeteerSharp_IBrowser_DefaultContext_"></a>
 <a id="PuppeteerSharp_IBrowser_DefaultContext"></a>
@@ -102,7 +102,7 @@ Returns the default browser context. The default browser context can not be clos
 
 **Value:** [IBrowserContext](/api/PuppeteerSharp/IBrowserContext/) — The default context.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L109)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L112)
 
 <a id="PuppeteerSharp_IBrowser_DefaultWaitForTimeout_"></a>
 <a id="PuppeteerSharp_IBrowser_DefaultWaitForTimeout"></a>
@@ -119,7 +119,7 @@ Default wait time in milliseconds. Defaults to 30 seconds.
 
 **Value:** [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L119)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L122)
 
 <a id="PuppeteerSharp_IBrowser_IsClosed_"></a>
 <a id="PuppeteerSharp_IBrowser_IsClosed"></a>
@@ -136,7 +136,7 @@ Gets a value indicating if the browser is closed.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L124)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L127)
 
 <a id="PuppeteerSharp_IBrowser_IsConnected_"></a>
 <a id="PuppeteerSharp_IBrowser_IsConnected"></a>
@@ -153,7 +153,7 @@ Indicates that the browser is connected.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L129)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L132)
 
 <a id="PuppeteerSharp_IBrowser_Process_"></a>
 <a id="PuppeteerSharp_IBrowser_Process"></a>
@@ -170,7 +170,7 @@ Gets the spawned browser process. Returns `null` if the browser instance was cre
 
 **Value:** [Process](https://learn.microsoft.com/dotnet/api/system.diagnostics.process)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L134)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L137)
 
 <a id="PuppeteerSharp_IBrowser_Target_"></a>
 <a id="PuppeteerSharp_IBrowser_Target"></a>
@@ -187,7 +187,7 @@ A target associated with the browser.
 
 **Value:** [ITarget](/api/PuppeteerSharp/ITarget/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L139)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L142)
 
 <a id="PuppeteerSharp_IBrowser_WebSocketEndpoint_"></a>
 <a id="PuppeteerSharp_IBrowser_WebSocketEndpoint"></a>
@@ -210,7 +210,7 @@ You can find the `webSocketDebuggerUrl` from `http://${host}:${port}/json/versio
 Learn more about the devtools protocol [https://chromedevtools.github.io/devtools-protocol](https://chromedevtools.github.io/devtools-protocol)
 and the browser endpoint [https://chromedevtools.github.io/devtools-protocol/#how-do-i-access-the-browser-target](https://chromedevtools.github.io/devtools-protocol/#how-do-i-access-the-browser-target).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L151)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L154)
 
 ## Events
 
@@ -284,7 +284,7 @@ These listeners only observe requests. Do not call `Continue`, `Abort` or `Respo
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L103)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L106)
 
 <a id="PuppeteerSharp_IBrowser_RequestFailed"></a>
 
@@ -301,7 +301,7 @@ HTTP error responses, such as 404 or 503, complete with [RequestFinished](#Puppe
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L90)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L93)
 
 <a id="PuppeteerSharp_IBrowser_RequestFinished"></a>
 
@@ -317,7 +317,7 @@ Raised when a request issued by any page in the browser finishes successfully.
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L95)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L98)
 
 <a id="PuppeteerSharp_IBrowser_RequestServedFromCache"></a>
 
@@ -333,7 +333,7 @@ Raised when a request issued by any page in the browser is served from the memor
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L78)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L81)
 
 <a id="PuppeteerSharp_IBrowser_Response"></a>
 
@@ -350,7 +350,7 @@ Use [Request](/api/PuppeteerSharp/IResponse/#PuppeteerSharp_IResponse_Request) t
 
 **Value:** [EventHandler&lt;ResponseCreatedEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L84)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L87)
 
 <a id="PuppeteerSharp_IBrowser_TargetChanged"></a>
 
@@ -362,7 +362,7 @@ event EventHandler<TargetChangedArgs> TargetChanged
 ```
 
 
-Raised when the url of a target changes
+Raised when the URL or the [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) of a target changes
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
@@ -382,7 +382,9 @@ Raised when a target is created, for example when a new page is opened by `windo
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L63)
+With CDP, this event is also emitted for `"tab"` targets and for targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L66)
 
 <a id="PuppeteerSharp_IBrowser_TargetDestroyed"></a>
 
@@ -398,7 +400,7 @@ Raised when a target is destroyed, for example when a page is closed
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L68)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L71)
 
 <a id="PuppeteerSharp_IBrowser_TargetDiscovered"></a>
 
@@ -414,7 +416,7 @@ Raised when a target is discovered
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L73)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L76)
 
 ## Methods
 
@@ -441,7 +443,7 @@ Adds a new screen with specified parameters and returns a [ScreenInfo](/api/Pupp
 
 Only supported in headless mode.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L312)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L323)
 
 <a id="PuppeteerSharp_IBrowser_BrowserContexts_"></a>
 <a id="PuppeteerSharp_IBrowser_BrowserContexts"></a>
@@ -458,7 +460,7 @@ Returns an array of all open [IBrowserContext](/api/PuppeteerSharp/IBrowserConte
 
 **Returns:** `IBrowserContext[]` — An array of [IBrowserContext](/api/PuppeteerSharp/IBrowserContext/) objects.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L165)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L168)
 
 <a id="PuppeteerSharp_IBrowser_ClearCustomQueryHandlers_"></a>
 <a id="PuppeteerSharp_IBrowser_ClearCustomQueryHandlers"></a>
@@ -473,7 +475,7 @@ void ClearCustomQueryHandlers()
 
 Clears all registered handlers.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L283)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L294)
 
 <a id="PuppeteerSharp_IBrowser_CloseAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_CloseAsync"></a>
@@ -490,7 +492,7 @@ Closes Chromium and all of its pages (if any were opened). The browser object it
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L171)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L174)
 
 <a id="PuppeteerSharp_IBrowser_CreateBrowserContextAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_CreateBrowserContextAsync_PuppeteerSharp_BrowserContextOptions_"></a>
@@ -527,7 +529,7 @@ using(var browser = await Puppeteer.LaunchAsync(new LaunchOptions()))
 }
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L193)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L196)
 
 <a id="PuppeteerSharp_IBrowser_CreateCDPSessionAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_CreateCDPSessionAsync"></a>
@@ -544,7 +546,7 @@ Creates a Chrome Devtools Protocol session attached to the browser.
 
 **Returns:** [Task&lt;ICDPSession&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [ICDPSession](/api/PuppeteerSharp/ICDPSession/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L449)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L459)
 
 <a id="PuppeteerSharp_IBrowser_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -567,7 +569,7 @@ Removes cookies from the default browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L348)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L359)
 
 <a id="PuppeteerSharp_IBrowser_DeleteMatchingCookiesAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_DeleteMatchingCookiesAsync_PuppeteerSharp_DeleteCookiesRequest___"></a>
@@ -590,7 +592,7 @@ Deletes cookies matching the provided filters from the default [IBrowserContext]
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L355)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L366)
 
 <a id="PuppeteerSharp_IBrowser_Disconnect_"></a>
 <a id="PuppeteerSharp_IBrowser_Disconnect"></a>
@@ -605,7 +607,7 @@ void Disconnect()
 
 Disconnects Puppeteer from the browser, but leaves the process running. After calling [Disconnect()](#PuppeteerSharp_IBrowser_Disconnect), the browser object is considered disposed and cannot be used anymore.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L198)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L201)
 
 <a id="PuppeteerSharp_IBrowser_ExtensionsAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_ExtensionsAsync"></a>
@@ -622,7 +624,7 @@ Returns a map of installed extensions, keyed by extension ID.
 
 **Returns:** [Task&lt;IReadOnlyDictionary&lt;string, Extension&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to a dictionary of extension ID to [Extension](/api/PuppeteerSharp/Extension/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L376)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L387)
 
 <a id="PuppeteerSharp_IBrowser_GetCookiesAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetCookiesAsync"></a>
@@ -639,7 +641,7 @@ Gets all cookies in the default browser context.
 
 **Returns:** [Task&lt;CookieParam\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to an array of [CookieParam](/api/PuppeteerSharp/CookieParam/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L334)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L345)
 
 <a id="PuppeteerSharp_IBrowser_GetPWAStateAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetPWAStateAsync_PuppeteerSharp_GetPWAStateOptions_"></a>
@@ -666,7 +668,7 @@ registered file handlers.
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_). Meaningful
 only for an app that is currently installed; querying an unknown manifest id rejects.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L425)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L435)
 
 <a id="PuppeteerSharp_IBrowser_GetUserAgentAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetUserAgentAsync"></a>
@@ -685,7 +687,7 @@ Gets the browser's original user agent.
 
 Pages can override browser user agent with `IPage.SetUserAgentAsync()`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L207)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L210)
 
 <a id="PuppeteerSharp_IBrowser_GetVersionAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetVersionAsync"></a>
@@ -704,7 +706,7 @@ Gets the browser's version.
 
 the format of [GetVersionAsync()](#PuppeteerSharp_IBrowser_GetVersionAsync) might change with future releases of Chromium.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L216)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L219)
 
 <a id="PuppeteerSharp_IBrowser_GetWindowBoundsAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetWindowBoundsAsync_System_String_"></a>
@@ -727,7 +729,7 @@ Gets the specified window bounds.
 
 **Returns:** [Task&lt;WindowBounds&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the [WindowBounds](/api/PuppeteerSharp/WindowBounds/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L290)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L301)
 
 <a id="PuppeteerSharp_IBrowser_InstallExtensionAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_InstallExtensionAsync_System_String_PuppeteerSharp_ExtensionInstallOptions_"></a>
@@ -751,7 +753,7 @@ Installs an unpacked extension and returns the extension ID.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the extension ID.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L363)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L374)
 
 <a id="PuppeteerSharp_IBrowser_InstallPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_"></a>
@@ -781,7 +783,7 @@ The returned manifest id echoes [ManifestId](/api/PuppeteerSharp/InstallPWAOptio
 to [LaunchPWAAsync(LaunchPWAOptions)](#PuppeteerSharp_IBrowser_LaunchPWAAsync_PuppeteerSharp_LaunchPWAOptions_), [GetPWAStateAsync(GetPWAStateOptions)](#PuppeteerSharp_IBrowser_GetPWAStateAsync_PuppeteerSharp_GetPWAStateOptions_), or
 [UninstallPWAAsync(UninstallPWAOptions)](#PuppeteerSharp_IBrowser_UninstallPWAAsync_PuppeteerSharp_UninstallPWAOptions_).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L391)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L402)
 
 <a id="PuppeteerSharp_IBrowser_LaunchPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_LaunchPWAAsync_PuppeteerSharp_LaunchPWAOptions_"></a>
@@ -805,12 +807,11 @@ Launches an installed Progressive Web App (PWA) and resolves with the [IPage](/a
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the page backing the app window.
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
-`PWA.launch` resolves with the id of the launched *tab* target. Puppeteer does not expose tab
-targets through [Targets()](#PuppeteerSharp_IBrowser_Targets); this method instead resolves with the tab's child page target
-(the app's web contents). If Chromium focuses an existing app window, this returns that window's
+`PWA.launch` resolves with the id of the launched *tab* target. This method resolves with the tab's
+child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
 existing page.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L413)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L423)
 
 <a id="PuppeteerSharp_IBrowser_NewPageAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_"></a>
@@ -833,7 +834,7 @@ Creates a new page.
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a new [IPage](/api/PuppeteerSharp/IPage/) object.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L223)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L226)
 
 <a id="PuppeteerSharp_IBrowser_PagesAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_PagesAsync_System_Boolean_"></a>
@@ -858,7 +859,7 @@ Non visible pages, such as `"background_page"`, will not be listed here. You can
 **Returns:** [Task&lt;IPage\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to an array of all open pages inside the Browser.
     In case of multiple browser contexts, the method will return an array with all the pages in all browser contexts.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L233)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L236)
 
 <a id="PuppeteerSharp_IBrowser_RegisterCustomQueryHandler_"></a>
 <a id="PuppeteerSharp_IBrowser_RegisterCustomQueryHandler_System_String_PuppeteerSharp_CustomQueryHandler_"></a>
@@ -888,7 +889,7 @@ only allowed to consist of lower- and upper case latin letters.
 Puppeteer.RegisterCustomQueryHandler("text", "{ … }");
 var aHandle = await page.QuerySelectorAsync("text/…").
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L272)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L283)
 
 <a id="PuppeteerSharp_IBrowser_RemoveScreenAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_RemoveScreenAsync_System_String_"></a>
@@ -913,7 +914,7 @@ Removes the screen associated with the given screen ID, unless it is the primary
 
 Only supported in headless mode. Fails if the primary screen ID is specified.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L320)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L331)
 
 <a id="PuppeteerSharp_IBrowser_RestrictNetworkAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_RestrictNetworkAsync_PuppeteerSharp_NetworkRestrictions_"></a>
@@ -947,7 +948,7 @@ targets are detached on the initial attach.
 The restrictions have the same WebTransport and WebRTC limitations as
 [BlockList](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_BlockList) and [Allowlist](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_Allowlist).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L443)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L453)
 
 <a id="PuppeteerSharp_IBrowser_ScreensAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_ScreensAsync"></a>
@@ -964,7 +965,7 @@ Gets a list of [ScreenInfo](/api/PuppeteerSharp/ScreenInfo/) objects.
 
 **Returns:** [Task&lt;ScreenInfo\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to an array of screen information objects.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L304)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L315)
 
 <a id="PuppeteerSharp_IBrowser_SetCookieAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_SetCookieAsync_PuppeteerSharp_CookieData___"></a>
@@ -987,7 +988,7 @@ Sets cookies in the default browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L341)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L352)
 
 <a id="PuppeteerSharp_IBrowser_SetPermissionAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_SetPermissionAsync_System_String_PuppeteerSharp_PermissionEntry___"></a>
@@ -1011,7 +1012,7 @@ Sets the permission for a specific origin on the default browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L328)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L339)
 
 <a id="PuppeteerSharp_IBrowser_SetWindowBoundsAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_SetWindowBoundsAsync_System_String_PuppeteerSharp_WindowBounds_"></a>
@@ -1035,7 +1036,7 @@ Sets the specified window bounds.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the bounds have been set.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L298)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L309)
 
 <a id="PuppeteerSharp_IBrowser_Targets_"></a>
 <a id="PuppeteerSharp_IBrowser_Targets"></a>
@@ -1052,7 +1053,9 @@ Returns An Array of all active targets.
 
 **Returns:** `ITarget[]` — An Array of all active targets.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L239)
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L245)
 
 <a id="PuppeteerSharp_IBrowser_UninstallExtensionAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_UninstallExtensionAsync_System_String_"></a>
@@ -1075,7 +1078,7 @@ Uninstalls a previously installed extension by its ID.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the extension is uninstalled.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L370)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L381)
 
 <a id="PuppeteerSharp_IBrowser_UninstallPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_UninstallPWAAsync_PuppeteerSharp_UninstallPWAOptions_"></a>
@@ -1100,7 +1103,7 @@ Uninstalls a previously installed Progressive Web App (PWA).
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L399)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L410)
 
 <a id="PuppeteerSharp_IBrowser_UnregisterCustomQueryHandler_"></a>
 <a id="PuppeteerSharp_IBrowser_UnregisterCustomQueryHandler_System_String_"></a>
@@ -1121,7 +1124,7 @@ Unregister a custom query handler.
 | --- | --- | --- |
 | `name` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The name of the query handler to unregistered. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L278)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L289)
 
 <a id="PuppeteerSharp_IBrowser_WaitForTargetAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_WaitForTargetAsync_System_Func_PuppeteerSharp_ITarget_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>
@@ -1141,7 +1144,8 @@ This searches for a target in this specific browser context.
 
 ```csharp
 await page.EvaluateAsync("() => window.open('https://www.example.com/')");
-var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target.Url == "https://www.example.com/");
+var newWindowTarget = await browserContext.WaitForTargetAsync((target) =>
+target.Type == TargetType.Page && target.Subtype == null && target.Url == "https://www.example.com/");
 ```
 
 
@@ -1156,4 +1160,7 @@ var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target
 
 **Returns:** [Task&lt;ITarget&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Resolves to the first target found that matches the predicate function.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L255)
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target
+with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype). Check the type and the subtype in the predicate, as the example shows.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L266)

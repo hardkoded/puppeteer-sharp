@@ -48,7 +48,10 @@ regular page target, use [PageAsync()](/api/PuppeteerSharp/ITarget/#PuppeteerSha
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [IPage](/api/PuppeteerSharp/IPage/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L37)
+For a `"tab"` target, forces a page for the child target that shows the content of the tab, and throws
+if the tab has no such child yet. Throws for a target with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype).
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L39)
 
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_CheckIfInitialized_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_CheckIfInitialized"></a>
@@ -63,7 +66,7 @@ protected override void CheckIfInitialized()
 
 Check is the target is not initialized.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L100)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L132)
 
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_PageAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_PageAsync"></a>
@@ -76,8 +79,12 @@ public override Task<IPage> PageAsync()
 ```
 
 
-Returns the [IPage](/api/PuppeteerSharp/IPage/) associated with the target. If the target is not `"page"`, `"webview"` or `"background_page"` returns `null`.
+Returns the [IPage](/api/PuppeteerSharp/IPage/) of the target, or `null` if the target has no page.
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — a task that returns a [IPage](/api/PuppeteerSharp/IPage/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L52)
+- A `"tab"` target and its primary `"page"` target return the same [IPage](/api/PuppeteerSharp/IPage/).
+- A target with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) returns `null`. After Chrome activates the prerendered page, the target returns the [IPage](/api/PuppeteerSharp/IPage/) of the tab.
+- Targets that are not of type `"page"`, `"tab"`, `"webview"` or `"background_page"` return `null`.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L60)

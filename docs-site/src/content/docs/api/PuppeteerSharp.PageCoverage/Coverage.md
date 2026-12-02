@@ -86,11 +86,11 @@ public Task<CoverageEntry[]> StopCSSCoverageAsync()
 ```
 
 
-Stops JS coverage and returns coverage reports for all non-anonymous scripts.
+Stops CSS coverage and returns coverage reports for all stylesheets.
 
 **Returns:** [Task&lt;CoverageEntry\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task that resolves to the array of coverage reports for all stylesheets.
 
-JavaScript Coverage doesn't include anonymous scripts; however, scripts with sourceURLs are reported.
+CSS Coverage doesn't include dynamically injected style tags without sourceURLs.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PageCoverage/Coverage.cs#L31)
 
@@ -105,9 +105,9 @@ public Task<JSCoverageEntry[]> StopJSCoverageAsync()
 ```
 
 
-Stops JS coverage and returns coverage reports for all scripts.
+Stops JS coverage and returns coverage reports for all scripts. Anonymous scripts are included only when [ReportAnonymousScripts](/api/PuppeteerSharp.PageCoverage/CoverageStartOptions/#PuppeteerSharp_PageCoverage_CoverageStartOptions_ReportAnonymousScripts) is enabled.
 
-**Returns:** [Task&lt;JSCoverageEntry\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task that resolves to the array of coverage reports for all stylesheets.
+**Returns:** [Task&lt;JSCoverageEntry\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task that resolves to the array of coverage reports for all scripts.
 
 JavaScript Coverage doesn't include anonymous scripts by default; however, scripts with sourceURLs are reported.
 

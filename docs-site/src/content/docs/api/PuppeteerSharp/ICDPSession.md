@@ -189,7 +189,7 @@ Closes the session.
 | --- | --- | --- |
 | `closeReason` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The close reason. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ICDPSession.cs#L84)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ICDPSession.cs#L85)
 
 <a id="PuppeteerSharp_ICDPSession_DetachAsync_"></a>
 <a id="PuppeteerSharp_ICDPSession_DetachAsync"></a>
@@ -211,5 +211,6 @@ Detaches session from target. Once detached, session won't emit any events and c
 | Type | Condition |
 | --- | --- |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | If the [Connection](/api/PuppeteerSharp.Cdp/Connection/) is closed. |
+| [NotImplementedException](https://learn.microsoft.com/dotnet/api/system.notimplementedexception) | When the session belongs to a WebDriver BiDi browser. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ICDPSession.cs#L78)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ICDPSession.cs#L79)

@@ -499,7 +499,7 @@ public string Role { get; set; }
 ```
 
 
-The &lt;see fref="https://www.w3.org/TR/wai-aria/#usage_intro"&gt;role&lt;/see&gt;.
+The [role](https://www.w3.org/TR/wai-aria/#roles).
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 

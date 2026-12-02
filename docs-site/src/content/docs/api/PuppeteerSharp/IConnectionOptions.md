@@ -38,7 +38,7 @@ bool EnqueueAsyncMessages { get; set; }
 ```
 
 
-Affects how responses to `CDPSession.SendAsync()` are returned to the caller.
+Affects how responses to `ICDPConnection.SendAsync()` are returned to the caller.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
@@ -55,7 +55,7 @@ bool EnqueueTransportMessages { get; set; }
 ```
 
 
-If not [PuppeteerSharp.Transport](/api/PuppeteerSharp.Transport/) is set this will be use to determine is the default [WebSocketTransport](/api/PuppeteerSharp.Transport/WebSocketTransport/) will enqueue messages.
+If [TransportFactory](#PuppeteerSharp_IConnectionOptions_TransportFactory) is not set this will be use to determine is the default [WebSocketTransport](/api/PuppeteerSharp.Transport/WebSocketTransport/) will enqueue messages.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
@@ -165,7 +165,7 @@ WebSocketFactory WebSocketFactory { get; set; }
 
 
 Optional factory for [WebSocket](https://learn.microsoft.com/dotnet/api/system.net.websockets.websocket) implementations.
-If [PuppeteerSharp.Transport](/api/PuppeteerSharp.Transport/) is set this property will be ignored.
+If [TransportFactory](#PuppeteerSharp_IConnectionOptions_TransportFactory) is set this property will be ignored.
 
 **Value:** [WebSocketFactory](/api/PuppeteerSharp.Transport/WebSocketFactory/)
 

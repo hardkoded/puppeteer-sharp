@@ -74,7 +74,7 @@ public bool IsClosed { get; }
 ```
 
 
-Whether this [IBrowserContext](IBrowserContext) is closed.
+Whether this [IBrowserContext](/api/PuppeteerSharp/IBrowserContext/) is closed.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
@@ -196,7 +196,7 @@ public event EventHandler<TargetChangedArgs> TargetChanged
 ```
 
 
-Raised when the url of a target changes
+Raised when the URL or the [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) of a target changes
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
@@ -215,6 +215,8 @@ public event EventHandler<TargetChangedArgs> TargetCreated
 Raised when a target is created, for example when a new page is opened by `window.open` [https://developer.mozilla.org/en-US/docs/Web/API/Window/open](https://developer.mozilla.org/en-US/docs/Web/API/Window/open) or [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowserContext/#PuppeteerSharp_IBrowserContext_NewPageAsync_PuppeteerSharp_CreatePageOptions_).
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
+
+With CDP, this event is also emitted for `"tab"` targets and for targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserContext.cs#L18)
 
@@ -432,8 +434,8 @@ Overrides the browser context permissions.
 
 **Example**
 
-var context = browser.DefaultBrowserContext;
-await context.OverridePermissionsAsync("https://html5demos.com", new List&lt;string&gt; {"geolocation"});
+var context = browser.DefaultContext;
+await context.OverridePermissionsAsync("https://html5demos.com", new[] { OverridePermission.Geolocation });
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserContext.cs#L75)
 
@@ -524,6 +526,8 @@ Gets an array of all active targets inside the browser context.
 
 **Returns:** `ITarget[]` — An array of all active targets inside the browser context.
 
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserContext.cs#L53)
 
 <a id="PuppeteerSharp_BrowserContext_WaitForTargetAsync_"></a>
@@ -544,7 +548,8 @@ This searches for a target in this specific browser context.
 
 ```csharp
 await page.EvaluateAsync("() => window.open('https://www.example.com/')");
-var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target.Url == "https://www.example.com/");
+var newWindowTarget = await browserContext.WaitForTargetAsync((target) =>
+target.Type == TargetType.Page && target.Subtype == null && target.Url == "https://www.example.com/");
 ```
 
 
@@ -558,5 +563,8 @@ var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target
 | `options` | [WaitForOptions](/api/PuppeteerSharp/WaitForOptions/) | options. |
 
 **Returns:** [Task&lt;ITarget&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Resolves to the first target found that matches the predicate function.
+
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target
+with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype). Check the type and the subtype in the predicate, as the example shows.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserContext.cs#L56)

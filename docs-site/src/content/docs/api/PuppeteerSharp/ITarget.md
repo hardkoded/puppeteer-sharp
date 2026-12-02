@@ -76,7 +76,7 @@ Gets the target's child targets.
 
 **Value:** [IEnumerable&lt;ITarget&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L45)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L63)
 
 <a id="PuppeteerSharp_ITarget_Opener_"></a>
 <a id="PuppeteerSharp_ITarget_Opener"></a>
@@ -96,6 +96,46 @@ Get the target that opened this target.
 Top-level targets return `null`.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L27)
+
+<a id="PuppeteerSharp_ITarget_Parent_"></a>
+<a id="PuppeteerSharp_ITarget_Parent"></a>
+
+### Parent
+
+
+```csharp
+ITarget Parent { get; }
+```
+
+
+Gets the target that Puppeteer attached this target through. For example, the parent of a `"page"` target
+is the `"tab"` target of its tab. `null` for top-level targets, such as `"tab"` targets.
+
+**Value:** [ITarget](./)
+
+Only supported for Chrome and the CDP protocol. With WebDriver BiDi, returns `null`.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L58)
+
+<a id="PuppeteerSharp_ITarget_Subtype_"></a>
+<a id="PuppeteerSharp_ITarget_Subtype"></a>
+
+### Subtype
+
+
+```csharp
+string Subtype { get; }
+```
+
+
+Gets the subtype of the target, as CDP reports it. For example, a prerendered page has the subtype `"prerender"`.
+`null` if the target has no subtype.
+
+**Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
+
+Only supported for Chrome and the CDP protocol. With WebDriver BiDi, returns `null`.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L49)
 
 <a id="PuppeteerSharp_ITarget_Type_"></a>
 <a id="PuppeteerSharp_ITarget_Type"></a>
@@ -151,7 +191,10 @@ regular page target, use [PageAsync()](#PuppeteerSharp_ITarget_PageAsync).
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [IPage](/api/PuppeteerSharp/IPage/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L71)
+For a `"tab"` target, forces a page for the child target that shows the content of the tab, and throws
+if the tab has no such child yet. Throws for a target with the `"prerender"` [Subtype](#PuppeteerSharp_ITarget_Subtype).
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L100)
 
 <a id="PuppeteerSharp_ITarget_CloseAsync_"></a>
 <a id="PuppeteerSharp_ITarget_CloseAsync"></a>
@@ -184,7 +227,7 @@ Chrome destroys a service worker only after all CDP sessions attached to it deta
 session, for example one from [CreateCDPSessionAsync()](#PuppeteerSharp_ITarget_CreateCDPSessionAsync), stays attached to a service worker,
 the returned task might not complete.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L92)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L121)
 
 <a id="PuppeteerSharp_ITarget_CreateCDPSessionAsync_"></a>
 <a id="PuppeteerSharp_ITarget_CreateCDPSessionAsync"></a>
@@ -201,7 +244,7 @@ Creates a Chrome Devtools Protocol session attached to the target.
 
 **Returns:** [Task&lt;ICDPSession&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [ICDPSession](/api/PuppeteerSharp/ICDPSession/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L51)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L69)
 
 <a id="PuppeteerSharp_ITarget_PageAsync_"></a>
 <a id="PuppeteerSharp_ITarget_PageAsync"></a>
@@ -214,11 +257,15 @@ Task<IPage> PageAsync()
 ```
 
 
-Returns the [IPage](/api/PuppeteerSharp/IPage/) associated with the target. If the target is not `"page"`, `"webview"` or `"background_page"` returns `null`.
+Returns the [IPage](/api/PuppeteerSharp/IPage/) of the target, or `null` if the target has no page.
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — a task that returns a [IPage](/api/PuppeteerSharp/IPage/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L57)
+- A `"tab"` target and its primary `"page"` target return the same [IPage](/api/PuppeteerSharp/IPage/).
+- A target with the `"prerender"` [Subtype](#PuppeteerSharp_ITarget_Subtype) returns `null`. After Chrome activates the prerendered page, the target returns the [IPage](/api/PuppeteerSharp/IPage/) of the tab.
+- Targets that are not of type `"page"`, `"tab"`, `"webview"` or `"background_page"` return `null`.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L82)
 
 <a id="PuppeteerSharp_ITarget_WorkerAsync_"></a>
 <a id="PuppeteerSharp_ITarget_WorkerAsync"></a>
@@ -235,4 +282,4 @@ If the target is not of type `"service_worker"` or `"shared_worker"`, returns `n
 
 **Returns:** [Task&lt;WebWorker&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [WebWorker](/api/PuppeteerSharp/WebWorker/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L63)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L88)

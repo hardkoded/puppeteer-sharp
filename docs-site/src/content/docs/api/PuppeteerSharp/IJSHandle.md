@@ -143,14 +143,14 @@ Task<Dictionary<string, IJSHandle>> GetPropertiesAsync()
 ```
 
 
-Returns a `Dictionary<T1, T2>` with property names as keys and [IJSHandle](./) instances for the property values.
+Returns a `Dictionary<string, IJSHandle>` with property names as keys and [IJSHandle](./) instances for the property values.
 
-**Returns:** [Task&lt;Dictionary&lt;string, IJSHandle&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a `Dictionary<T1, T2>`.
+**Returns:** [Task&lt;Dictionary&lt;string, IJSHandle&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a `Dictionary<string, IJSHandle>` keyed by property name.
 
 **Example**
 
 ```csharp
-var handle = await page.EvaluateExpressionHandle("({window, document})");
+var handle = await page.EvaluateExpressionHandleAsync("({window, document})");
 var properties = await handle.GetPropertiesAsync();
 var windowHandle = properties["window"];
 var documentHandle = properties["document"];

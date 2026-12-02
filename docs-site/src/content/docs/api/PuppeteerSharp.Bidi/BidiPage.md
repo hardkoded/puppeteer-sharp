@@ -452,32 +452,32 @@ Given an array of media feature objects, emulates CSS media features on the page
 **Example**
 
 ```csharp
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature =  MediaFeature.PrefersColorScheme, Value = "dark" }});
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" }});
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]{ new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]{ new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" }});
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EmulateMediaFeaturesAsync(new MediaFeature[]
+await page.EmulateMediaFeaturesAsync(new MediaFeatureValue[]
 {
-  new MediaFeature { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
-  new MediaFeature { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
+  new MediaFeatureValue { MediaFeature = MediaFeature.PrefersColorScheme, Value = "dark" },
+  new MediaFeatureValue { MediaFeature = MediaFeature.PrefersReducedMotion, Value = "reduce" },
 });
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: dark)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: light)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-reduced-motion: reduce)').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('(prefers-color-scheme: no-preference)').matches");
 // → false
 ```
 
@@ -507,20 +507,20 @@ Emulates a media such as screen or print.
 **Example**
 
 ```csharp
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-// → true
-await page.EmulateMediaTypeAsync(MediaType.Print);
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
 // → false
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
+await page.EmulateMediaTypeAsync(MediaType.Print);
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
+// → false
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
 // → true
 await page.EmulateMediaTypeAsync(MediaType.None);
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches)");
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('screen').matches");
 // → true
-await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches)");
-// → true
+await page.EvaluateFunctionAsync<bool>("() => matchMedia('print').matches");
+//false
 ```
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiPage.cs#L512)
@@ -1342,13 +1342,13 @@ In the case of multiple pages in a single browser, each page can have its own vi
 
 using(var page = await browser.NewPageAsync())
 {
-    await page.SetViewPortAsync(new ViewPortOptions
+    await page.SetViewportAsync(new ViewPortOptions
     {
         Width = 640,
         Height = 480,
         DeviceScaleFactor = 1
     });
-    await page.goto('https://www.example.com');
+    await page.GoToAsync("https://www.example.com");
 }
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiPage.cs#L554)

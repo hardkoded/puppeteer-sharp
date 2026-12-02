@@ -505,6 +505,11 @@ function renderComment(value, fromId) {
     text = text.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, "**$2**");
     text = text.replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, "*$2*");
     text = text.replace(/<list(?:\s+type="(bullet|number)")?>([\s\S]*?)<\/list>/gi, (_, type, inner) => listToMarkdown(inner, type === "number"));
+    text = text.replace(/<(ul|ol)>([\s\S]*?)<\/\1>/gi, (_, tag, inner) => {
+        const items = [...inner.matchAll(/<li>([\s\S]*?)<\/li>/gi)].map((match) => match[1].replace(/\s+/g, " ").trim());
+        if (items.length === 0) return inner;
+        return `\n${items.map((body, index) => `${tag.toLowerCase() === "ol" ? `${index + 1}.` : "-"} ${body}`).join("\n")}\n`;
+    });
     text = escapeAnglesOutsideCode(text).replace(/[ \t]+\n/g, "\n").trim();
     return text;
 }

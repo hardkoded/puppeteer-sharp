@@ -43,7 +43,7 @@ Gets the browser this browser context belongs to.
 
 **Value:** [IBrowser](/api/PuppeteerSharp/IBrowser/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L74)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L77)
 
 <a id="PuppeteerSharp_IBrowserContext_Id_"></a>
 <a id="PuppeteerSharp_IBrowserContext_Id"></a>
@@ -60,7 +60,7 @@ Browser Context Id.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L69)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L72)
 
 <a id="PuppeteerSharp_IBrowserContext_IsClosed_"></a>
 <a id="PuppeteerSharp_IBrowserContext_IsClosed"></a>
@@ -73,11 +73,11 @@ bool IsClosed { get; }
 ```
 
 
-Whether this [IBrowserContext](IBrowserContext) is closed.
+Whether this [IBrowserContext](./) is closed.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L79)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L82)
 
 ## Events
 
@@ -117,7 +117,7 @@ These listeners only observe requests. Do not call `Continue`, `Abort` or `Respo
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L64)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L67)
 
 <a id="PuppeteerSharp_IBrowserContext_RequestFailed"></a>
 
@@ -134,7 +134,7 @@ HTTP error responses, such as 404 or 503, complete with [RequestFinished](#Puppe
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L51)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L54)
 
 <a id="PuppeteerSharp_IBrowserContext_RequestFinished"></a>
 
@@ -150,7 +150,7 @@ Raised when a request issued by any page in the browser context finishes success
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L56)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L59)
 
 <a id="PuppeteerSharp_IBrowserContext_RequestServedFromCache"></a>
 
@@ -166,7 +166,7 @@ Raised when a request issued by any page in the browser context is served from t
 
 **Value:** [EventHandler&lt;RequestEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L39)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L42)
 
 <a id="PuppeteerSharp_IBrowserContext_Response"></a>
 
@@ -183,7 +183,7 @@ Use [Request](/api/PuppeteerSharp/IResponse/#PuppeteerSharp_IResponse_Request) t
 
 **Value:** [EventHandler&lt;ResponseCreatedEventArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L45)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L48)
 
 <a id="PuppeteerSharp_IBrowserContext_TargetChanged"></a>
 
@@ -195,7 +195,7 @@ event EventHandler<TargetChangedArgs> TargetChanged
 ```
 
 
-Raised when the url of a target changes
+Raised when the URL or the [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) of a target changes
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
@@ -215,7 +215,9 @@ Raised when a target is created, for example when a new page is opened by `windo
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L29)
+With CDP, this event is also emitted for `"tab"` targets and for targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L32)
 
 <a id="PuppeteerSharp_IBrowserContext_TargetDestroyed"></a>
 
@@ -231,7 +233,7 @@ Raised when a target is destroyed, for example when a page is closed
 
 **Value:** [EventHandler&lt;TargetChangedArgs&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L34)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L37)
 
 ## Methods
 
@@ -250,7 +252,7 @@ Clears all permission overrides for the browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L85)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L88)
 
 <a id="PuppeteerSharp_IBrowserContext_CloseAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_CloseAsync"></a>
@@ -267,7 +269,7 @@ Closes the browser context. All the targets that belong to the browser context w
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L118)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L121)
 
 <a id="PuppeteerSharp_IBrowserContext_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -290,7 +292,7 @@ Removes cookies from the browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L105)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L108)
 
 <a id="PuppeteerSharp_IBrowserContext_DeleteMatchingCookiesAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_DeleteMatchingCookiesAsync_PuppeteerSharp_DeleteCookiesRequest___"></a>
@@ -313,7 +315,7 @@ Deletes cookies matching the provided filters in this browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L112)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L115)
 
 <a id="PuppeteerSharp_IBrowserContext_GetCookiesAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_GetCookiesAsync"></a>
@@ -330,7 +332,7 @@ Gets all cookies in the browser context.
 
 **Returns:** [Task&lt;CookieParam\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to an array of [CookieParam](/api/PuppeteerSharp/CookieParam/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L91)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L94)
 
 <a id="PuppeteerSharp_IBrowserContext_NewPageAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_NewPageAsync_PuppeteerSharp_CreatePageOptions_"></a>
@@ -353,7 +355,7 @@ Creates a new page.
 
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a new [IPage](/api/PuppeteerSharp/IPage/) object.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L125)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L128)
 
 <a id="PuppeteerSharp_IBrowserContext_OverridePermissionsAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_OverridePermissionsAsync_System_String_System_Collections_Generic_IEnumerable_PuppeteerSharp_OverridePermission__"></a>
@@ -379,10 +381,10 @@ Overrides the browser context permissions.
 
 **Example**
 
-var context = browser.DefaultBrowserContext;
-await context.OverridePermissionsAsync("https://html5demos.com", new List&lt;string&gt; {"geolocation"});
+var context = browser.DefaultContext;
+await context.OverridePermissionsAsync("https://html5demos.com", new[] { OverridePermission.Geolocation });
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L142)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L145)
 
 <a id="PuppeteerSharp_IBrowserContext_PagesAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_PagesAsync_System_Boolean_"></a>
@@ -407,7 +409,7 @@ An array of all pages inside the browser context.
     Non visible pages, such as `"background_page"`, will not be listed here.
     You can find them using [PageAsync()](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_PageAsync).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L159)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L162)
 
 <a id="PuppeteerSharp_IBrowserContext_SetCookieAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_SetCookieAsync_PuppeteerSharp_CookieData___"></a>
@@ -430,7 +432,7 @@ Sets cookies in the browser context.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L98)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L101)
 
 <a id="PuppeteerSharp_IBrowserContext_SetPermissionAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_SetPermissionAsync_System_String_PuppeteerSharp_PermissionEntry___"></a>
@@ -454,7 +456,7 @@ Sets the permission for a specific origin.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L150)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L153)
 
 <a id="PuppeteerSharp_IBrowserContext_Targets_"></a>
 <a id="PuppeteerSharp_IBrowserContext_Targets"></a>
@@ -471,7 +473,9 @@ Gets an array of all active targets inside the browser context.
 
 **Returns:** `ITarget[]` — An array of all active targets inside the browser context.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L165)
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L171)
 
 <a id="PuppeteerSharp_IBrowserContext_WaitForTargetAsync_"></a>
 <a id="PuppeteerSharp_IBrowserContext_WaitForTargetAsync_System_Func_PuppeteerSharp_ITarget_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>
@@ -491,7 +495,8 @@ This searches for a target in this specific browser context.
 
 ```csharp
 await page.EvaluateAsync("() => window.open('https://www.example.com/')");
-var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target.Url == "https://www.example.com/");
+var newWindowTarget = await browserContext.WaitForTargetAsync((target) =>
+target.Type == TargetType.Page && target.Subtype == null && target.Url == "https://www.example.com/");
 ```
 
 
@@ -506,4 +511,7 @@ var newWindowTarget = await browserContext.WaitForTargetAsync((target) => target
 
 **Returns:** [Task&lt;ITarget&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Resolves to the first target found that matches the predicate function.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L181)
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target
+with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype). Check the type and the subtype in the predicate, as the example shows.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserContext.cs#L192)

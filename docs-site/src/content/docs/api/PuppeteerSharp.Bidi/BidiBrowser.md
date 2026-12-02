@@ -433,9 +433,8 @@ Launches an installed Progressive Web App (PWA) and resolves with the [IPage](/a
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the page backing the app window.
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
-`PWA.launch` resolves with the id of the launched *tab* target. Puppeteer does not expose tab
-targets through [Targets()](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_Targets); this method instead resolves with the tab's child page target
-(the app's web contents). If Chromium focuses an existing app window, this returns that window's
+`PWA.launch` resolves with the id of the launched *tab* target. This method resolves with the tab's
+child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
 existing page.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiBrowser.cs#L267)
@@ -543,6 +542,8 @@ public override ITarget[] Targets()
 Returns An Array of all active targets.
 
 **Returns:** `ITarget[]` — An Array of all active targets.
+
+With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype), such as prerendered pages.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiBrowser.cs#L275)
 

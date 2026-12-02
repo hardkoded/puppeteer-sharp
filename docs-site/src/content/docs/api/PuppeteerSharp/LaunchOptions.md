@@ -392,7 +392,7 @@ public Dictionary<string, object> ExtraPrefsFirefox { get; set; }
 ```
 
 
-Additional preferences that can be passed when launching with Firefox. &lt;see fref="https://searchfox.org/mozilla-release/source/modules/libpref/init/all.js"&gt;See&lt;/see&gt;.
+Additional preferences that can be passed when launching with Firefox. [See](https://searchfox.org/mozilla-release/source/modules/libpref/init/all.js).
 
 **Value:** [Dictionary&lt;string, object&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.dictionary-2)
 
