@@ -453,10 +453,10 @@ namespace PuppeteerSharp
                 StagingDirPrefix + Guid.NewGuid().ToString("N")
             );
             Directory.CreateDirectory(stagingDir);
+            var usedExistingArchive = File.Exists(archivePath);
             try
             {
                 // Reuse an archive downloaded earlier with DownloadArchiveAsync.
-                var usedExistingArchive = File.Exists(archivePath);
                 var archiveToUnpack = usedExistingArchive
                     ? archivePath
                     : Path.Combine(stagingDir, fileName);
@@ -490,7 +490,7 @@ namespace PuppeteerSharp
             }
             finally
             {
-                if (File.Exists(archivePath))
+                if (usedExistingArchive)
                 {
                     await RemovePathBestEffortAsync(archivePath).ConfigureAwait(false);
                 }
