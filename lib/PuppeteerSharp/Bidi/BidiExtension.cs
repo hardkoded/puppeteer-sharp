@@ -1,3 +1,4 @@
+#if !CDP_ONLY
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -23,3 +24,5 @@ internal class BidiExtension(string id, string path)
     public override Task TriggerActionAsync(IPage page) =>
         throw new NotSupportedException("Extension actions are not supported in WebDriver BiDi.");
 }
+
+#endif
