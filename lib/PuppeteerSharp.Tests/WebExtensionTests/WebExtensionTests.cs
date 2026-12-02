@@ -46,7 +46,9 @@ namespace PuppeteerSharp.Tests.WebExtensionTests
                 TestConstants.LoggerFactory
             );
 
-            var id = await browser.InstallExtensionAsync(extensionPath);
+            var extension = await browser.InstallExtensionAsync(extensionPath);
+            var id = extension.Id;
+            Assert.That(extension.Path, Is.EqualTo(extensionPath));
 
             if (expectedId != null)
             {
@@ -61,7 +63,7 @@ namespace PuppeteerSharp.Tests.WebExtensionTests
             }
 
             // Check we can uninstall the extension.
-            await browser.UninstallExtensionAsync(id);
+            await browser.UninstallExtensionAsync(extension);
         }
     }
 }

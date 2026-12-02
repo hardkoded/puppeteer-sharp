@@ -68,7 +68,10 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
-            var extensionId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extensionIdExtension = await browserWithExtension.InstallExtensionAsync(
+                _extensionPath
+            );
+            var extensionId = extensionIdExtension.Id;
             var firstWorkerTarget = await browserWithExtension.WaitForTargetAsync(t =>
                 t.Url.Contains(extensionId) && t.Type == TargetType.ServiceWorker
             );
@@ -79,7 +82,10 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
             );
             browserWithExtension.TargetDestroyed += (_, e) => destroyedTcs.TrySetResult(e.Target);
 
-            var reinstalledId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var reinstalledIdExtension = await browserWithExtension.InstallExtensionAsync(
+                _extensionPath
+            );
+            var reinstalledId = reinstalledIdExtension.Id;
             Assert.That(reinstalledId, Is.EqualTo(extensionId));
 
             var destroyedTarget = await destroyedTcs.Task.WithTimeout(5000);
@@ -135,10 +141,8 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
-            var extensions = await browserWithExtension.ExtensionsAsync();
-
-            var extension = extensions[extensionId];
+            var extension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extensionId = extension.Id;
 
             Assert.That(extension, Is.Not.Null);
             Assert.That(extension.Name, Is.EqualTo("Simple extension"));
@@ -146,6 +150,9 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
             Assert.That(extension.Path, Is.EqualTo(_extensionPath));
             Assert.That(extension.Enabled, Is.True);
             Assert.That(extension.Id, Is.EqualTo(extensionId));
+
+            var extensions = await browserWithExtension.ExtensionsAsync();
+            Assert.That(extensions[extensionId], Is.SameAs(extension));
         }
 
         [Test, PuppeteerTest("extensions.spec", "extensions", "should list extension workers")]
@@ -156,8 +163,8 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
-            var extension = (await browserWithExtension.ExtensionsAsync())[extensionId];
+            var extension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extensionId = extension.Id;
 
             var page = await browserWithExtension.NewPageAsync();
             await extension.TriggerActionAsync(page);
@@ -179,9 +186,8 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
             );
 
             var page = await browserWithExtension.NewPageAsync();
-            var extensionId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
-            var extensions = await browserWithExtension.ExtensionsAsync();
-            var extension = extensions[extensionId];
+            var extension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extensionId = extension.Id;
 
             await page.TriggerExtensionActionAsync(extension);
             // If it doesn't throw, we consider it successful for this level of testing.
@@ -195,11 +201,10 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(
+            var extension = await browserWithExtension.InstallExtensionAsync(
                 _extensionWithPagePath
             );
-            var extensions = await browserWithExtension.ExtensionsAsync();
-            var extension = extensions[extensionId];
+            var extensionId = extension.Id;
 
             var page = await browserWithExtension.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -230,11 +235,10 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(
+            var extension = await browserWithExtension.InstallExtensionAsync(
                 _extensionWithPagePath
             );
-            var extensions = await browserWithExtension.ExtensionsAsync();
-            var extension = extensions[extensionId];
+            var extensionId = extension.Id;
 
             var page = await browserWithExtension.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -271,11 +275,10 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(
+            var extension = await browserWithExtension.InstallExtensionAsync(
                 _extensionWithPagePath
             );
-            var extensions = await browserWithExtension.ExtensionsAsync();
-            var extension = extensions[extensionId];
+            var extensionId = extension.Id;
 
             var page = await browserWithExtension.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -318,11 +321,12 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var id = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var id = extension.Id;
             var extensions = await browserWithExtension.ExtensionsAsync();
             Assert.That(extensions.ContainsKey(id), Is.True);
 
-            await browserWithExtension.UninstallExtensionAsync(id);
+            await browserWithExtension.UninstallExtensionAsync(extension);
 
             extensions = await browserWithExtension.ExtensionsAsync();
             Assert.That(extensions.ContainsKey(id), Is.False);
@@ -343,10 +347,11 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 TestConstants.LoggerFactory
             );
 
-            var extensionId = await browserWithExtension.InstallExtensionAsync(
+            var extensionIdExtension = await browserWithExtension.InstallExtensionAsync(
                 _extensionPath,
                 new ExtensionInstallOptions { EnabledInIncognito = true }
             );
+            var extensionId = extensionIdExtension.Id;
 
             var context = await browserWithExtension.CreateBrowserContextAsync();
             var page = await context.NewPageAsync();
@@ -362,7 +367,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
             Realm contentScriptRealm = null;
             foreach (var realm in realms)
             {
-                var extension = await realm.ExtensionAsync();
+                var extension = realm.GetExtension();
                 if (extension != null && extension.Id == extensionId)
                 {
                     contentScriptRealm = realm;
@@ -533,7 +538,8 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
 
         private static async Task<WebWorker> InstallAndGetWorkerAsync(IBrowser browser)
         {
-            var id = await browser.InstallExtensionAsync(_extensionPath);
+            var idExtension = await browser.InstallExtensionAsync(_extensionPath);
+            var id = idExtension.Id;
             var target = await browser.WaitForTargetAsync(t =>
                 t.Url.Contains(id) && t.Type == TargetType.ServiceWorker
             );

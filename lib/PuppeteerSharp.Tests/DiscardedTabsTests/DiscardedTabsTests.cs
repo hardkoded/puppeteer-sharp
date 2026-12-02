@@ -29,7 +29,8 @@ public class DiscardedTabsTests : PuppeteerBaseTest
             new LaunchOptions { EnableExtensions = true },
             TestConstants.LoggerFactory
         );
-        var extensionId = await _browser.InstallExtensionAsync(_extensionPath);
+        var extensionIdExtension = await _browser.InstallExtensionAsync(_extensionPath);
+        var extensionId = extensionIdExtension.Id;
         var workerTarget = await _browser.WaitForTargetAsync(t =>
             t.Type == TargetType.ServiceWorker && t.Url.Contains(extensionId)
         );

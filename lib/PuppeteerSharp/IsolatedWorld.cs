@@ -97,7 +97,7 @@ namespace PuppeteerSharp
         }
 
         /// <inheritdoc/>
-        public override async Task<Extension> ExtensionAsync()
+        public override Extension GetExtension()
         {
             if (Worker != null)
             {
@@ -110,11 +110,8 @@ namespace PuppeteerSharp
             }
 
             // _worldId is the extension ID for extension worlds
-            var extensions = await ((IPage)((CdpFrame)Frame).FrameManager.Page)
-                .Browser.ExtensionsAsync()
-                .ConfigureAwait(false);
-            extensions.TryGetValue(_worldId, out var extension);
-            return extension;
+            var browser = (CdpBrowser)((IPage)((CdpFrame)Frame).FrameManager.Page).Browser;
+            return browser.GetCachedExtension(_worldId);
         }
 
         internal void FrameUpdated() => Client.MessageReceived += Client_MessageReceived;
