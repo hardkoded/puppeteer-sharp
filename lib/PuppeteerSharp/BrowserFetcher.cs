@@ -346,7 +346,7 @@ namespace PuppeteerSharp
                 throw new PuppeteerException($"Invalid archive path: {archiveName}");
             }
 
-            return archivePath;
+            return Path.GetFullPath(archivePath);
         }
 
         private async Task<string> DownloadArchiveAsync(SupportedBrowser browser, string buildId)
