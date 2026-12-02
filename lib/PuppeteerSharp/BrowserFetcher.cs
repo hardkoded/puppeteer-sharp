@@ -21,6 +21,7 @@ namespace PuppeteerSharp
     public sealed class BrowserFetcher : IBrowserFetcher
     {
         private const string PublishSingleFileLocalApplicationDataFolderName = "PuppeteerSharp";
+        private const string StagingDirPrefix = ".install-tmp-";
 
         private readonly CustomFileDownloadAction _customFileDownload;
         private readonly ILogger<BrowserFetcher> _logger;
@@ -257,6 +258,12 @@ namespace PuppeteerSharp
             process.StartInfo.UseShellExecute = false;
             process.Start();
             process.WaitForExit();
+            if (process.ExitCode != 0)
+            {
+                throw new PuppeteerException(
+                    $"Failed to extract {zipPath}. tar exited with code {process.ExitCode}."
+                );
+            }
         }
 
         private static void ExecuteSetup(string exePath, string folderPath)
@@ -270,11 +277,21 @@ namespace PuppeteerSharp
             process.StartInfo.UseShellExecute = false;
             process.Start();
             process.WaitForExit();
+            if (process.ExitCode != 0)
+            {
+                throw new PuppeteerException(
+                    $"Failed to extract {exePath}. Setup exited with code {process.ExitCode}."
+                );
+            }
         }
 
         // On Windows, an installer .exe can stay briefly locked (e.g. by antivirus scanning)
         // right after WaitForExit() returns, so deleting it immediately can fail transiently.
-        private static async Task DeleteFileWithRetryAsync(string path)
+        private static bool IsConcurrentPublishError(Exception ex) =>
+            ex is IOException or UnauthorizedAccessException;
+
+        // Removes a path, retrying transient failures. Failures are swallowed on purpose.
+        private static async Task RemovePathBestEffortAsync(string path)
         {
             const int maxAttempts = 5;
             const int minDelayInMillis = 200;
@@ -285,11 +302,24 @@ namespace PuppeteerSharp
             {
                 try
                 {
-                    new FileInfo(path).Delete();
+                    if (Directory.Exists(path))
+                    {
+                        Directory.Delete(path, true);
+                    }
+                    else if (File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
+
                     return;
                 }
-                catch (IOException) when (attempt < maxAttempts)
+                catch (Exception ex) when (IsConcurrentPublishError(ex))
                 {
+                    if (attempt == maxAttempts)
+                    {
+                        return;
+                    }
+
                     await Task.Delay(retryDelay).ConfigureAwait(false);
                     retryDelay = Math.Min(retryDelay * 2, maxDelayInMillis);
                 }
@@ -318,40 +348,76 @@ namespace PuppeteerSharp
                 return installedBrowserCandidate;
             }
 
+            // Download and extract into a staging directory, then move it into place.
+            var browserRoot = cache.GetBrowserRoot(browser);
+            Directory.CreateDirectory(browserRoot);
+            var stagingDir = Path.Combine(
+                browserRoot,
+                StagingDirPrefix + Guid.NewGuid().ToString("N")
+            );
+            Directory.CreateDirectory(stagingDir);
             try
             {
-                await _customFileDownload(url, archivePath).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                var fallbackUrl = await TryResolveFallbackDownloadUrlAsync(browser, buildId)
-                    .ConfigureAwait(false);
-                if (fallbackUrl != null)
+                var stagedArchivePath = Path.Combine(stagingDir, fileName);
+                try
                 {
-                    _logger?.FailedToDownloadFallingBack(url, fallbackUrl);
-                    try
+                    await _customFileDownload(url, stagedArchivePath).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    var fallbackUrl = await TryResolveFallbackDownloadUrlAsync(browser, buildId)
+                        .ConfigureAwait(false);
+                    if (fallbackUrl != null)
                     {
-                        await _customFileDownload(fallbackUrl, archivePath).ConfigureAwait(false);
+                        _logger?.FailedToDownloadFallingBack(url, fallbackUrl);
+                        try
+                        {
+                            await _customFileDownload(fallbackUrl, stagedArchivePath)
+                                .ConfigureAwait(false);
+                        }
+                        catch (Exception fallbackEx)
+                        {
+                            throw new PuppeteerException(
+                                $"Failed to download {browser} for {Platform} from {fallbackUrl}",
+                                fallbackEx
+                            );
+                        }
                     }
-                    catch (Exception fallbackEx)
+                    else
                     {
                         throw new PuppeteerException(
-                            $"Failed to download {browser} for {Platform} from {fallbackUrl}",
-                            fallbackEx
+                            $"Failed to download {browser} for {Platform} from {url}",
+                            ex
                         );
                     }
                 }
-                else
+
+                var stagedOutputPath = Path.Combine(stagingDir, "extracted");
+                await UnpackArchiveAsync(stagedArchivePath, stagedOutputPath, fileName)
+                    .ConfigureAwait(false);
+
+                try
                 {
-                    throw new PuppeteerException(
-                        $"Failed to download {browser} for {Platform} from {url}",
-                        ex
-                    );
+                    Directory.Move(stagedOutputPath, outputPath);
+                }
+                catch (Exception ex)
+                    when (IsConcurrentPublishError(ex) && Directory.Exists(outputPath))
+                {
+                    if (!new FileInfo(installedBrowserCandidate.GetExecutablePath()).Exists)
+                    {
+                        throw new PuppeteerException(
+                            $"The browser folder ({outputPath}) exists but the executable ({installedBrowserCandidate.GetExecutablePath()}) is missing. "
+                                + "An earlier install of this build probably did not finish. "
+                                + $"Delete {outputPath} and install the browser again.",
+                            ex
+                        );
+                    }
                 }
             }
-
-            await UnpackArchiveAsync(archivePath, outputPath, fileName).ConfigureAwait(false);
-            await DeleteFileWithRetryAsync(archivePath).ConfigureAwait(false);
+            finally
+            {
+                await RemovePathBestEffortAsync(stagingDir).ConfigureAwait(false);
+            }
 
             var installedBrowser = new InstalledBrowser(cache, browser, buildId, Platform);
             installedBrowser.PermissionsFixed = RunSetup(installedBrowser);
@@ -451,6 +517,16 @@ namespace PuppeteerSharp
                     copyProcess.StartInfo.Arguments = $"-R \"{appFile.FullName}\" \"{folderPath}\"";
                     copyProcess.Start();
                     copyProcess.WaitForExit();
+                    if (copyProcess.ExitCode != 0)
+                    {
+                        mountAndCopyTcs.TrySetException(
+                            new PuppeteerException(
+                                $"Failed to copy {appFile.FullName}. cp exited with code {copyProcess.ExitCode}."
+                            )
+                        );
+                        return;
+                    }
+
                     mountAndCopyTcs.TrySetResult(true);
                 };
 
