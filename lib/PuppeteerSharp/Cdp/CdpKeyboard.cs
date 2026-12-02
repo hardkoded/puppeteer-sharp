@@ -189,6 +189,12 @@ public class CdpKeyboard : Keyboard
         {
             description.Key = definition.ShiftKey;
         }
+        else if (shift > 0 && description.Key.Length == 1)
+        {
+            // Single-character keys such as `a` have no `ShiftKey`. Upper-case them
+            // like a real keyboard and WebDriver BiDi do.
+            description.Key = description.Key.ToUpperInvariant();
+        }
 
         if (definition.KeyCode > 0)
         {
