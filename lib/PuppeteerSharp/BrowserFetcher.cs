@@ -258,6 +258,12 @@ namespace PuppeteerSharp
             process.StartInfo.UseShellExecute = false;
             process.Start();
             process.WaitForExit();
+            if (process.ExitCode != 0)
+            {
+                throw new PuppeteerException(
+                    $"Failed to extract {zipPath}. tar exited with code {process.ExitCode}."
+                );
+            }
         }
 
         private static void ExecuteSetup(string exePath, string folderPath)

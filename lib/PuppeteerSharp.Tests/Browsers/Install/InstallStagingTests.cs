@@ -17,10 +17,13 @@ namespace PuppeteerSharp.Tests.Browsers.Install
         private const string ChromeContent = "#!/bin/sh\necho chrome\n";
 
         private string _tmpDir;
-        // Disposed in TearDown (NUnit lifecycle), not in Dispose.
-#pragma warning disable CA2213
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Usage",
+            "CA2213:Disposable fields should be disposed",
+            Justification = "Disposed in TearDown"
+        )]
         private HttpListener _listener;
-#pragma warning restore CA2213
         private string _baseUrl;
         private byte[] _servedBody;
         private int _chunkDelayMs;
