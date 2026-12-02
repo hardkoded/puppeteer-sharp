@@ -148,6 +148,30 @@ The method initiates a HEAD request to check if the revision is available.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L51)
 
+<a id="PuppeteerSharp_IBrowserFetcher_DownloadArchiveAsync_"></a>
+<a id="PuppeteerSharp_IBrowserFetcher_DownloadArchiveAsync_System_String_"></a>
+
+### DownloadArchiveAsync(string)
+
+
+```csharp
+Task<string> DownloadArchiveAsync(string buildId)
+```
+
+
+Downloads the browser archive without unpacking it. A later [DownloadAsync(string)](#PuppeteerSharp_IBrowserFetcher_DownloadAsync_System_String_)
+for the same build reuses the archive and removes it after installing.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `buildId` | [string](https://learn.microsoft.com/dotnet/api/system.string) | Build id. |
+
+**Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the absolute path of the archive.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L79)
+
 <a id="PuppeteerSharp_IBrowserFetcher_DownloadAsync_"></a>
 <a id="PuppeteerSharp_IBrowserFetcher_DownloadAsync"></a>
 
@@ -230,7 +254,7 @@ Gets the executable path.
 
 **Returns:** [string](https://learn.microsoft.com/dotnet/api/system.string) — The executable path.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L90)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L98)
 
 <a id="PuppeteerSharp_IBrowserFetcher_GetInstalledBrowsers_"></a>
 <a id="PuppeteerSharp_IBrowserFetcher_GetInstalledBrowsers"></a>
@@ -247,7 +271,7 @@ A list of all browsers available locally on disk.
 
 **Returns:** [IEnumerable&lt;InstalledBrowser&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1) — The available browsers.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L77)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L85)
 
 <a id="PuppeteerSharp_IBrowserFetcher_Uninstall_"></a>
 <a id="PuppeteerSharp_IBrowserFetcher_Uninstall_System_String_"></a>
@@ -268,4 +292,4 @@ Removes a downloaded browser.
 | --- | --- | --- |
 | `buildId` | [string](https://learn.microsoft.com/dotnet/api/system.string) | Browser to remove. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L83)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowserFetcher.cs#L91)

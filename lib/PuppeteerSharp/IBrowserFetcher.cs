@@ -71,6 +71,14 @@ namespace PuppeteerSharp
         Task<InstalledBrowser> DownloadAsync(string revision);
 
         /// <summary>
+        /// Downloads the browser archive without unpacking it. A later <see cref="DownloadAsync(string)"/>
+        /// for the same build reuses the archive and removes it after installing.
+        /// </summary>
+        /// <returns>Task which resolves to the absolute path of the archive.</returns>
+        /// <param name="buildId">Build id.</param>
+        Task<string> DownloadArchiveAsync(string buildId);
+
+        /// <summary>
         /// A list of all browsers available locally on disk.
         /// </summary>
         /// <returns>The available browsers.</returns>
