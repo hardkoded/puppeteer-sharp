@@ -226,7 +226,7 @@ public class BidiBrowser : Browser
         throw new NotSupportedException("RemoveScreen is not supported in WebDriver BiDi.");
 
     /// <inheritdoc/>
-    public override async Task<string> InstallExtensionAsync(
+    public override async Task<Extension> InstallExtensionAsync(
         string path,
         ExtensionInstallOptions options = null
     )
@@ -238,7 +238,18 @@ public class BidiBrowser : Browser
                 )
             )
             .ConfigureAwait(false);
-        return result.ExtensionId;
+        return new BidiExtension(result.ExtensionId, path);
+    }
+
+    /// <inheritdoc/>
+    public override Task UninstallExtensionAsync(Extension extension)
+    {
+        if (extension == null)
+        {
+            throw new ArgumentNullException(nameof(extension));
+        }
+
+        return UninstallExtensionAsync(extension.Id);
     }
 
     /// <inheritdoc/>

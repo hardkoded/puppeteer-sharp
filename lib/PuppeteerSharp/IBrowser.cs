@@ -366,12 +366,20 @@ namespace PuppeteerSharp
         Task DeleteMatchingCookiesAsync(params DeleteCookiesRequest[] filters);
 
         /// <summary>
-        /// Installs an unpacked extension and returns the extension ID.
+        /// Installs an unpacked extension and returns the corresponding <see cref="Extension"/>.
         /// </summary>
         /// <param name="path">The path to the unpacked extension directory.</param>
         /// <param name="options">Options for installing the extension.</param>
-        /// <returns>A task that resolves to the extension ID.</returns>
-        Task<string> InstallExtensionAsync(string path, ExtensionInstallOptions options = null);
+        /// <returns>A task that resolves to the installed <see cref="Extension"/>.</returns>
+        /// <remarks>In WebDriver BiDi only <see cref="Extension.Id"/> and <see cref="Extension.Path"/> are populated.</remarks>
+        Task<Extension> InstallExtensionAsync(string path, ExtensionInstallOptions options = null);
+
+        /// <summary>
+        /// Uninstalls a previously installed extension.
+        /// </summary>
+        /// <param name="extension">The <see cref="Extension"/> to uninstall.</param>
+        /// <returns>A task that completes when the extension is uninstalled.</returns>
+        Task UninstallExtensionAsync(Extension extension);
 
         /// <summary>
         /// Uninstalls a previously installed extension by its ID.

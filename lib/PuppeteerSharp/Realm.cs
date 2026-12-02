@@ -26,9 +26,14 @@ namespace PuppeteerSharp
         /// Returns the extension that created this realm, if the realm was created from an Extension.
         /// An example of this is an extension content script running on a page.
         /// </summary>
-        /// <returns>A task that resolves to the <see cref="Extension"/> that created this realm, or <c>null</c>.</returns>
-        /// <remarks>This API is experimental.</remarks>
-        public abstract Task<Extension> ExtensionAsync();
+        /// <returns>The <see cref="Extension"/> that created this realm, or <c>null</c> if not created by an extension or if the extension is not yet known to PuppeteerSharp.</returns>
+        /// <remarks>
+        /// <para>This API is experimental.</para>
+        /// <para>Extensions installed via <see cref="IBrowser.InstallExtensionAsync(string, ExtensionInstallOptions)"/> or listed via
+        /// <see cref="IBrowser.ExtensionsAsync"/> are always known. For extensions installed outside PuppeteerSharp, call
+        /// <see cref="IBrowser.ExtensionsAsync"/> first to make sure they are known.</para>
+        /// </remarks>
+        public abstract Extension GetExtension();
 
         internal abstract Task<IJSHandle> AdoptHandleAsync(IJSHandle handle);
 

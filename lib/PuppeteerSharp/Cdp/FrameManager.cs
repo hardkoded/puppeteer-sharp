@@ -750,6 +750,10 @@ namespace PuppeteerSharp.Cdp
                         world.SetOrigin(contextPayload.Origin);
                         frame.ExtensionWorlds[extId] = world;
                     }
+
+                    // Populate the browser's extension cache so GetExtension() can resolve
+                    // synchronously for extensions not installed via PuppeteerSharp.
+                    ((CdpBrowser)((IPage)Page).Browser).PrefetchExtension(extId);
                 }
             }
 

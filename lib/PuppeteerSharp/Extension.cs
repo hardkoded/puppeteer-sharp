@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -21,6 +22,11 @@ namespace PuppeteerSharp
         /// <param name="enabled">Whether the extension is enabled.</param>
         protected Extension(string id, string version, string name, string path, bool enabled)
         {
+            if (string.IsNullOrEmpty(id))
+            {
+                throw new ArgumentException("Extension ID is required", nameof(id));
+            }
+
             Id = id;
             Version = version;
             Name = name;

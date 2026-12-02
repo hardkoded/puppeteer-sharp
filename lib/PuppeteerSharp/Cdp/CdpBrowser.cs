@@ -40,6 +40,8 @@ public class CdpBrowser : Browser
     private readonly bool _handleDevToolsAsPage;
     private readonly bool _networkEnabled;
     private readonly Dictionary<string, Extension> _extensions = new();
+    private readonly object _extensionsLock = new();
+    private readonly HashSet<string> _prefetchedExtensionIds = [];
     private readonly bool _issuesEnabled;
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -49,6 +51,10 @@ public class CdpBrowser : Browser
     )]
     private readonly DisposableActionsStack _subscriptions = new();
     private bool _hasNetworkRestrictions;
+
+    // Bumped on install/uninstall to discard stale `Extensions.getExtensions` responses.
+    private int _extensionsGeneration;
+    private (int Generation, Task<Dictionary<string, Extension>> Task)? _pendingExtensionsFetch;
     private Task _closeTask;
     private Task<BrowserGetVersionResponse> _versionTask;
 
@@ -268,7 +274,7 @@ public class CdpBrowser : Browser
     }
 
     /// <inheritdoc/>
-    public override async Task<string> InstallExtensionAsync(
+    public override async Task<Extension> InstallExtensionAsync(
         string path,
         ExtensionInstallOptions options = null
     )
@@ -284,11 +290,37 @@ public class CdpBrowser : Browser
                 }
             )
             .ConfigureAwait(false);
+
+        // Invalidate fetches that started before the install completed and drop
+        // any stale instance (e.g. on re-install) so that the refresh below
+        // creates a fresh one with up-to-date metadata.
+        lock (_extensionsLock)
+        {
+            _extensionsGeneration++;
+            _extensions.Remove(response.Id);
+        }
+
         await TargetManager
             .DestroyExtensionServiceWorkerTargetsAsync(response.Id, existingTargetIds)
             .ConfigureAwait(false);
-        _extensions.Remove(response.Id);
-        return response.Id;
+        var extensions = await RefreshExtensionsAsync().ConfigureAwait(false);
+        if (!extensions.TryGetValue(response.Id, out var extension))
+        {
+            throw new PuppeteerException($"Extension {response.Id} not found after installation");
+        }
+
+        return extension;
+    }
+
+    /// <inheritdoc/>
+    public override async Task UninstallExtensionAsync(Extension extension)
+    {
+        if (extension == null)
+        {
+            throw new ArgumentNullException(nameof(extension));
+        }
+
+        await UninstallExtensionAsync(extension.Id).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -297,45 +329,27 @@ public class CdpBrowser : Browser
         await Connection
             .SendAsync("Extensions.uninstall", new ExtensionsUninstallRequest { Id = id })
             .ConfigureAwait(false);
+
+        // Invalidate fetches that started before the uninstall completed so they
+        // cannot re-insert the extension.
+        lock (_extensionsLock)
+        {
+            _extensionsGeneration++;
+            _extensions.Remove(id);
+
+            // Allow prefetching again if the extension is re-installed outside Puppeteer.
+            _prefetchedExtensionIds.Remove(id);
+        }
+
         await TargetManager.DestroyExtensionServiceWorkerTargetsAsync(id).ConfigureAwait(false);
-        _extensions.Remove(id);
     }
 
     /// <inheritdoc/>
     public override async Task<IReadOnlyDictionary<string, Extension>> ExtensionsAsync()
     {
-        var response = await Connection
-            .SendAsync<ExtensionsGetExtensionsResponse>("Extensions.getExtensions")
-            .ConfigureAwait(false);
-
-        var extensionsMap = new Dictionary<string, Extension>();
-
-        foreach (var info in response.Extensions)
-        {
-            if (_extensions.TryGetValue(info.Id, out var existing))
-            {
-                extensionsMap[info.Id] = existing;
-            }
-            else
-            {
-                extensionsMap[info.Id] = new CdpExtension(
-                    info.Id,
-                    info.Version,
-                    info.Name,
-                    info.Path,
-                    info.Enabled,
-                    this
-                );
-            }
-        }
-
-        _extensions.Clear();
-        foreach (var kvp in extensionsMap)
-        {
-            _extensions[kvp.Key] = kvp.Value;
-        }
-
-        return extensionsMap;
+        // Return a copy so callers cannot mutate the internal cache.
+        var extensions = await RefreshExtensionsAsync().ConfigureAwait(false);
+        return new Dictionary<string, Extension>(extensions);
     }
 
     /// <inheritdoc/>
@@ -717,12 +731,139 @@ public class CdpBrowser : Browser
         }
     }
 
+    /// <summary>
+    /// Returns the cached <see cref="Extension"/> for the given ID, if known.
+    /// </summary>
+    /// <param name="id">The extension ID.</param>
+    /// <returns>The cached extension or <c>null</c>.</returns>
+    internal Extension GetCachedExtension(string id)
+    {
+        lock (_extensionsLock)
+        {
+            return _extensions.TryGetValue(id, out var extension) ? extension : null;
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the extension cache in the background if the given extension
+    /// is not cached yet. Each ID is attempted at most once, so extensions that
+    /// <c>Extensions.getExtensions</c> does not list (or environments where it fails)
+    /// do not trigger a request for every new frame.
+    /// </summary>
+    /// <param name="id">The extension ID.</param>
+    internal void PrefetchExtension(string id)
+    {
+        lock (_extensionsLock)
+        {
+            if (_extensions.ContainsKey(id) || !_prefetchedExtensionIds.Add(id))
+            {
+                return;
+            }
+        }
+
+        _ = PrefetchExtensionsAsync();
+    }
+
     private static bool IsDevToolsPageTarget(string url)
     {
         return url?.StartsWith(
                 "devtools://devtools/bundled/devtools_app.html",
                 StringComparison.OrdinalIgnoreCase
             ) == true;
+    }
+
+    /// <summary>
+    /// Fetches the installed extensions and updates the cache. Concurrent calls
+    /// share one in-flight request unless an install/uninstall happened since it started.
+    /// </summary>
+    /// <returns>A task that resolves to the extensions map.</returns>
+    private Task<Dictionary<string, Extension>> RefreshExtensionsAsync()
+    {
+        lock (_extensionsLock)
+        {
+            if (
+                _pendingExtensionsFetch is { } pending
+                && pending.Generation == _extensionsGeneration
+            )
+            {
+                return pending.Task;
+            }
+
+            var generation = _extensionsGeneration;
+            var task = FetchExtensionsAsync(generation);
+            _pendingExtensionsFetch = (generation, task);
+            return task;
+        }
+    }
+
+    private async Task PrefetchExtensionsAsync()
+    {
+        try
+        {
+            await RefreshExtensionsAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.ErrorWithException(ex, ex.Message);
+        }
+    }
+
+    private async Task<Dictionary<string, Extension>> FetchExtensionsAsync(int generation)
+    {
+        // Ensure the caller registers this task as pending before it can complete.
+        await Task.Yield();
+
+        try
+        {
+            var response = await Connection
+                .SendAsync<ExtensionsGetExtensionsResponse>("Extensions.getExtensions")
+                .ConfigureAwait(false);
+
+            lock (_extensionsLock)
+            {
+                if (generation == _extensionsGeneration)
+                {
+                    var extensionsMap = new Dictionary<string, Extension>();
+
+                    foreach (var info in response.Extensions)
+                    {
+                        extensionsMap[info.Id] = _extensions.TryGetValue(info.Id, out var existing)
+                            ? existing
+                            : new CdpExtension(
+                                info.Id,
+                                info.Version,
+                                info.Name,
+                                info.Path,
+                                info.Enabled,
+                                this
+                            );
+                    }
+
+                    _extensions.Clear();
+                    foreach (var kvp in extensionsMap)
+                    {
+                        _extensions[kvp.Key] = kvp.Value;
+                    }
+
+                    return extensionsMap;
+                }
+            }
+
+            // An install/uninstall completed while this request was in flight, so
+            // the response may be stale. Fetch again instead of overwriting the
+            // cache with it.
+            return await RefreshExtensionsAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_extensionsLock)
+            {
+                if (_pendingExtensionsFetch is { Generation: var g } && g == generation)
+                {
+                    _pendingExtensionsFetch = null;
+                }
+            }
+        }
     }
 
     // The version is not expected to change, so cache it and only call Browser.getVersion once.

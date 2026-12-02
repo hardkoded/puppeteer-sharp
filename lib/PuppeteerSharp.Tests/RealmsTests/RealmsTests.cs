@@ -30,7 +30,8 @@ namespace PuppeteerSharp.Tests.RealmsTests
             );
 
             var page = await browserWithExtension.NewPageAsync();
-            var extId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extIdExtension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extId = extIdExtension.Id;
             await browserWithExtension.WaitForTargetAsync(t => t.Url.Contains(extId));
 
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -55,7 +56,8 @@ namespace PuppeteerSharp.Tests.RealmsTests
             );
 
             var page = await browserWithExtension.NewPageAsync();
-            var extId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var installed = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extId = installed.Id;
             await browserWithExtension.WaitForTargetAsync(t => t.Url.Contains(extId));
 
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -64,7 +66,7 @@ namespace PuppeteerSharp.Tests.RealmsTests
             Realm realm = null;
             foreach (var r in realms)
             {
-                var ext = await r.ExtensionAsync();
+                var ext = r.GetExtension();
                 if (ext != null && ext.Id == extId)
                 {
                     realm = r;
@@ -73,9 +75,9 @@ namespace PuppeteerSharp.Tests.RealmsTests
             }
 
             Assert.That(realm, Is.Not.Null);
-            var extension = await realm.ExtensionAsync();
+            var extension = realm.GetExtension();
             Assert.That(extension, Is.Not.Null);
-            Assert.That(extension.Id, Is.EqualTo(extId));
+            Assert.That(extension, Is.SameAs(installed));
         }
 
         [
@@ -94,7 +96,8 @@ namespace PuppeteerSharp.Tests.RealmsTests
             );
 
             var page = await browserWithExtension.NewPageAsync();
-            var extId = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extIdExtension = await browserWithExtension.InstallExtensionAsync(_extensionPath);
+            var extId = extIdExtension.Id;
             await browserWithExtension.WaitForTargetAsync(t => t.Url.Contains(extId));
 
             await page.GoToAsync(TestConstants.EmptyPage);
@@ -103,7 +106,7 @@ namespace PuppeteerSharp.Tests.RealmsTests
             Realm contentScriptRealm = null;
             foreach (var r in realms)
             {
-                var ext = await r.ExtensionAsync();
+                var ext = r.GetExtension();
                 if (ext != null && ext.Id == extId)
                 {
                     contentScriptRealm = r;

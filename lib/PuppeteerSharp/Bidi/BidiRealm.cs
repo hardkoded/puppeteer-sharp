@@ -62,7 +62,7 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
     internal override IEnvironment Environment { get; }
 
     /// <inheritdoc/>
-    public override Task<Extension> ExtensionAsync() =>
+    public override Extension GetExtension() =>
         throw new NotSupportedException("Extension is not supported in WebDriver BiDi.");
 
     public void Dispose()
