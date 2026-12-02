@@ -277,6 +277,12 @@ namespace PuppeteerSharp
             process.StartInfo.UseShellExecute = false;
             process.Start();
             process.WaitForExit();
+            if (process.ExitCode != 0)
+            {
+                throw new PuppeteerException(
+                    $"Failed to extract {exePath}. Setup exited with code {process.ExitCode}."
+                );
+            }
         }
 
         // On Windows, an installer .exe can stay briefly locked (e.g. by antivirus scanning)
@@ -511,6 +517,16 @@ namespace PuppeteerSharp
                     copyProcess.StartInfo.Arguments = $"-R \"{appFile.FullName}\" \"{folderPath}\"";
                     copyProcess.Start();
                     copyProcess.WaitForExit();
+                    if (copyProcess.ExitCode != 0)
+                    {
+                        mountAndCopyTcs.TrySetException(
+                            new PuppeteerException(
+                                $"Failed to copy {appFile.FullName}. cp exited with code {copyProcess.ExitCode}."
+                            )
+                        );
+                        return;
+                    }
+
                     mountAndCopyTcs.TrySetResult(true);
                 };
 
