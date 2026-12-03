@@ -143,6 +143,10 @@ namespace PuppeteerSharp
         }
 
         /// <inheritdoc/>
+        public Task<string> DownloadArchiveAsync(string buildId) =>
+            DownloadArchiveAsync(Browser, buildId);
+
+        /// <inheritdoc/>
         public string GetExecutablePath(string buildId) =>
             new InstalledBrowser(
                 new Cache(CacheDir),
@@ -326,18 +330,113 @@ namespace PuppeteerSharp
             }
         }
 
+        private static string GetArchivePath(string browserRoot, string buildId, string fileName)
+        {
+            var archiveName = $"{buildId}-{fileName}";
+            var archivePath = Path.Combine(browserRoot, archiveName);
+            if (
+                !string.Equals(
+                    Path.GetDirectoryName(Path.GetFullPath(archivePath)),
+                    Path.GetFullPath(browserRoot).TrimEnd(Path.DirectorySeparatorChar),
+                    StringComparison.Ordinal
+                )
+                || Path.GetFileName(archivePath) != archiveName
+            )
+            {
+                throw new PuppeteerException($"Invalid archive path: {archiveName}");
+            }
+
+            return Path.GetFullPath(archivePath);
+        }
+
+        private async Task<string> DownloadArchiveAsync(SupportedBrowser browser, string buildId)
+        {
+            var url = GetDownloadURL(browser, Platform, BaseUrl, buildId);
+            var fileName = url.Split('/').Last();
+            var cache = new Cache(CacheDir);
+            var browserRoot = cache.GetBrowserRoot(browser);
+            var archivePath = GetArchivePath(browserRoot, buildId, fileName);
+            Directory.CreateDirectory(browserRoot);
+
+            if (File.Exists(archivePath))
+            {
+                return archivePath;
+            }
+
+            var stagingDir = Path.Combine(
+                browserRoot,
+                StagingDirPrefix + Guid.NewGuid().ToString("N")
+            );
+            Directory.CreateDirectory(stagingDir);
+            try
+            {
+                var stagedArchivePath = Path.Combine(stagingDir, Path.GetFileName(archivePath));
+                await DownloadToAsync(browser, buildId, url, stagedArchivePath)
+                    .ConfigureAwait(false);
+
+                try
+                {
+                    File.Move(stagedArchivePath, archivePath);
+                }
+                catch (Exception ex) when (IsConcurrentPublishError(ex) && File.Exists(archivePath))
+                {
+                    // Another download published the archive first; reuse it.
+                }
+
+                return archivePath;
+            }
+            finally
+            {
+                await RemovePathBestEffortAsync(stagingDir).ConfigureAwait(false);
+            }
+        }
+
+        private async Task DownloadToAsync(
+            SupportedBrowser browser,
+            string buildId,
+            string url,
+            string destination
+        )
+        {
+            try
+            {
+                await _customFileDownload(url, destination).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                var fallbackUrl = await TryResolveFallbackDownloadUrlAsync(browser, buildId)
+                    .ConfigureAwait(false);
+                if (fallbackUrl == null)
+                {
+                    throw new PuppeteerException(
+                        $"Failed to download {browser} for {Platform} from {url}",
+                        ex
+                    );
+                }
+
+                _logger?.FailedToDownloadFallingBack(url, fallbackUrl);
+                try
+                {
+                    await _customFileDownload(fallbackUrl, destination).ConfigureAwait(false);
+                }
+                catch (Exception fallbackEx)
+                {
+                    throw new PuppeteerException(
+                        $"Failed to download {browser} for {Platform} from {fallbackUrl}",
+                        fallbackEx
+                    );
+                }
+            }
+        }
+
         private async Task<InstalledBrowser> DownloadAsync(SupportedBrowser browser, string buildId)
         {
             var url = GetDownloadURL(browser, Platform, BaseUrl, buildId);
             var fileName = url.Split('/').Last();
             var cache = new Cache(CacheDir);
-            var archivePath = Path.Combine(CacheDir, fileName);
-            var downloadFolder = new DirectoryInfo(CacheDir);
-
-            if (!downloadFolder.Exists)
-            {
-                downloadFolder.Create();
-            }
+            var browserRoot = cache.GetBrowserRoot(browser);
+            var archivePath = GetArchivePath(browserRoot, buildId, fileName);
+            Directory.CreateDirectory(browserRoot);
 
             var outputPath = cache.GetInstallationDir(browser, Platform, buildId);
 
@@ -349,51 +448,26 @@ namespace PuppeteerSharp
             }
 
             // Download and extract into a staging directory, then move it into place.
-            var browserRoot = cache.GetBrowserRoot(browser);
-            Directory.CreateDirectory(browserRoot);
             var stagingDir = Path.Combine(
                 browserRoot,
                 StagingDirPrefix + Guid.NewGuid().ToString("N")
             );
             Directory.CreateDirectory(stagingDir);
+            var usedExistingArchive = File.Exists(archivePath);
             try
             {
-                var stagedArchivePath = Path.Combine(stagingDir, fileName);
-                try
+                // Reuse an archive downloaded earlier with DownloadArchiveAsync.
+                var archiveToUnpack = usedExistingArchive
+                    ? archivePath
+                    : Path.Combine(stagingDir, fileName);
+                if (!usedExistingArchive)
                 {
-                    await _customFileDownload(url, stagedArchivePath).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    var fallbackUrl = await TryResolveFallbackDownloadUrlAsync(browser, buildId)
+                    await DownloadToAsync(browser, buildId, url, archiveToUnpack)
                         .ConfigureAwait(false);
-                    if (fallbackUrl != null)
-                    {
-                        _logger?.FailedToDownloadFallingBack(url, fallbackUrl);
-                        try
-                        {
-                            await _customFileDownload(fallbackUrl, stagedArchivePath)
-                                .ConfigureAwait(false);
-                        }
-                        catch (Exception fallbackEx)
-                        {
-                            throw new PuppeteerException(
-                                $"Failed to download {browser} for {Platform} from {fallbackUrl}",
-                                fallbackEx
-                            );
-                        }
-                    }
-                    else
-                    {
-                        throw new PuppeteerException(
-                            $"Failed to download {browser} for {Platform} from {url}",
-                            ex
-                        );
-                    }
                 }
 
                 var stagedOutputPath = Path.Combine(stagingDir, "extracted");
-                await UnpackArchiveAsync(stagedArchivePath, stagedOutputPath, fileName)
+                await UnpackArchiveAsync(archiveToUnpack, stagedOutputPath, fileName)
                     .ConfigureAwait(false);
 
                 try
@@ -416,6 +490,11 @@ namespace PuppeteerSharp
             }
             finally
             {
+                if (usedExistingArchive)
+                {
+                    await RemovePathBestEffortAsync(archivePath).ConfigureAwait(false);
+                }
+
                 await RemovePathBestEffortAsync(stagingDir).ConfigureAwait(false);
             }
 

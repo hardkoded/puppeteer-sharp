@@ -28,6 +28,7 @@ namespace PuppeteerSharp.Tests.Browsers.Install
         private byte[] _servedBody;
         private int _chunkDelayMs;
         private byte[] _validZip;
+        private int _requestCount;
 
         [SetUp]
         public void Setup()
@@ -37,6 +38,7 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             _validZip = CreateTestZipBuffer();
             _servedBody = _validZip;
             _chunkDelayMs = 100;
+            _requestCount = 0;
 
             var port = GetFreePort();
             _baseUrl = $"http://127.0.0.1:{port}";
@@ -95,6 +97,32 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
+                "succeeds when concurrent archive-only installs target the same buildId"
+            )
+        ]
+        public async Task SucceedsWhenConcurrentArchiveOnlyInstallsTargetTheSameBuildId()
+        {
+            var first = DownloadAndCheckArchiveAsync();
+            await Task.Delay(30);
+            // The returned archive must already be complete when the task resolves,
+            // not a partially written file from the in-flight first download.
+            var second = DownloadAndCheckArchiveAsync();
+
+            var archivePaths = await Task.WhenAll(first, second);
+            Assert.That(archivePaths[1], Is.EqualTo(archivePaths[0]));
+            Assert.That(File.ReadAllBytes(archivePaths[0]), Is.EqualTo(_validZip));
+
+            var entries = Directory
+                .GetFileSystemEntries(Path.Combine(_tmpDir, "Chrome"))
+                .Select(Path.GetFileName);
+            Assert.That(entries, Is.EqualTo(new[] { $"{BuildId}-chrome-linux64.zip" }));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "install.test",
+                "install staging",
                 "does not leave a partial installation directory when extraction fails"
             )
         ]
@@ -136,6 +164,35 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             var installedAfter = CreateFetcher().GetInstalledBrowsers().ToList();
             Assert.That(installedAfter, Has.Count.EqualTo(1));
             Assert.That(installedAfter[0].BuildId, Is.EqualTo(BuildId));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "install.test",
+                "install staging",
+                "reuses and cleans up an existing archive downloaded with unpack: false"
+            )
+        ]
+        public async Task ReusesAndCleansUpAnExistingArchiveDownloadedWithUnpackFalse()
+        {
+            _chunkDelayMs = 0;
+
+            var archivePath = await CreateFetcher().DownloadArchiveAsync(BuildId);
+            Assert.That(_requestCount, Is.EqualTo(1));
+            Assert.That(File.Exists(archivePath), Is.True);
+
+            var browser = await CreateFetcher().DownloadAsync(BuildId);
+            Assert.That(_requestCount, Is.EqualTo(1));
+            Assert.That(File.Exists(browser.GetExecutablePath()), Is.True);
+            Assert.That(File.Exists(archivePath), Is.False);
+        }
+
+        private async Task<string> DownloadAndCheckArchiveAsync()
+        {
+            var archivePath = await CreateFetcher().DownloadArchiveAsync(BuildId);
+            Assert.That(File.ReadAllBytes(archivePath), Is.EqualTo(_validZip));
+            return archivePath;
         }
 
         private static int GetFreePort()
@@ -206,6 +263,7 @@ namespace PuppeteerSharp.Tests.Browsers.Install
                             return;
                         }
 
+                        Interlocked.Increment(ref _requestCount);
                         var body = _servedBody;
                         ctx.Response.ContentLength64 = body.Length;
                         if (_chunkDelayMs > 0 && body.Length > 1)
