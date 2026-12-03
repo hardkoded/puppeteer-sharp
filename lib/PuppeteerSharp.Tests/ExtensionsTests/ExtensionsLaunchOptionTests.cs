@@ -43,13 +43,12 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         public void ShouldRejectWhenInstallingAnInvalidExtension()
         {
             var invalidPath = Path.Combine(_extensionPath, "non-existent");
-            Assert.ThrowsAsync<ProcessException>(async () =>
-            {
-                await using var browser = await Puppeteer.LaunchAsync(
+            Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.LaunchAsync(
                     new LaunchOptions { EnableExtensions = new[] { invalidPath } },
                     TestConstants.LoggerFactory
-                );
-            });
+                )
+            );
         }
     }
 }
