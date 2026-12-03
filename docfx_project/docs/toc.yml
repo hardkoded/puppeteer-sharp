@@ -32,6 +32,8 @@
       href: LogCDPCommunication.md
     - name: Connect to Moli browser
       href: ConnectToMoli.md
+    - name: Disconnect from a remote Chrome browser
+      href: DisconnectFromRemoteChrome.md
 - name: Troubleshooting
   items:
     - name: Issues generating PDF files

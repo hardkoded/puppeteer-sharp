@@ -37,6 +37,7 @@ const groups = [
         items: [
             ["LogCDPCommunication.md", "How to log CDP communication"],
             ["ConnectToMoli.md", "Connect to Moli browser"],
+            ["DisconnectFromRemoteChrome.md", "Disconnect from a remote Chrome browser"],
         ],
     },
     {
