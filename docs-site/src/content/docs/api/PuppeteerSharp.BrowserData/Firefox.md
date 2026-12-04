@@ -33,7 +33,7 @@ Chrome info.
 
 
 ```csharp
-public const string DefaultBuildId = "stable_161.0"
+public const string DefaultBuildId = "stable_161.0.1"
 ```
 
 
