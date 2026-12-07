@@ -186,6 +186,7 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(PageSetDocumentContentRequest))]
 [JsonSerializable(typeof(PageSetInterceptFileChooserDialog))]
 [JsonSerializable(typeof(PageSetLifecycleEventsEnabledRequest))]
+[JsonSerializable(typeof(PageSetInputVisualizationRequest))]
 [JsonSerializable(typeof(PerformanceGetMetricsResponse))]
 [JsonSerializable(typeof(PerformanceMetricsResponse))]
 [JsonSerializable(typeof(ProfilerStartPreciseCoverageRequest))]
