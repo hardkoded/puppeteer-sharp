@@ -49,6 +49,7 @@ public class CdpBrowserVisualizeInputTests
         await browser.VisualizeInputAsync(null);
         Assert.That(browser.InputVisualization().Clicks, Is.False);
         await page1.Received(1).VisualizeInputAsync(null);
+        await page2.Received(1).VisualizeInputAsync(null);
     }
 
     [
