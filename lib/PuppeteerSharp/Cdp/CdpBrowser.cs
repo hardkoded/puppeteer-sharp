@@ -51,6 +51,7 @@ public class CdpBrowser : Browser
     )]
     private readonly DisposableActionsStack _subscriptions = new();
     private bool _hasNetworkRestrictions;
+    private InputVisualizationOptions _inputVisualization = new() { Clicks = false };
 
     // Bumped on install/uninstall to discard stale `Extensions.getExtensions` responses.
     private int _extensionsGeneration;
@@ -529,6 +530,15 @@ public class CdpBrowser : Browser
         Connection.RejectEmulateNetworkConditionsCalls = _hasNetworkRestrictions;
     }
 
+    /// <inheritdoc/>
+    public override async Task VisualizeInputAsync(InputVisualizationOptions options)
+    {
+        _inputVisualization = new InputVisualizationOptions { Clicks = options?.Clicks ?? false };
+        var pages = await PagesAsync().ConfigureAwait(false);
+        await Task.WhenAll(pages.Select(page => page.VisualizeInputAsync(options)))
+            .ConfigureAwait(false);
+    }
+
     internal static async Task<CdpBrowser> CreateAsync(
         SupportedBrowser browserToCreate,
         Connection connection,
@@ -594,6 +604,12 @@ public class CdpBrowser : Browser
             throw;
         }
     }
+
+    /// <summary>
+    /// The input visualization configuration for all pages of the browser. See <see cref="VisualizeInputAsync(InputVisualizationOptions)"/>.
+    /// </summary>
+    /// <returns>The current configuration.</returns>
+    internal InputVisualizationOptions InputVisualization() => _inputVisualization;
 
     internal override bool IsNetworkEnabled() => _networkEnabled;
 

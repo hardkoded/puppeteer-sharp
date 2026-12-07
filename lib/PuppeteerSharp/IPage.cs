@@ -1699,6 +1699,26 @@ namespace PuppeteerSharp
         Task<TabInfo> TabInfoAsync();
 
         /// <summary>
+        /// Configures input visualization for all frames of this page, including frames that attach after this call.
+        /// When click visualization is enabled, the browser draws a marker at the position of each click. The marker
+        /// does not change the DOM, and it shows in screenshots and screencasts.
+        /// </summary>
+        /// <param name="options">The input visualization options to apply, or <c>null</c> to disable input visualization.</param>
+        /// <returns>A task that resolves when the configuration was applied.</returns>
+        /// <remarks>
+        /// Each call replaces the previous configuration for this page. Disconnecting from the browser also disables the visualization.
+        /// Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports <c>Page.setInputVisualization</c>.
+        /// This is an experimental API.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// await page.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+        /// await page.VisualizeInputAsync(null);
+        /// </code>
+        /// </example>
+        Task VisualizeInputAsync(InputVisualizationOptions options);
+
+        /// <summary>
         /// <see cref="IRequest.RespondAsync"/>, <see cref="IRequest.AbortAsync"/>, and <see cref="IRequest.ContinueAsync"/> can accept an optional `priority` to activate Cooperative Intercept Mode.
         /// In Cooperative Mode, all interception tasks are guaranteed to run and all async handlers are awaited.
         /// The interception is resolved to the highest-priority resolution.

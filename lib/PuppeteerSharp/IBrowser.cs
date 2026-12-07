@@ -461,6 +461,28 @@ namespace PuppeteerSharp
         Task RestrictNetworkAsync(NetworkRestrictions restrictions = null);
 
         /// <summary>
+        /// Configures input visualization for all pages and frames of the browser, including the pages and frames
+        /// that open after this call. When click visualization is enabled, the browser draws a marker at the position
+        /// of each click. The marker does not change the DOM, and it shows in screenshots and screencasts.
+        /// </summary>
+        /// <param name="options">The input visualization options to apply, or <c>null</c> to disable input visualization.</param>
+        /// <returns>A task that resolves when the configuration was applied.</returns>
+        /// <remarks>
+        /// Each call replaces the previous configuration. Disconnecting from the browser also disables the visualization.
+        /// Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports <c>Page.setInputVisualization</c>.
+        /// Pages that open after this call only apply the configuration once PuppeteerSharp creates their <see cref="IPage"/>
+        /// object (for example with <see cref="NewPageAsync(CreatePageOptions)"/>, <see cref="PagesAsync(bool)"/> or <see cref="ITarget.PageAsync()"/>).
+        /// This is an experimental API.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// await browser.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+        /// await browser.VisualizeInputAsync(null);
+        /// </code>
+        /// </example>
+        Task VisualizeInputAsync(InputVisualizationOptions options);
+
+        /// <summary>
         /// Creates a Chrome Devtools Protocol session attached to the browser.
         /// </summary>
         /// <returns>A task that returns a <see cref="ICDPSession"/>.</returns>

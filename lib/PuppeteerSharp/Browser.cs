@@ -161,6 +161,12 @@ namespace PuppeteerSharp
             );
 
         /// <inheritdoc/>
+        public virtual Task VisualizeInputAsync(InputVisualizationOptions options) =>
+            throw new NotSupportedException(
+                "VisualizeInput is only supported with Chrome and the CDP protocol."
+            );
+
+        /// <inheritdoc/>
         public async Task<IPage[]> PagesAsync(bool includeAll = false) =>
             (
                 await Task.WhenAll(BrowserContexts().Select(t => t.PagesAsync(includeAll)))

@@ -39,15 +39,21 @@ namespace PuppeteerSharp.Cdp
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         private long _messageSequence;
+        private InputVisualizationOptions _inputVisualization;
 
         internal FrameManager(
             CDPSession client,
             Page page,
             TimeoutSettings timeoutSettings,
             bool networkEnabled = true,
-            bool issuesEnabled = true
+            bool issuesEnabled = true,
+            InputVisualizationOptions inputVisualization = null
         )
         {
+            _inputVisualization = new InputVisualizationOptions
+            {
+                Clicks = inputVisualization?.Clicks ?? false,
+            };
             Client = client;
             Page = page;
             _logger = Client.Connection.LoggerFactory.CreateLogger<FrameManager>();
@@ -189,6 +195,41 @@ namespace PuppeteerSharp.Cdp
                 .ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Sends the input visualization configuration to the session of the main frame and to the session
+        /// of each out-of-process frame, and stores it for frames of this page that attach later.
+        /// </summary>
+        /// <param name="options">The options, or <c>null</c> to disable.</param>
+        /// <returns>A task that resolves when the configuration was applied.</returns>
+        internal async Task SetInputVisualizationAsync(InputVisualizationOptions options)
+        {
+            _inputVisualization = new InputVisualizationOptions
+            {
+                Clicks = options?.Clicks ?? false,
+            };
+            var request = new PageSetInputVisualizationRequest
+            {
+                Clicks = _inputVisualization.Clicks,
+            };
+            var clients = GetFrames().Select(frame => ((CdpFrame)frame).CdpCDPSession).Distinct();
+            await Task.WhenAll(
+                    clients.Select(async client =>
+                    {
+                        try
+                        {
+                            await client
+                                .SendAsync("Page.setInputVisualization", request)
+                                .ConfigureAwait(false);
+                        }
+                        catch (Exception ex) when (client != Client && IsSessionGoneError(ex))
+                        {
+                            // Only an out-of-process frame has a session of its own to lose.
+                        }
+                    })
+                )
+                .ConfigureAwait(false);
+        }
+
         internal async Task AddExposedFunctionBindingAsync(Binding binding)
         {
             _bindings.Add(binding);
@@ -321,6 +362,19 @@ namespace PuppeteerSharp.Cdp
                 if (IssuesEnabled)
                 {
                     tasks.Add(client.SendAsync("Audits.enable"));
+                }
+
+                if (_inputVisualization.Clicks)
+                {
+                    tasks.Add(
+                        client.SendAsync(
+                            "Page.setInputVisualization",
+                            new PageSetInputVisualizationRequest
+                            {
+                                Clicks = _inputVisualization.Clicks,
+                            }
+                        )
+                    );
                 }
 
                 await Task.WhenAll(tasks).ConfigureAwait(false);
