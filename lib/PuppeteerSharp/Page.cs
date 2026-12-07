@@ -339,6 +339,12 @@ namespace PuppeteerSharp
         public abstract Task<TabInfo> TabInfoAsync();
 
         /// <inheritdoc/>
+        public virtual Task VisualizeInputAsync(InputVisualizationOptions options) =>
+            throw new NotSupportedException(
+                "VisualizeInput is only supported with Chrome and the CDP protocol."
+            );
+
+        /// <inheritdoc/>
         public Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
             MainFrame.EvaluateExpressionHandleAsync(script);
 

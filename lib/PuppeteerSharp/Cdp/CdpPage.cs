@@ -80,7 +80,8 @@ public class CdpPage : Page
             this,
             TimeoutSettings,
             target.Browser.IsNetworkEnabled(),
-            target.Browser.IsIssuesEnabled()
+            target.Browser.IsIssuesEnabled(),
+            ((CdpBrowser)target.Browser).InputVisualization()
         );
         _webMcp = new CdpWebMcp(client, FrameManager);
         Accessibility = new Accessibility(
@@ -549,6 +550,10 @@ public class CdpPage : Page
 
         return response.WindowId.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
+
+    /// <inheritdoc/>
+    public override Task VisualizeInputAsync(InputVisualizationOptions options) =>
+        FrameManager.SetInputVisualizationAsync(options);
 
     /// <inheritdoc/>
     public override async Task<TabInfo> TabInfoAsync()
