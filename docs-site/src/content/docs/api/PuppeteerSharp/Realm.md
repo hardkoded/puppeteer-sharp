@@ -73,22 +73,29 @@ This API is experimental.
 
 ## Methods
 
-<a id="PuppeteerSharp_Realm_ExtensionAsync_"></a>
-<a id="PuppeteerSharp_Realm_ExtensionAsync"></a>
+<a id="PuppeteerSharp_Realm_GetExtension_"></a>
+<a id="PuppeteerSharp_Realm_GetExtension"></a>
 
-### ExtensionAsync()
+### GetExtension()
 
 
 ```csharp
-public abstract Task<Extension> ExtensionAsync()
+public abstract Extension GetExtension()
 ```
 
 
 Returns the extension that created this realm, if the realm was created from an Extension.
 An example of this is an extension content script running on a page.
 
-**Returns:** [Task&lt;Extension&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the [Extension](/api/PuppeteerSharp/Extension/) that created this realm, or `null`.
+**Returns:** [Extension](/api/PuppeteerSharp/Extension/) — The [Extension](/api/PuppeteerSharp/Extension/) that created this realm, or `null` if not created by an extension or if the extension is not yet known to PuppeteerSharp.
 
 This API is experimental.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Realm.cs#L31)
+
+
+
+Extensions installed via `IBrowser.InstallExtensionAsync()` or listed via
+[ExtensionsAsync()](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_ExtensionsAsync) are always known. For extensions installed outside PuppeteerSharp, call
+[ExtensionsAsync()](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_ExtensionsAsync) first to make sure they are known.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Realm.cs#L36)

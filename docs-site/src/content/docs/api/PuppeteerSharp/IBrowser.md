@@ -546,7 +546,7 @@ Creates a Chrome Devtools Protocol session attached to the browser.
 
 **Returns:** [Task&lt;ICDPSession&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [ICDPSession](/api/PuppeteerSharp/ICDPSession/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L459)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L489)
 
 <a id="PuppeteerSharp_IBrowser_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -624,7 +624,7 @@ Returns a map of installed extensions, keyed by extension ID.
 
 **Returns:** [Task&lt;IReadOnlyDictionary&lt;string, Extension&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to a dictionary of extension ID to [Extension](/api/PuppeteerSharp/Extension/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L387)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L395)
 
 <a id="PuppeteerSharp_IBrowser_GetCookiesAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetCookiesAsync"></a>
@@ -668,7 +668,7 @@ registered file handlers.
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_). Meaningful
 only for an app that is currently installed; querying an unknown manifest id rejects.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L435)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L443)
 
 <a id="PuppeteerSharp_IBrowser_GetUserAgentAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_GetUserAgentAsync"></a>
@@ -738,11 +738,11 @@ Gets the specified window bounds.
 
 
 ```csharp
-Task<string> InstallExtensionAsync(string path, ExtensionInstallOptions options = null)
+Task<Extension> InstallExtensionAsync(string path, ExtensionInstallOptions options = null)
 ```
 
 
-Installs an unpacked extension and returns the extension ID.
+Installs an unpacked extension and returns the corresponding [Extension](/api/PuppeteerSharp/Extension/).
 
 **Parameters**
 
@@ -751,9 +751,11 @@ Installs an unpacked extension and returns the extension ID.
 | `path` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The path to the unpacked extension directory. |
 | `options` | [ExtensionInstallOptions](/api/PuppeteerSharp/ExtensionInstallOptions/) | Options for installing the extension. |
 
-**Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the extension ID.
+**Returns:** [Task&lt;Extension&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the installed [Extension](/api/PuppeteerSharp/Extension/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L374)
+In WebDriver BiDi only [Id](/api/PuppeteerSharp/Extension/#PuppeteerSharp_Extension_Id) and [Path](/api/PuppeteerSharp/Extension/#PuppeteerSharp_Extension_Path) are populated.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L375)
 
 <a id="PuppeteerSharp_IBrowser_InstallPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_"></a>
@@ -783,7 +785,7 @@ The returned manifest id echoes [ManifestId](/api/PuppeteerSharp/InstallPWAOptio
 to [LaunchPWAAsync(LaunchPWAOptions)](#PuppeteerSharp_IBrowser_LaunchPWAAsync_PuppeteerSharp_LaunchPWAOptions_), [GetPWAStateAsync(GetPWAStateOptions)](#PuppeteerSharp_IBrowser_GetPWAStateAsync_PuppeteerSharp_GetPWAStateOptions_), or
 [UninstallPWAAsync(UninstallPWAOptions)](#PuppeteerSharp_IBrowser_UninstallPWAAsync_PuppeteerSharp_UninstallPWAOptions_).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L402)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L410)
 
 <a id="PuppeteerSharp_IBrowser_LaunchPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_LaunchPWAAsync_PuppeteerSharp_LaunchPWAOptions_"></a>
@@ -811,7 +813,7 @@ Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](
 child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's
 existing page.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L423)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L431)
 
 <a id="PuppeteerSharp_IBrowser_NewPageAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_"></a>
@@ -948,7 +950,7 @@ targets are detached on the initial attach.
 The restrictions have the same WebTransport and WebRTC limitations as
 [BlockList](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_BlockList) and [Allowlist](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_Allowlist).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L453)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L461)
 
 <a id="PuppeteerSharp_IBrowser_ScreensAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_ScreensAsync"></a>
@@ -1058,6 +1060,28 @@ With CDP, this includes `"tab"` targets and targets with a [Subtype](/api/Puppet
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L245)
 
 <a id="PuppeteerSharp_IBrowser_UninstallExtensionAsync_"></a>
+<a id="PuppeteerSharp_IBrowser_UninstallExtensionAsync_PuppeteerSharp_Extension_"></a>
+
+### UninstallExtensionAsync(Extension)
+
+
+```csharp
+Task UninstallExtensionAsync(Extension extension)
+```
+
+
+Uninstalls a previously installed extension.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `extension` | [Extension](/api/PuppeteerSharp/Extension/) | The [Extension](/api/PuppeteerSharp/Extension/) to uninstall. |
+
+**Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the extension is uninstalled.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L382)
+
 <a id="PuppeteerSharp_IBrowser_UninstallExtensionAsync_System_String_"></a>
 
 ### UninstallExtensionAsync(string)
@@ -1078,7 +1102,7 @@ Uninstalls a previously installed extension by its ID.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the extension is uninstalled.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L381)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L389)
 
 <a id="PuppeteerSharp_IBrowser_UninstallPWAAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_UninstallPWAAsync_PuppeteerSharp_UninstallPWAOptions_"></a>
@@ -1103,7 +1127,7 @@ Uninstalls a previously installed Progressive Web App (PWA).
 
 Only available over a pipe connection. See [InstallPWAAsync(InstallPWAOptions)](#PuppeteerSharp_IBrowser_InstallPWAAsync_PuppeteerSharp_InstallPWAOptions_).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L410)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L418)
 
 <a id="PuppeteerSharp_IBrowser_UnregisterCustomQueryHandler_"></a>
 <a id="PuppeteerSharp_IBrowser_UnregisterCustomQueryHandler_System_String_"></a>
@@ -1125,6 +1149,44 @@ Unregister a custom query handler.
 | `name` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The name of the query handler to unregistered. |
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L289)
+
+<a id="PuppeteerSharp_IBrowser_VisualizeInputAsync_"></a>
+<a id="PuppeteerSharp_IBrowser_VisualizeInputAsync_PuppeteerSharp_InputVisualizationOptions_"></a>
+
+### VisualizeInputAsync(InputVisualizationOptions)
+
+
+```csharp
+Task VisualizeInputAsync(InputVisualizationOptions options)
+```
+
+
+Configures input visualization for all pages and frames of the browser, including the pages and frames
+that open after this call. When click visualization is enabled, the browser draws a marker at the position
+of each click. The marker does not change the DOM, and it shows in screenshots and screencasts.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | [InputVisualizationOptions](/api/PuppeteerSharp/InputVisualizationOptions/) | The input visualization options to apply, or `null` to disable input visualization. |
+
+**Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the configuration was applied.
+
+Each call replaces the previous configuration. Disconnecting from the browser also disables the visualization.
+Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports `Page.setInputVisualization`.
+Pages that open after this call only apply the configuration once PuppeteerSharp creates their [IPage](/api/PuppeteerSharp/IPage/)
+object (for example with [NewPageAsync(CreatePageOptions)](#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_), [PagesAsync(bool)](#PuppeteerSharp_IBrowser_PagesAsync_System_Boolean_) or [PageAsync()](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_PageAsync)).
+This is an experimental API.
+
+**Example**
+
+```csharp
+await browser.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+await browser.VisualizeInputAsync(null);
+```
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IBrowser.cs#L483)
 
 <a id="PuppeteerSharp_IBrowser_WaitForTargetAsync_"></a>
 <a id="PuppeteerSharp_IBrowser_WaitForTargetAsync_System_Func_PuppeteerSharp_ITarget_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>

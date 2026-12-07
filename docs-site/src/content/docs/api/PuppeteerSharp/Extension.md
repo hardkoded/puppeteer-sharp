@@ -25,7 +25,7 @@ Represents an Extension instance installed in the browser.
 
 This API is experimental.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L12)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L13)
 
 ## Constructors
 
@@ -52,7 +52,7 @@ Initializes a new instance of the [Extension](./) class.
 | `path` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The file system path of the extension. |
 | `enabled` | [bool](https://learn.microsoft.com/dotnet/api/system.boolean) | Whether the extension is enabled. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L22)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L23)
 
 ## Properties
 
@@ -71,7 +71,7 @@ Gets a value indicating whether the extension is enabled.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L54)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L60)
 
 <a id="PuppeteerSharp_Extension_Id_"></a>
 <a id="PuppeteerSharp_Extension_Id"></a>
@@ -88,7 +88,7 @@ Gets the ID of the extension.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L34)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L40)
 
 <a id="PuppeteerSharp_Extension_Name_"></a>
 <a id="PuppeteerSharp_Extension_Name"></a>
@@ -105,7 +105,7 @@ Gets the name of the extension.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L44)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L50)
 
 <a id="PuppeteerSharp_Extension_Path_"></a>
 <a id="PuppeteerSharp_Extension_Path"></a>
@@ -122,7 +122,7 @@ Gets the path in the file system where the extension is located.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L49)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L55)
 
 <a id="PuppeteerSharp_Extension_Version_"></a>
 <a id="PuppeteerSharp_Extension_Version"></a>
@@ -139,7 +139,7 @@ Gets the version of the extension.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L39)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L45)
 
 ## Methods
 
@@ -158,7 +158,7 @@ Returns the list of the visible pages of the extension.
 
 **Returns:** [Task&lt;IReadOnlyList&lt;IPage&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the list of pages.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L66)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L72)
 
 <a id="PuppeteerSharp_Extension_TriggerActionAsync_"></a>
 <a id="PuppeteerSharp_Extension_TriggerActionAsync_PuppeteerSharp_IPage_"></a>
@@ -181,7 +181,7 @@ Triggers an extension default action on the given page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the action is triggered.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L73)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L79)
 
 <a id="PuppeteerSharp_Extension_WorkersAsync_"></a>
 <a id="PuppeteerSharp_Extension_WorkersAsync"></a>
@@ -198,4 +198,4 @@ Returns the list of the currently active service workers of the extension.
 
 **Returns:** [Task&lt;IReadOnlyList&lt;WebWorker&gt;&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the list of web workers.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L60)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Extension.cs#L66)

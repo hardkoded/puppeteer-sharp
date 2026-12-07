@@ -74,6 +74,7 @@ Browser, page, frame, element, network, and launch APIs.
 | [HeapSnapshotOptions](/api/PuppeteerSharp/HeapSnapshotOptions/) | Options for CaptureHeapSnapshotAsync(HeapSnapshotOptions). |
 | [Initiator](/api/PuppeteerSharp/Initiator/) | Information about the request initiator. |
 | [InitiatorStackTrace](/api/PuppeteerSharp/InitiatorStackTrace/) | Stack trace information for the Initiator. |
+| [InputVisualizationOptions](/api/PuppeteerSharp/InputVisualizationOptions/) | Options for VisualizeInputAsync(InputVisualizationOptions) and VisualizeInputAsync(InputVisualizationOptions). |
 | [InstallPWAOptions](/api/PuppeteerSharp/InstallPWAOptions/) | Options for InstallPWAAsync(InstallPWAOptions). |
 | [InterceptResolutionState](/api/PuppeteerSharp/InterceptResolutionState/) | Represents the current state of request interception resolution. |
 | [Issue](/api/PuppeteerSharp/Issue/) | Represents a DevTools issue. |
