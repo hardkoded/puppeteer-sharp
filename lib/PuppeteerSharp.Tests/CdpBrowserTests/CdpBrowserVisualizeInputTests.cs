@@ -25,24 +25,31 @@ public class CdpBrowserVisualizeInputTests
     ]
     public async Task ShouldUpdateTheBrowserDefault()
     {
-        // Partial port: upstream stubs `browser.pages()` to check that the call is forwarded
-        // to every open page. PagesAsync cannot be stubbed here, so only the browser default
-        // is checked. See the PR report.
         using var connection = Connection.CreateFromTransport(
             Substitute.For<IConnectionTransport>(),
             new ConnectOptions()
         );
+        var page1 = Substitute.For<IPage>();
+        var page2 = Substitute.For<IPage>();
 #pragma warning disable CA2000 // Dispose objects before losing scope
-        var browser = new CdpBrowser(SupportedBrowser.Chrome, connection, [], null, null);
+        var browser = new StubbedPagesBrowser(connection, [page1, page2]);
 #pragma warning restore CA2000 // Dispose objects before losing scope
 
         Assert.That(browser.InputVisualization().Clicks, Is.False);
 
         await browser.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
         Assert.That(browser.InputVisualization().Clicks, Is.True);
+        await page1
+            .Received(1)
+            .VisualizeInputAsync(Arg.Is<InputVisualizationOptions>(o => o.Clicks));
+        await page2
+            .Received(1)
+            .VisualizeInputAsync(Arg.Is<InputVisualizationOptions>(o => o.Clicks));
 
         await browser.VisualizeInputAsync(null);
         Assert.That(browser.InputVisualization().Clicks, Is.False);
+        await page1.Received(1).VisualizeInputAsync(null);
+        await page2.Received(1).VisualizeInputAsync(null);
     }
 
     [
@@ -125,6 +132,12 @@ public class CdpBrowserVisualizeInputTests
         await frameManager.SetInputVisualizationAsync(null);
         Assert.That(mainSession.InputVisualizationCalls(), Is.EqualTo(new[] { true, false }));
         Assert.That(oopifSession.InputVisualizationCalls(), Is.EqualTo(new[] { true, false }));
+    }
+
+    private sealed class StubbedPagesBrowser(Connection connection, IPage[] pages)
+        : CdpBrowser(SupportedBrowser.Chrome, connection, [], null, null)
+    {
+        public override Task<IPage[]> PagesAsync(bool includeAll = false) => Task.FromResult(pages);
     }
 
     private sealed class MockFrameSession(Connection connection, string sessionId)

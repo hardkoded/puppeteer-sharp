@@ -167,7 +167,7 @@ namespace PuppeteerSharp
             );
 
         /// <inheritdoc/>
-        public async Task<IPage[]> PagesAsync(bool includeAll = false) =>
+        public virtual async Task<IPage[]> PagesAsync(bool includeAll = false) =>
             (
                 await Task.WhenAll(BrowserContexts().Select(t => t.PagesAsync(includeAll)))
                     .ConfigureAwait(false)
