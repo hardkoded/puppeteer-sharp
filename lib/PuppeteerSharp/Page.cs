@@ -565,6 +565,8 @@ namespace PuppeteerSharp
         /// </summary>
         /// <remarks>
         /// Outputs mp4 video stream.
+        /// To record the entire browser window instead of only the page, set
+        /// <see cref="RecordOptions.BrowserWindow"/> to <c>true</c> (Chrome 159+).
         /// </remarks>
         /// <param name="options">Recording options.</param>
         /// <returns>A task which resolves to a <see cref="ScreenRecording"/> that can be used to stop the recording.</returns>

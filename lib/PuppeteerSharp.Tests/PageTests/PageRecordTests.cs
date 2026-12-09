@@ -35,6 +35,34 @@ namespace PuppeteerSharp.Tests.PageTests
             }
         }
 
+        [Test, PuppeteerTest("page.test", "Page Page.record", "should record browser window")]
+        public async Task ShouldRecordBrowserWindow()
+        {
+            var filePath = Path.Combine(Path.GetTempPath(), $"test-video-{Guid.NewGuid()}.mp4");
+
+            try
+            {
+                var recording = await Page.RecordAsync(
+                    new RecordOptions { Path = filePath, BrowserWindow = true }
+                );
+
+                await Page.GoToAsync("data:text/html,<input>");
+                var input = await Page.WaitForSelectorAsync("input");
+                await input.TypeAsync("ab", new TypeOptions { Delay = 100 });
+
+                await recording.StopAsync();
+
+                Assert.That(new FileInfo(filePath).Length, Is.GreaterThan(0));
+            }
+            finally
+            {
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+            }
+        }
+
         [Test, PuppeteerTest("ScreenRecording.test", "ScreenRecording", "should validate options")]
         public async Task ShouldValidateOptions()
         {

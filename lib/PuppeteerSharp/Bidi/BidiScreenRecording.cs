@@ -84,6 +84,11 @@ internal sealed class BidiScreenRecording : ScreenRecording
 
     internal override async Task StartAsync()
     {
+        if (Options.BrowserWindow == true)
+        {
+            throw new NotSupportedException("`browserWindow` is not supported in WebDriver BiDi.");
+        }
+
         var frameRate = Options.FrameRate ?? Options.Fps;
         StartScreencastVideoParameters video = null;
 

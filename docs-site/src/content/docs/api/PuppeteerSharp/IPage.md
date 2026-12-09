@@ -886,7 +886,7 @@ The overrides of continue, the response of respond and the error code of abort a
 | --- | --- | --- |
 | `interceptionTask` | [Func&lt;IRequest, Task&gt;](https://learn.microsoft.com/dotnet/api/system.func-2) | Interception task. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1729)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1731)
 
 <a id="PuppeteerSharp_IPage_AddScriptTagAsync_"></a>
 <a id="PuppeteerSharp_IPage_AddScriptTagAsync_PuppeteerSharp_AddTagOptions_"></a>
@@ -1119,7 +1119,7 @@ Creates a Chrome Devtools Protocol session attached to the page.
 
 **Returns:** [Task&lt;ICDPSession&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [ICDPSession](/api/PuppeteerSharp/ICDPSession/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1741)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1743)
 
 <a id="PuppeteerSharp_IPage_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_IPage_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -1934,7 +1934,7 @@ Returns the extension content-script realms associated with the page's main fram
 
 **Returns:** [IReadOnlyList&lt;Realm&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1) — A read-only list of extension [Realm](/api/PuppeteerSharp/Realm/) instances.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1768)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1770)
 
 <a id="PuppeteerSharp_IPage_FocusAsync_"></a>
 <a id="PuppeteerSharp_IPage_FocusAsync_System_String_"></a>
@@ -2236,7 +2236,7 @@ details and supported actions.
 
 **Returns:** [Locator](/api/PuppeteerSharp.Locators/Locator/) — A locator for the provided selector.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1606)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1608)
 
 <a id="PuppeteerSharp_IPage_LocatorFunction_"></a>
 <a id="PuppeteerSharp_IPage_LocatorFunction_System_String_"></a>
@@ -2260,7 +2260,7 @@ details and supported actions.
 
 **Returns:** [Locator](/api/PuppeteerSharp.Locators/Locator/) — A locator for the provided function.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1614)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1616)
 
 <a id="PuppeteerSharp_IPage_MetricsAsync_"></a>
 <a id="PuppeteerSharp_IPage_MetricsAsync"></a>
@@ -2582,8 +2582,10 @@ Records this [IPage](./) using the Chrome DevTools Protocol
 **Returns:** [Task&lt;ScreenRecording&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task which resolves to a [ScreenRecording](/api/PuppeteerSharp/ScreenRecording/) that can be used to stop the recording.
 
 Outputs mp4 video stream.
+To record the entire browser window instead of only the page, set
+[BrowserWindow](/api/PuppeteerSharp/RecordOptions/#PuppeteerSharp_RecordOptions_BrowserWindow) to `true` (Chrome 159+).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1093)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1095)
 
 <a id="PuppeteerSharp_IPage_ReloadAsync_"></a>
 <a id="PuppeteerSharp_IPage_ReloadAsync_PuppeteerSharp_ReloadOptions_"></a>
@@ -2673,7 +2675,7 @@ Removes a previously added request interceptor.
 | --- | --- | --- |
 | `interceptionTask` | [Func&lt;IRequest, Task&gt;](https://learn.microsoft.com/dotnet/api/system.func-2) | Interception task. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1735)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1737)
 
 <a id="PuppeteerSharp_IPage_RemoveScriptToEvaluateOnNewDocumentAsync_"></a>
 <a id="PuppeteerSharp_IPage_RemoveScriptToEvaluateOnNewDocumentAsync_System_String_"></a>
@@ -2696,7 +2698,7 @@ Removes script that injected into page by [EvaluateExpressionOnNewDocumentAsync(
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the script is removed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1748)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1750)
 
 <a id="PuppeteerSharp_IPage_ResizeAsync_"></a>
 <a id="PuppeteerSharp_IPage_ResizeAsync_System_Int32_System_Int32_"></a>
@@ -2722,7 +2724,7 @@ Resizes the browser window of this page so that the content area (excluding brow
 
 This is an experimental API.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1681)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1683)
 
 <a id="PuppeteerSharp_IPage_ScreencastAsync_"></a>
 <a id="PuppeteerSharp_IPage_ScreencastAsync_PuppeteerSharp_ScreencastOptions_"></a>
@@ -2776,7 +2778,7 @@ Captures a screenshot of this [IPage](./).
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The screenshot task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1102)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1104)
 
 <a id="PuppeteerSharp_IPage_ScreenshotAsync_System_String_PuppeteerSharp_ScreenshotOptions_"></a>
 
@@ -2805,7 +2807,7 @@ automatically wait for the screenshot to finish to prevent interference with the
 [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_) and [CloseAsync(PageCloseOptions)](#PuppeteerSharp_IPage_CloseAsync_PuppeteerSharp_PageCloseOptions_).
 Calling [BringToFrontAsync()](#PuppeteerSharp_IPage_BringToFrontAsync) will not wait for existing screenshot operations.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1119)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1121)
 
 <a id="PuppeteerSharp_IPage_ScreenshotBase64Async_"></a>
 <a id="PuppeteerSharp_IPage_ScreenshotBase64Async"></a>
@@ -2822,7 +2824,7 @@ Takes a screenshot of the page.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a [string](https://learn.microsoft.com/dotnet/api/system.string) containing the image data as base64.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1125)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1127)
 
 <a id="PuppeteerSharp_IPage_ScreenshotBase64Async_PuppeteerSharp_ScreenshotOptions_"></a>
 
@@ -2850,7 +2852,7 @@ automatically wait for the screenshot to finish to prevent interference with the
 [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_) and [CloseAsync(PageCloseOptions)](#PuppeteerSharp_IPage_CloseAsync_PuppeteerSharp_PageCloseOptions_).
 Calling [BringToFrontAsync()](#PuppeteerSharp_IPage_BringToFrontAsync) will not wait for existing screenshot operations.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1139)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1141)
 
 <a id="PuppeteerSharp_IPage_ScreenshotDataAsync_"></a>
 <a id="PuppeteerSharp_IPage_ScreenshotDataAsync"></a>
@@ -2867,7 +2869,7 @@ Takes a screenshot of the page.
 
 **Returns:** [Task&lt;byte\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a [byte](https://learn.microsoft.com/dotnet/api/system.byte)[] containing the image data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1145)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1147)
 
 <a id="PuppeteerSharp_IPage_ScreenshotDataAsync_PuppeteerSharp_ScreenshotOptions_"></a>
 
@@ -2895,7 +2897,7 @@ automatically wait for the screenshot to finish to prevent interference with the
 [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_) and [CloseAsync(PageCloseOptions)](#PuppeteerSharp_IPage_CloseAsync_PuppeteerSharp_PageCloseOptions_).
 Calling [BringToFrontAsync()](#PuppeteerSharp_IPage_BringToFrontAsync) will not wait for existing screenshot operations.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1159)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1161)
 
 <a id="PuppeteerSharp_IPage_ScreenshotStreamAsync_"></a>
 <a id="PuppeteerSharp_IPage_ScreenshotStreamAsync"></a>
@@ -2912,7 +2914,7 @@ Takes a screenshot of the page.
 
 **Returns:** [Task&lt;Stream&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a [Stream](https://learn.microsoft.com/dotnet/api/system.io.stream) containing the image data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1165)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1167)
 
 <a id="PuppeteerSharp_IPage_ScreenshotStreamAsync_PuppeteerSharp_ScreenshotOptions_"></a>
 
@@ -2940,7 +2942,7 @@ automatically wait for the screenshot to finish to prevent interference with the
 [NewPageAsync(CreatePageOptions)](/api/PuppeteerSharp/IBrowser/#PuppeteerSharp_IBrowser_NewPageAsync_PuppeteerSharp_CreatePageOptions_) and [CloseAsync(PageCloseOptions)](#PuppeteerSharp_IPage_CloseAsync_PuppeteerSharp_PageCloseOptions_).
 Calling [BringToFrontAsync()](#PuppeteerSharp_IPage_BringToFrontAsync) will not wait for existing screenshot operations.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1179)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1181)
 
 <a id="PuppeteerSharp_IPage_SelectAsync_"></a>
 <a id="PuppeteerSharp_IPage_SelectAsync_System_String_System_String___"></a>
@@ -2971,7 +2973,7 @@ If there's no &lt;select&gt; element matching selector, the method throws an err
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1191)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1193)
 
 <a id="PuppeteerSharp_IPage_SetBurstModeOffAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetBurstModeOffAsync"></a>
@@ -2988,7 +2990,7 @@ Resets the background color and Viewport after taking Screenshots using BurstMod
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The burst mode off.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1197)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1199)
 
 <a id="PuppeteerSharp_IPage_SetBypassCSPAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetBypassCSPAsync_System_Boolean_"></a>
@@ -3014,7 +3016,7 @@ Toggles bypassing page's Content-Security-Policy.
 CSP bypassing happens at the moment of CSP initialization rather then evaluation.
 Usually this means that [SetBypassCSPAsync(bool)](#PuppeteerSharp_IPage_SetBypassCSPAsync_System_Boolean_) should be called before navigating to the domain.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1208)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1210)
 
 <a id="PuppeteerSharp_IPage_SetBypassServiceWorkerAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetBypassServiceWorkerAsync_System_Boolean_"></a>
@@ -3037,7 +3039,7 @@ Toggles ignoring of service worker for each request.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the message is sent to the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1755)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1757)
 
 <a id="PuppeteerSharp_IPage_SetCacheEnabledAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetCacheEnabledAsync_System_Boolean_"></a>
@@ -3060,7 +3062,7 @@ Toggles ignoring cache for each request based on the enabled state. By default, 
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1215)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1217)
 
 <a id="PuppeteerSharp_IPage_SetContentAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetContentAsync_System_String_PuppeteerSharp_NavigationOptions_"></a>
@@ -3089,7 +3091,7 @@ Sets the HTML markup to the page.
 This API is obsolete.
 :::
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1224)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1226)
 
 <a id="PuppeteerSharp_IPage_SetContentAsync_System_String_PuppeteerSharp_SetContentOptions_"></a>
 
@@ -3112,7 +3114,7 @@ Sets the HTML markup to the page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1237)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1239)
 
 <a id="PuppeteerSharp_IPage_SetCookieAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -3135,7 +3137,7 @@ Clears all of the current cookies and then sets the cookies for the page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1244)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1246)
 
 <a id="PuppeteerSharp_IPage_SetDragInterceptionAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetDragInterceptionAsync_System_Boolean_"></a>
@@ -3167,7 +3169,7 @@ Activating drag interception enables the `Input.drag`,
 methods This provides the capability to capture drag events emitted
 on the page, which can then be used to simulate drag-and-drop.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1256)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1258)
 
 <a id="PuppeteerSharp_IPage_SetExtraHttpHeadersAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetExtraHttpHeadersAsync_System_Collections_Generic_Dictionary_System_String_System_String__"></a>
@@ -3190,7 +3192,7 @@ Sets extra HTTP headers that will be sent with every request the page initiates.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1266)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1268)
 
 <a id="PuppeteerSharp_IPage_SetGeolocationAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetGeolocationAsync_PuppeteerSharp_GeolocationOption_"></a>
@@ -3215,7 +3217,7 @@ Sets the page's geolocation.
 
 Consider using `IBrowserContext.OverridePermissionsAsync()` to grant permissions for the page to read its geolocation.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1276)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1278)
 
 <a id="PuppeteerSharp_IPage_SetJavaScriptEnabledAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetJavaScriptEnabledAsync_System_Boolean_"></a>
@@ -3238,7 +3240,7 @@ Enables/Disables Javascript on the page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1283)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1285)
 
 <a id="PuppeteerSharp_IPage_SetOfflineModeAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetOfflineModeAsync_System_Boolean_"></a>
@@ -3261,7 +3263,7 @@ Set offline mode for the page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Result task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1290)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1292)
 
 <a id="PuppeteerSharp_IPage_SetRequestInterceptionAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetRequestInterceptionAsync_System_Boolean_"></a>
@@ -3285,7 +3287,7 @@ Activating request interception enables `IRequest.AbortAsync()`,
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — The request interception task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1298)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1300)
 
 <a id="PuppeteerSharp_IPage_SetUserAgentAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetUserAgentAsync_PuppeteerSharp_SetUserAgentOptions_"></a>
@@ -3308,7 +3310,7 @@ Sets the user agent, user agent metadata, and platform.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1313)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1315)
 
 <a id="PuppeteerSharp_IPage_SetUserAgentAsync_System_String_PuppeteerSharp_UserAgentMetadata_"></a>
 
@@ -3331,7 +3333,7 @@ Sets the user agent to be used in this page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1306)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1308)
 
 <a id="PuppeteerSharp_IPage_SetViewportAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetViewportAsync_PuppeteerSharp_ViewPortOptions_"></a>
@@ -3369,7 +3371,7 @@ using(var page = await browser.NewPageAsync())
     await page.GoToAsync("https://www.example.com");
 }
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1336)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1338)
 
 <a id="PuppeteerSharp_IPage_TabInfoAsync_"></a>
 <a id="PuppeteerSharp_IPage_TabInfoAsync"></a>
@@ -3388,7 +3390,7 @@ Returns information about the browser tab of this page. The result is a snapshot
 
 This is an experimental API.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1699)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1701)
 
 <a id="PuppeteerSharp_IPage_TapAsync_"></a>
 <a id="PuppeteerSharp_IPage_TapAsync_System_String_"></a>
@@ -3417,7 +3419,7 @@ Fetches an element with `selector`, scrolls it into view if needed, and then use
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1344)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1346)
 
 <a id="PuppeteerSharp_IPage_TriggerExtensionActionAsync_"></a>
 <a id="PuppeteerSharp_IPage_TriggerExtensionActionAsync_PuppeteerSharp_Extension_"></a>
@@ -3440,7 +3442,7 @@ Triggers an extension action for the given extension.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the extension action has been triggered.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1762)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1764)
 
 <a id="PuppeteerSharp_IPage_TypeAsync_"></a>
 <a id="PuppeteerSharp_IPage_TypeAsync_System_String_System_String_PuppeteerSharp_Input_TypeOptions_"></a>
@@ -3480,7 +3482,7 @@ await page.TypeAsync("#mytextarea", "Hello"); // Types instantly
 await page.TypeAsync("#mytextarea", "World", new TypeOptions { Delay = 100 }); // Types slower, like a user
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1363)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1365)
 
 <a id="PuppeteerSharp_IPage_VisualizeInputAsync_"></a>
 <a id="PuppeteerSharp_IPage_VisualizeInputAsync_PuppeteerSharp_InputVisualizationOptions_"></a>
@@ -3516,7 +3518,7 @@ await page.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
 await page.VisualizeInputAsync(null);
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1719)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1721)
 
 <a id="PuppeteerSharp_IPage_WaitForDevicePromptAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForDevicePromptAsync_PuppeteerSharp_WaitForOptions_"></a>
@@ -3551,7 +3553,7 @@ currently active device prompt.
 
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1670)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1672)
 
 <a id="PuppeteerSharp_IPage_WaitForExpressionAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForExpressionAsync_System_String_PuppeteerSharp_WaitForFunctionOptions_"></a>
@@ -3575,7 +3577,7 @@ Waits for an expression to be evaluated to a truthy value.
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves when the `script` returns a truthy value.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1372)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1374)
 
 <a id="PuppeteerSharp_IPage_WaitForFileChooserAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForFileChooserAsync_PuppeteerSharp_WaitForOptions_"></a>
@@ -3619,7 +3621,7 @@ await waitTask.Result.AcceptAsync("/tmp/myfile.pdf");
 
 This must be called *before* the file chooser is launched. It will not return a currently active file chooser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1435)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1437)
 
 <a id="PuppeteerSharp_IPage_WaitForFrameAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForFrameAsync_System_Func_PuppeteerSharp_IFrame_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>
@@ -3649,7 +3651,7 @@ Waits for a frame.
 var frame = await page.WaitForFrameAsync(frame => frame.Name == "Test");
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1405)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1407)
 
 <a id="PuppeteerSharp_IPage_WaitForFrameAsync_System_String_PuppeteerSharp_WaitForOptions_"></a>
 
@@ -3678,7 +3680,7 @@ Waits for a frame.
 var frame = await page.WaitForFrameAsync(frame => frame.Name == "Test");
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1390)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1392)
 
 <a id="PuppeteerSharp_IPage_WaitForFunctionAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForFunctionAsync_System_String_PuppeteerSharp_WaitForFunctionOptions_System_Object___"></a>
@@ -3703,7 +3705,7 @@ Waits for a function to be evaluated to a truthy value.
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves when the `script` returns a truthy value.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1445)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1447)
 
 <a id="PuppeteerSharp_IPage_WaitForFunctionAsync_System_String_System_Object___"></a>
 
@@ -3726,7 +3728,7 @@ Waits for a function to be evaluated to a truthy value.
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves when the `script` returns a truthy value.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1457)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1459)
 
 <a id="PuppeteerSharp_IPage_WaitForNavigationAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForNavigationAsync_PuppeteerSharp_NavigationOptions_"></a>
@@ -3762,7 +3764,7 @@ await page.ClickAsync("a.my-link");
 await navigationTask;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1480)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1482)
 
 <a id="PuppeteerSharp_IPage_WaitForNetworkIdleAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForNetworkIdleAsync_PuppeteerSharp_WaitForNetworkIdleOptions_"></a>
@@ -3793,7 +3795,7 @@ await page.WaitForNetworkIdleAsync(); // The Task resolves after fetch above fin
 await fetchTask;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1496)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1498)
 
 <a id="PuppeteerSharp_IPage_WaitForRequestAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForRequestAsync_System_Func_PuppeteerSharp_IRequest_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>
@@ -3824,7 +3826,7 @@ var request = await page.WaitForRequestAsync(req => req.Url == "http://example.c
 return request.Url;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1512)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1514)
 
 <a id="PuppeteerSharp_IPage_WaitForRequestAsync_System_String_PuppeteerSharp_WaitForOptions_"></a>
 
@@ -3854,7 +3856,7 @@ var firstRequest = await page.WaitForRequestAsync("http://example.com/resource")
 return firstRequest.Url;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1531)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1533)
 
 <a id="PuppeteerSharp_IPage_WaitForResponseAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForResponseAsync_System_Func_PuppeteerSharp_IResponse_System_Boolean__PuppeteerSharp_WaitForOptions_"></a>
@@ -3885,7 +3887,7 @@ var response = await page.WaitForResponseAsync(res => res.Url == "http://example
 return response.Url;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1547)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1549)
 
 <a id="PuppeteerSharp_IPage_WaitForResponseAsync_System_Func_PuppeteerSharp_IResponse_System_Threading_Tasks_Task_System_Boolean___PuppeteerSharp_WaitForOptions_"></a>
 
@@ -3915,7 +3917,7 @@ var response = await page.WaitForResponseAsync(res => Task.FromResult(res.Url ==
 return response.Url;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1566)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1568)
 
 <a id="PuppeteerSharp_IPage_WaitForResponseAsync_System_String_PuppeteerSharp_WaitForOptions_"></a>
 
@@ -3945,7 +3947,7 @@ var firstResponse = await page.WaitForResponseAsync("http://example.com/resource
 return firstResponse.Url;
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1585)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1587)
 
 <a id="PuppeteerSharp_IPage_WaitForSelectorAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForSelectorAsync_System_String_PuppeteerSharp_WaitForSelectorOptions_"></a>
@@ -3970,7 +3972,7 @@ Waits for a selector to be added to the DOM.
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves when element specified by selector string is added to DOM.
     Resolves to `null` if waiting for `hidden: true` and selector is not found in DOM.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1595)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1597)
 
 <a id="PuppeteerSharp_IPage_WaitForXPathAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForXPathAsync_System_String_PuppeteerSharp_WaitForSelectorOptions_"></a>
@@ -4017,7 +4019,7 @@ foreach (var current in new[] { "https://example.com", "https://google.com", "ht
 await browser.CloseAsync();
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1642)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1644)
 
 <a id="PuppeteerSharp_IPage_WindowIdAsync_"></a>
 <a id="PuppeteerSharp_IPage_WindowIdAsync"></a>
@@ -4036,7 +4038,7 @@ Returns the page's window ID.
 
 This is an experimental API.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1690)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1692)
 
 <a id="PuppeteerSharp_IPage_XPathAsync_"></a>
 <a id="PuppeteerSharp_IPage_XPathAsync_System_String_"></a>
@@ -4066,4 +4068,4 @@ This API is obsolete.
 
 Shortcut for `page.MainFrame.XPathAsync(expression)`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1653)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1655)

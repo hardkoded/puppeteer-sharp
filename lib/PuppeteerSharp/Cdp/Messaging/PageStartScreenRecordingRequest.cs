@@ -9,5 +9,7 @@ namespace PuppeteerSharp.Cdp.Messaging
         public int? MaxHeight { get; set; }
 
         public int? FrameRate { get; set; }
+
+        public string CaptureArea { get; set; }
     }
 }
