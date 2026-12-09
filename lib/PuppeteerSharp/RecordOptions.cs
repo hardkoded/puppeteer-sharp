@@ -49,5 +49,21 @@ namespace PuppeteerSharp
         /// Frame rate in frames per second (alias for <see cref="FrameRate"/>).
         /// </summary>
         public int? Fps { get; set; }
+
+        /// <summary>
+        /// Records the browser window that shows this page, instead of only the page's content area.
+        /// The recording includes the browser UI, for example the tab strip and the omnibox.
+        /// If DevTools is docked in the window, the recording also includes DevTools.
+        /// Requires Chrome 159 or later. Not supported in WebDriver BiDi.
+        /// </summary>
+        /// <remarks>
+        /// The recording shows what the window shows. If this page is not the active tab of its window, the recording shows the active tab.
+        /// Chrome shows a screen sharing notification while it records. If the user stops the capture from the notification, the video stops at that point.
+        /// Not available in <c>chrome-headless-shell</c>. In headless mode, the recording uses the size of the browser window; use the <c>--window-size</c> argument to change it.
+        /// Chrome returns an error when the target is an undocked DevTools window or when the <c>ScreenCaptureAllowed</c> policy blocks screen capture.
+        /// Audio (with <see cref="Audio"/>) comes from this page only.
+        /// Defaults to <c>false</c>.
+        /// </remarks>
+        public bool? BrowserWindow { get; set; }
     }
 }

@@ -1947,6 +1947,37 @@
     "comment": "Screen recording is not supported in WebDriver BiDi in Chrome yet"
   },
   {
+    "testIdPattern": "[page.test] Page Page.record should record browser window",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome-headless-shell"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "chrome-headless-shell does not support captureArea: 'browserWindow'."
+  },
+  {
+    "testIdPattern": "[page.test] Page Page.record should record browser window",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "firefox",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "The browserWindow option of Page.record is CDP-specific and throws UnsupportedOperation in WebDriver BiDi."
+  },
+  {
     "testIdPattern": "[page.test] Page Page.tabInfo *",
     "platforms": [
       "darwin",
