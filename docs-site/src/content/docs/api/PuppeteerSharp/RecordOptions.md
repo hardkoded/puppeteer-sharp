@@ -67,7 +67,7 @@ Defaults to `false`.
 
 - The recording shows what the window shows. If this page is not the active tab of its window, the recording shows the active tab.
 - Chrome shows a screen sharing notification while it records. If the user stops the capture from the notification, the video stops at that point. [StopAsync()](/api/PuppeteerSharp/ScreenRecording/#PuppeteerSharp_ScreenRecording_StopAsync) still returns the video.
-- Not available in `chrome-headless-shell` (`Headless = HeadlessMode.Shell`). In headless mode, the recording uses the size of the browser window. Use the `--window-size` argument to change it.
+- Not available in `chrome-headless-shell` (`HeadlessMode = HeadlessMode.Shell`). In headless mode, the recording uses the size of the browser window. Use the `--window-size` argument to change it.
 - Chrome returns an error when the target is an undocked DevTools window or when the `ScreenCaptureAllowed` policy blocks screen capture.
 - Audio (with [Audio](#PuppeteerSharp_RecordOptions_Audio) set to `true`) comes from this page only.
 
