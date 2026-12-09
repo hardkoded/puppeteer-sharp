@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -108,12 +107,13 @@ namespace PuppeteerSharp.Tests.WebMcpTests
             Assert.That(tools[0].Name, Is.EqualTo("test-tool-1"));
             Assert.That(
                 JsonNode.DeepEquals(
-                    JsonSerializer.SerializeToNode(tools[0].OutputSchema),
+                    JsonNode.Parse(tools[0].OutputSchema.ToString()),
                     JsonNode.Parse(
                         @"{""type"":""object"",""properties"":{""greeting"":{""type"":""string"",""description"":""A greeting""}},""required"":[""greeting""]}"
                     )
                 ),
-                Is.True
+                Is.True,
+                $"Actual outputSchema: {tools[0].OutputSchema}"
             );
         }
 
