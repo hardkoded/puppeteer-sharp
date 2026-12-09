@@ -886,7 +886,7 @@ The overrides of continue, the response of respond and the error code of abort a
 | --- | --- | --- |
 | `interceptionTask` | [Func&lt;IRequest, Task&gt;](https://learn.microsoft.com/dotnet/api/system.func-2) | Interception task. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1709)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1729)
 
 <a id="PuppeteerSharp_IPage_AddScriptTagAsync_"></a>
 <a id="PuppeteerSharp_IPage_AddScriptTagAsync_PuppeteerSharp_AddTagOptions_"></a>
@@ -1119,7 +1119,7 @@ Creates a Chrome Devtools Protocol session attached to the page.
 
 **Returns:** [Task&lt;ICDPSession&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns a [ICDPSession](/api/PuppeteerSharp/ICDPSession/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1721)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1741)
 
 <a id="PuppeteerSharp_IPage_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_IPage_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -1934,7 +1934,7 @@ Returns the extension content-script realms associated with the page's main fram
 
 **Returns:** [IReadOnlyList&lt;Realm&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1) — A read-only list of extension [Realm](/api/PuppeteerSharp/Realm/) instances.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1748)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1768)
 
 <a id="PuppeteerSharp_IPage_FocusAsync_"></a>
 <a id="PuppeteerSharp_IPage_FocusAsync_System_String_"></a>
@@ -2673,7 +2673,7 @@ Removes a previously added request interceptor.
 | --- | --- | --- |
 | `interceptionTask` | [Func&lt;IRequest, Task&gt;](https://learn.microsoft.com/dotnet/api/system.func-2) | Interception task. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1715)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1735)
 
 <a id="PuppeteerSharp_IPage_RemoveScriptToEvaluateOnNewDocumentAsync_"></a>
 <a id="PuppeteerSharp_IPage_RemoveScriptToEvaluateOnNewDocumentAsync_System_String_"></a>
@@ -2696,7 +2696,7 @@ Removes script that injected into page by [EvaluateExpressionOnNewDocumentAsync(
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the script is removed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1728)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1748)
 
 <a id="PuppeteerSharp_IPage_ResizeAsync_"></a>
 <a id="PuppeteerSharp_IPage_ResizeAsync_System_Int32_System_Int32_"></a>
@@ -3037,7 +3037,7 @@ Toggles ignoring of service worker for each request.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the message is sent to the browser.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1735)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1755)
 
 <a id="PuppeteerSharp_IPage_SetCacheEnabledAsync_"></a>
 <a id="PuppeteerSharp_IPage_SetCacheEnabledAsync_System_Boolean_"></a>
@@ -3440,7 +3440,7 @@ Triggers an extension action for the given extension.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the extension action has been triggered.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1742)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1762)
 
 <a id="PuppeteerSharp_IPage_TypeAsync_"></a>
 <a id="PuppeteerSharp_IPage_TypeAsync_System_String_System_String_PuppeteerSharp_Input_TypeOptions_"></a>
@@ -3481,6 +3481,42 @@ await page.TypeAsync("#mytextarea", "World", new TypeOptions { Delay = 100 }); /
 ```
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1363)
+
+<a id="PuppeteerSharp_IPage_VisualizeInputAsync_"></a>
+<a id="PuppeteerSharp_IPage_VisualizeInputAsync_PuppeteerSharp_InputVisualizationOptions_"></a>
+
+### VisualizeInputAsync(InputVisualizationOptions)
+
+
+```csharp
+Task VisualizeInputAsync(InputVisualizationOptions options)
+```
+
+
+Configures input visualization for all frames of this page, including frames that attach after this call.
+When click visualization is enabled, the browser draws a marker at the position of each click. The marker
+does not change the DOM, and it shows in screenshots and screencasts.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | [InputVisualizationOptions](/api/PuppeteerSharp/InputVisualizationOptions/) | The input visualization options to apply, or `null` to disable input visualization. |
+
+**Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that resolves when the configuration was applied.
+
+Each call replaces the previous configuration for this page. Disconnecting from the browser also disables the visualization.
+Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports `Page.setInputVisualization`.
+This is an experimental API.
+
+**Example**
+
+```csharp
+await page.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+await page.VisualizeInputAsync(null);
+```
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L1719)
 
 <a id="PuppeteerSharp_IPage_WaitForDevicePromptAsync_"></a>
 <a id="PuppeteerSharp_IPage_WaitForDevicePromptAsync_PuppeteerSharp_WaitForOptions_"></a>

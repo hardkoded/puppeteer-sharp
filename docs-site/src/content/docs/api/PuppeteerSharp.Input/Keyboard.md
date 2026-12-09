@@ -132,6 +132,7 @@ Sends a `keydown`, `keypress`/`input`, and `keyup` event for each character in t
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
 To press a special key, like `Control` or `ArrowDown`, use `IKeyboard.PressAsync()`.
+Modifier keys DO influence `IKeyboard.TypeAsync()`, the same as `IKeyboard.PressAsync()`. Holding down `Shift` will type the text in upper case.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Input/Keyboard.cs#L20)
 
