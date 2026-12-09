@@ -993,7 +993,7 @@ Emits [TargetDiscovered](#PuppeteerSharp_Browser_TargetDiscovered) event.
 
 
 ```csharp
-public Task<IPage[]> PagesAsync(bool includeAll = false)
+public virtual Task<IPage[]> PagesAsync(bool includeAll = false)
 ```
 
 

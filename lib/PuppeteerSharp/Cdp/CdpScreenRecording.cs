@@ -68,6 +68,10 @@ namespace PuppeteerSharp.Cdp
                         MaxWidth = Options.MaxWidth,
                         MaxHeight = Options.MaxHeight,
                         FrameRate = frameRate,
+
+                        // Only send `captureArea` when it is necessary, so that the request
+                        // does not change for Chrome versions before 159.
+                        CaptureArea = Options.BrowserWindow == true ? "browserWindow" : null,
                     }
                 )
                 .ConfigureAwait(false);

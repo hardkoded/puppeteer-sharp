@@ -45,6 +45,34 @@ Defaults to `false`.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/RecordOptions.cs#L23)
 
+<a id="PuppeteerSharp_RecordOptions_BrowserWindow_"></a>
+<a id="PuppeteerSharp_RecordOptions_BrowserWindow"></a>
+
+### BrowserWindow
+
+
+```csharp
+public bool? BrowserWindow { get; set; }
+```
+
+
+Records the browser window that shows this page, instead of only the page's content area.
+The recording includes the browser UI, for example the tab strip and the omnibox.
+If DevTools is docked in the window, the recording also includes DevTools.
+Requires Chrome 159 or later. Not supported in WebDriver BiDi, where
+[RecordAsync(RecordOptions)](/api/PuppeteerSharp/IPage/#PuppeteerSharp_IPage_RecordAsync_PuppeteerSharp_RecordOptions_) throws a [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+Defaults to `false`.
+
+**Value:** [bool?](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+- The recording shows what the window shows. If this page is not the active tab of its window, the recording shows the active tab.
+- Chrome shows a screen sharing notification while it records. If the user stops the capture from the notification, the video stops at that point. the recorded chunks are still available through enumeration or a registered destination after [StopAsync()](/api/PuppeteerSharp/ScreenRecording/#PuppeteerSharp_ScreenRecording_StopAsync).
+- Not available in `chrome-headless-shell` (`HeadlessMode = HeadlessMode.Shell`). In headless mode, the recording uses the size of the browser window. Use the `--window-size` argument to change it.
+- Chrome returns an error when the target is an undocked DevTools window or when the `ScreenCaptureAllowed` policy blocks screen capture.
+- Audio (with [Audio](#PuppeteerSharp_RecordOptions_Audio) set to `true`) comes from this page only.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/RecordOptions.cs#L70)
+
 <a id="PuppeteerSharp_RecordOptions_BufferForEnumeration_"></a>
 <a id="PuppeteerSharp_RecordOptions_BufferForEnumeration"></a>
 
