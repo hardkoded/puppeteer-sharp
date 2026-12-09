@@ -189,6 +189,7 @@ public class CdpWebMcp
                 Name = tool.Name,
                 Description = tool.Description,
                 InputSchema = tool.InputSchema,
+                OutputSchema = tool.OutputSchema,
                 Annotations =
                     tool.Annotations == null
                         ? null
@@ -239,6 +240,13 @@ public class CdpWebMcp
 
     private void OnToolInvoked(WebMcpToolInvokedProtocolEvent e)
     {
+        // The protocol omits `toolName` when the tool was invoked by its
+        // identifier and could not be found.
+        if (e.ToolName == null)
+        {
+            return;
+        }
+
         if (
             !_tools.TryGetValue(e.FrameId, out var frameTools)
             || !frameTools.TryGetValue(e.ToolName, out var tool)
@@ -394,6 +402,9 @@ public class CdpWebMcp
 
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        [JsonPropertyName("outputSchema")]
+        public object OutputSchema { get; set; }
 
         [JsonPropertyName("stackTrace")]
         public StackTrace StackTrace { get; set; }

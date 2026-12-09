@@ -42,7 +42,7 @@ Optional annotations for the tool.
 
 **Value:** [WebMcpAnnotation](/api/PuppeteerSharp.Cdp/WebMcpAnnotation/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L44)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L47)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Description_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Description"></a>
@@ -76,7 +76,7 @@ Frame the tool was defined for.
 
 **Value:** [IFrame](/api/PuppeteerSharp/IFrame/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L47)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L50)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_InputSchema_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_InputSchema"></a>
@@ -110,7 +110,7 @@ Source location that defined the tool (if available).
 
 **Value:** [ConsoleMessageLocation](/api/PuppeteerSharp/ConsoleMessageLocation/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L50)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L53)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Name_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Name"></a>
@@ -128,6 +128,23 @@ Tool name.
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L35)
+
+<a id="PuppeteerSharp_Cdp_WebMcpTool_OutputSchema_"></a>
+<a id="PuppeteerSharp_Cdp_WebMcpTool_OutputSchema"></a>
+
+### OutputSchema
+
+
+```csharp
+public object OutputSchema { get; init; }
+```
+
+
+Schema for the tool's output.
+
+**Value:** [object](https://learn.microsoft.com/dotnet/api/system.object)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L44)
 
 ## Methods
 
@@ -153,4 +170,4 @@ Executes the tool with the given input parameters.
 
 **Returns:** [Task&lt;WebMcpToolCallResult&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task resolving to the tool call result.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L60)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L63)
