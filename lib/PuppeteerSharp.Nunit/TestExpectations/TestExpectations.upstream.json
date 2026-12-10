@@ -5398,6 +5398,20 @@
     "comment": "BiDi does not support worker network requests yet"
   },
   {
+    "testIdPattern": "[network_restrictions.spec] Network Restrictions WebRTC and WebTransport blocklist should not send WebTransport packets to hosts in the blocklist",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome"
+    ],
+    "expectations": [
+      "PASS"
+    ]
+  },
+  {
     "testIdPattern": "[network_restrictions.spec] Network Restrictions WebRTC and WebTransport blocklist *",
     "platforms": [
       "darwin",
@@ -5441,20 +5455,5 @@
       "FAIL"
     ],
     "comment": "Chrome does not apply the global offline rule of Network.emulateNetworkConditionsByRule to TURN over TCP, so the browser opens TCP connections to TURN servers that are not in the allowlist."
-  },
-  {
-    "testIdPattern": "[network_restrictions.spec] Network Restrictions WebRTC and WebTransport allowlist should not send WebTransport packets to hosts not in the allowlist",
-    "platforms": [
-      "darwin",
-      "linux",
-      "win32"
-    ],
-    "parameters": [
-      "chrome"
-    ],
-    "expectations": [
-      "FAIL"
-    ],
-    "comment": "Chrome does not apply the global offline rule of Network.emulateNetworkConditionsByRule to WebTransport, so the browser sends QUIC packets to hosts that are not in the allowlist. WebTransport is already fixed in Chromium. Remove once the pinned Chrome version includes the fix."
   }
 ]

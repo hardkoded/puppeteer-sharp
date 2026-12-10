@@ -240,6 +240,13 @@ public class CdpWebMcp
 
     private void OnToolInvoked(WebMcpToolInvokedProtocolEvent e)
     {
+        // The protocol omits `toolName` when the tool was invoked by its
+        // identifier and could not be found.
+        if (e.ToolName == null)
+        {
+            return;
+        }
+
         if (
             !_tools.TryGetValue(e.FrameId, out var frameTools)
             || !frameTools.TryGetValue(e.ToolName, out var tool)
