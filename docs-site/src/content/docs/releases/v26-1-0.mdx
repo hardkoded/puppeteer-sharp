@@ -1,0 +1,84 @@
+---
+title: v26.1.0
+description: Release notes for Puppeteer Sharp 26.1.0, released December 10, 2026.
+sidebar:
+  label: v26.1.0
+  order: 1
+---
+
+Puppeteer Sharp 26.1.0 was released on December 10, 2026. It adds two Chrome-only features that make automation easier to see and record, plus a small WebMCP addition. There are no breaking changes. Target frameworks are unchanged: `netstandard2.0`, `net8.0`, and `net10.0`.
+
+```bash
+dotnet add package PuppeteerSharp --version 26.1.0
+```
+
+The browsers downloaded by default are now Chrome 159.0.8154.59 and Firefox 162.0 (`stable_162.0`).
+
+## New features
+
+### Show clicks in screenshots and recordings
+
+[`IPage.VisualizeInputAsync`](/api/PuppeteerSharp/IPage/) makes the browser draw a marker at the position of every click. The marker does not change the DOM, and it shows up in screenshots and screen recordings. That makes it much easier to see what a script is doing when you debug a failing run or record a demo.
+
+`Clicks` on [`InputVisualizationOptions`](/api/PuppeteerSharp/InputVisualizationOptions/) defaults to false, so set it to true to draw the markers.
+
+```csharp
+await page.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+
+await page.ClickAsync("#buy");
+await page.ScreenshotAsync("after-click.png"); // the click marker is visible
+
+// Turn it off again.
+await page.VisualizeInputAsync(null);
+```
+
+It applies to every frame of the page, including iframes that attach later. To turn it on for every page of a browser, including pages that open later, call [`IBrowser.VisualizeInputAsync`](/api/PuppeteerSharp/IBrowser/) instead. A new page picks up that setting when its page object is created. Each call replaces the previous configuration, and `null` disables the visualization.
+
+```csharp
+await browser.VisualizeInputAsync(new InputVisualizationOptions { Clicks = true });
+```
+
+The API is experimental. It works only in Chrome with the CDP protocol. With WebDriver BiDi, `VisualizeInputAsync` throws `NotSupportedException`.
+
+### Record the whole browser window
+
+With [`RecordOptions.BrowserWindow`](/api/PuppeteerSharp/RecordOptions/), `RecordAsync` captures the browser window that shows the page, not only the page content. The video includes the browser UI, such as the tab strip and the address bar, and DevTools if it is docked in that window.
+
+```csharp
+var recording = await page.RecordAsync(new RecordOptions
+{
+    Path = "demo.mp4",
+    BrowserWindow = true,
+});
+
+await page.GoToAsync("https://example.com");
+await page.ClickAsync("a");
+
+await recording.StopAsync();
+```
+
+Combine it with `VisualizeInputAsync` to get a demo video where viewers can see every click.
+
+Things to know:
+
+- It requires Chrome 159 or later and is not supported with WebDriver BiDi, where `RecordAsync` throws `NotSupportedException`.
+- If the page is not the active tab of its window, the recording shows the active tab.
+- Chrome shows a screen-sharing notification while it records. If someone stops the capture from that notification, the video stops there. Chunks already recorded are still available after `StopAsync`.
+- It is not available in `chrome-headless-shell`. In headless mode the recording uses the size of the browser window, so use the `--window-size` argument to change it.
+
+### WebMCP tools expose their output schema
+
+[`WebMcpTool.OutputSchema`](/api/PuppeteerSharp.Cdp/WebMcpTool/) exposes the output schema a page declared when it registered a WebMCP tool, next to the existing `InputSchema`. Agents can use it to know what shape a tool returns before calling it.
+
+WebMCP is Chrome-only, on the CDP protocol, and needs Chrome launched with `--enable-features=WebMCP`. `CdpPage` is in the `PuppeteerSharp.Cdp` namespace. Listen on [`CdpPage.WebMcp`](/api/PuppeteerSharp.Cdp/CdpPage/#PuppeteerSharp_Cdp_CdpPage_WebMcp) for [`ToolsAdded`](/api/PuppeteerSharp.Cdp/CdpWebMcp/#PuppeteerSharp_Cdp_CdpWebMcp_ToolsAdded).
+
+```csharp
+var cdpPage = (CdpPage)page;
+cdpPage.WebMcp.ToolsAdded += (_, e) =>
+{
+    foreach (var tool in e.Tools)
+    {
+        Console.WriteLine($"{tool.Name} returns {tool.OutputSchema}");
+    }
+};
+```
