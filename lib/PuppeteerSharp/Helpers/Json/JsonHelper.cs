@@ -167,7 +167,7 @@ namespace PuppeteerSharp.Helpers.Json
         {
             options ??= DefaultJsonSerializerSettings.Value;
 #if NET8_0_OR_GREATER
-            return JsonSerializer.Deserialize(element, options.GetTypeInfo(type));
+            return JsonSerializer.Deserialize(element, GetTypeInfo(options, type));
 #else
             return JsonSerializer.Deserialize(element, type, options);
 #endif
@@ -187,7 +187,7 @@ namespace PuppeteerSharp.Helpers.Json
         )
         {
 #if NET8_0_OR_GREATER
-            return JsonSerializer.Deserialize(ref reader, options.GetTypeInfo(type));
+            return JsonSerializer.Deserialize(ref reader, GetTypeInfo(options, type));
 #else
             return JsonSerializer.Deserialize(ref reader, type, options);
 #endif
@@ -251,15 +251,40 @@ namespace PuppeteerSharp.Helpers.Json
         private static System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> GetTypeInfo<T>(
             JsonSerializerOptions options
         ) =>
-            (System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
+            (System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)GetTypeInfo(
+                options,
+                typeof(T)
+            );
 
         private static System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfoForValue<T>(
             T value,
             JsonSerializerOptions options
         ) =>
-            options.GetTypeInfo(
+            GetTypeInfo(
+                options,
                 typeof(T) == typeof(object) && value is not null ? value.GetType() : typeof(T)
             );
+
+#pragma warning disable IL2026 // Only reached when JsonSerializer.IsReflectionEnabledByDefault is true, which trimmed apps turn off.
+        private static System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfo(
+            JsonSerializerOptions options,
+            Type type
+        )
+        {
+            // Caller-supplied options may have no resolver. The JsonSerializer overloads
+            // populated it with the reflection resolver, GetTypeInfo does not.
+            if (
+                options.TypeInfoResolver is null
+                && !options.IsReadOnly
+                && JsonSerializer.IsReflectionEnabledByDefault
+            )
+            {
+                options.TypeInfoResolver = new DefaultJsonTypeInfoResolver();
+            }
+
+            return options.GetTypeInfo(type);
+        }
+#pragma warning restore IL2026
 #endif
     }
 }
