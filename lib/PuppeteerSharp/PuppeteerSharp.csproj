@@ -57,6 +57,7 @@
     <PackageReference Include="System.Threading.Channels" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <!-- Override the vulnerable System.Text.Json brought in transitively by WebDriverBiDi (GHSA-jhxf-6qff-p2jg). -->
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
