@@ -15,6 +15,19 @@ namespace PuppeteerSharp.Tests.CdpScreenRecordingTests;
 
 public class CdpScreenRecordingTests
 {
+    private static Page CreateMockPage(MockCdpSession client)
+    {
+        var page = Substitute.ForPartsOf<Page>();
+        page.Client.Returns(client);
+        page.CreateScreenRecording(Arg.Any<RecordOptions>())
+            .Returns(call => new CdpScreenRecording(
+                page,
+                call.Arg<RecordOptions>(),
+                NullLogger.Instance
+            ));
+        return page;
+    }
+
     [
         Test,
         PuppeteerTest(
@@ -108,18 +121,5 @@ public class CdpScreenRecordingTests
 
         // No recording was started, so nothing should be stopped or read.
         Assert.That(methods, Is.EqualTo(new[] { "Page.startScreenRecording" }));
-    }
-
-    private static Page CreateMockPage(MockCdpSession client)
-    {
-        var page = Substitute.ForPartsOf<Page>();
-        page.Client.Returns(client);
-        page.CreateScreenRecording(Arg.Any<RecordOptions>())
-            .Returns(call => new CdpScreenRecording(
-                page,
-                call.Arg<RecordOptions>(),
-                NullLogger.Instance
-            ));
-        return page;
     }
 }
