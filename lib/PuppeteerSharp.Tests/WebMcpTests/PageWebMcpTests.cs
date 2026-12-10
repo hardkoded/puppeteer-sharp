@@ -182,6 +182,71 @@ namespace PuppeteerSharp.Tests.WebMcpTests
             Assert.That(removed, Has.Length.GreaterThanOrEqualTo(1));
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "webmcp.spec",
+                "Page.webmcp",
+                "should fire toolresponded event with errorText"
+            )
+        ]
+        public async Task ShouldFireToolRespondedEventWithErrorText()
+        {
+            await using var browser = await Puppeteer.LaunchAsync(
+                WebMcpOptions(),
+                TestConstants.LoggerFactory
+            );
+            var page = (CdpPage)await browser.NewPageAsync();
+            await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
+
+            Assert.That(page.WebMcp, Is.Not.Null);
+
+            var toolsAddedTcs = new TaskCompletionSource<WebMcpTool[]>();
+            page.WebMcp.ToolsAdded += (_, e) => toolsAddedTcs.TrySetResult(e.Tools);
+
+            // Register a declarative WebMCP tool.
+            await page.EvaluateFunctionAsync(
+                @"() => {
+                const form = document.createElement('form');
+                form.setAttribute('toolname', 'declarative-tool-name');
+                form.setAttribute('tooldescription', 'tool description');
+                form.setAttribute('toolautosubmit', '');
+                document.body.appendChild(form);
+            }"
+            );
+
+            await toolsAddedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var toolCalledTcs = new TaskCompletionSource<WebMcpToolCall>();
+            page.WebMcp.ToolInvoked += (_, call) => toolCalledTcs.TrySetResult(call);
+
+            var toolRespondedTcs = new TaskCompletionSource<WebMcpToolCallResult>();
+            page.WebMcp.ToolResponded += (_, result) => toolRespondedTcs.TrySetResult(result);
+
+            // Execute declarative WebMCP tool with an unknown parameter.
+            await page.EvaluateFunctionAsync(
+                @"async () => {
+                const [tool] = await document.modelContext.getTools();
+                void document.modelContext.executeTool(tool, { nonexistent: 'value' });
+            }"
+            );
+
+            var call = await toolCalledTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var response = await toolRespondedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.That(response.Id, Is.EqualTo(call.Id));
+            Assert.That(response.Call, Is.SameAs(call));
+            Assert.That(response.Status, Is.EqualTo(WebMcpInvocationStatus.Error));
+            Assert.That(response.Output, Is.Null);
+            Assert.That(
+                response.ErrorText,
+                Is.EqualTo(
+                    "Input contains a parameter \"nonexistent\" but there is no such parameter for the tool"
+                )
+            );
+            Assert.That(response.Exception, Is.Null);
+        }
+
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should invoke tool")]
         public async Task ShouldInvokeTool()
         {
