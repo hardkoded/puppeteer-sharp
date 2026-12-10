@@ -36,7 +36,7 @@ public class WebMcpToolCall
         Tool = tool;
         try
         {
-            Input = JsonSerializer.Deserialize<object>(
+            Input = JsonHelper.Deserialize<object>(
                 input,
                 JsonHelper.DefaultJsonSerializerSettings.Value
             );

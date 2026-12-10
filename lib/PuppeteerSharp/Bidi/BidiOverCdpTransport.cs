@@ -31,6 +31,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.Helpers.Json;
 using PuppeteerSharp.Transport;
 using CdpConnection = PuppeteerSharp.Cdp.Connection;
 
@@ -102,7 +103,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             await _mapperSession
                 .SendAsync(
                     "Runtime.evaluate",
-                    new { expression = $"onBidiMessage({JsonSerializer.Serialize(messageString)})" }
+                    new { expression = $"onBidiMessage({JsonHelper.Serialize(messageString)})" }
                 )
                 .ConfigureAwait(false);
         }

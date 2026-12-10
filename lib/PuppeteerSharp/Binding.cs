@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -42,6 +43,14 @@ namespace PuppeteerSharp
         /// </summary>
         public bool OwnsResult { get; }
 
+#if NET8_0_OR_GREATER
+        [DynamicDependency("Result", typeof(Task<>))]
+        [UnconditionalSuppressMessage(
+            "Trimming",
+            "IL2075",
+            Justification = "The result of an awaited Task<T> is read through Task<T>.Result, which is kept by DynamicDependency."
+        )]
+#endif
         internal async Task RunAsync(
             ExecutionContext context,
             int id,

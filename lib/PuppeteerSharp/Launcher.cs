@@ -740,7 +740,7 @@ namespace PuppeteerSharp
                         data = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     }
 
-                    return JsonSerializer
+                    return JsonHelper
                         .Deserialize<WSEndpointResponse>(
                             data,
                             JsonHelper.DefaultJsonSerializerSettings.Value

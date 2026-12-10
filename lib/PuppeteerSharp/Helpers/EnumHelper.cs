@@ -22,6 +22,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Serialization;
 using PuppeteerSharp.Helpers.Json;
@@ -82,6 +83,13 @@ internal static class EnumHelper
     {
         public static readonly IReadOnlyDictionary<string, TEnum> Cache = Compute();
 
+#if NET8_0_OR_GREATER
+        [UnconditionalSuppressMessage(
+            "Trimming",
+            "IL2090",
+            Justification = "Enum.GetNames<TEnum> keeps the enum fields, so GetField finds them."
+        )]
+#endif
         private static Dictionary<string, TEnum> Compute()
         {
             var names = GetNames<TEnum>();
@@ -106,6 +114,13 @@ internal static class EnumHelper
     {
         public static readonly IReadOnlyDictionary<TEnum, string> Cache = Compute();
 
+#if NET8_0_OR_GREATER
+        [UnconditionalSuppressMessage(
+            "Trimming",
+            "IL2090",
+            Justification = "Enum.GetNames<TEnum> keeps the enum fields, so GetField finds them."
+        )]
+#endif
         private static Dictionary<TEnum, string> Compute()
         {
             var names = GetNames<TEnum>();

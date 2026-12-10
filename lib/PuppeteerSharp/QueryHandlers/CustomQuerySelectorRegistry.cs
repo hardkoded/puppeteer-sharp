@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp.QueryHandlers
 {
@@ -61,7 +61,7 @@ namespace PuppeteerSharp.QueryHandlers
             }
 
             // Create a QueryHandler that calls into PuppeteerUtil.customQuerySelectors
-            var jsonName = JsonSerializer.Serialize(name);
+            var jsonName = JsonHelper.Serialize(name);
             var internalHandler = new QueryHandler
             {
                 QuerySelector =

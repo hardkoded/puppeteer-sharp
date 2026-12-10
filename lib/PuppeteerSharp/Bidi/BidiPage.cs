@@ -29,6 +29,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -38,6 +39,7 @@ using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Media;
 using WebDriverBiDi.BrowsingContext;
 using WebDriverBiDi.Input;
+using WebDriverBiDi.JsonConverters;
 using WebDriverBiDi.Network;
 using WebDriverBiDi.Protocol;
 using WebDriverBiDi.Script;
@@ -1527,16 +1529,17 @@ public class BidiPage : Page
     )
     {
         // Create a RemoteValue from the SharedReference using JSON deserialization
-        var json = JsonSerializer.Serialize(
-            new
-            {
-                type = "node",
-                sharedId = sharedReference.SharedId,
-                handle = sharedReference.Handle,
-            }
-        );
+        var json = new JsonObject
+        {
+            ["type"] = "node",
+            ["sharedId"] = sharedReference.SharedId,
+            ["handle"] = sharedReference.Handle,
+        }.ToJsonString();
 
-        var remoteValue = JsonSerializer.Deserialize<RemoteValue>(json);
+        var remoteValue = JsonSerializer.Deserialize(
+            json,
+            WebDriverBiDiJsonSerializerContext.Default.RemoteValue
+        );
         return new BidiElementHandle(remoteValue, (BidiFrameRealm)BidiMainFrame.MainRealm);
     }
 

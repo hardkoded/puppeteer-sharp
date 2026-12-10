@@ -39,7 +39,7 @@ namespace PuppeteerSharp.Helpers.Json
                 }
             }
 
-            return JsonSerializer.Deserialize(ref reader, typeToConvert, options);
+            return JsonHelper.Deserialize(ref reader, typeToConvert, options);
         }
 
         public override void Write(
@@ -66,7 +66,7 @@ namespace PuppeteerSharp.Helpers.Json
             }
             else
             {
-                JsonSerializer.Serialize(writer, value, options);
+                JsonHelper.Serialize(writer, value, options);
             }
         }
     }

@@ -275,6 +275,7 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(List<object>))]
+[JsonSerializable(typeof(Dictionary<string, object>))]
 // Primitive list
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(byte))]

@@ -250,7 +250,7 @@ namespace PuppeteerSharp.Cdp
         }
 
         internal byte[] GetMessage(int id, string method, object args, string sessionId = null) =>
-            JsonSerializer.SerializeToUtf8Bytes(
+            JsonHelper.SerializeToUtf8Bytes(
                 new ConnectionRequest
                 {
                     Id = id,
@@ -429,7 +429,7 @@ namespace PuppeteerSharp.Cdp
 
                 try
                 {
-                    obj = JsonSerializer.Deserialize<ConnectionResponse>(
+                    obj = JsonHelper.Deserialize<ConnectionResponse>(
                         response,
                         JsonHelper.DefaultJsonSerializerSettings.Value
                     );

@@ -10,7 +10,7 @@ namespace PuppeteerSharp.BrowserData
         public static async Task<T> GetAsync<T>(string url)
         {
             var response = await HttpUtil.GetTextAsync(url).ConfigureAwait(false);
-            return JsonSerializer.Deserialize<T>(
+            return JsonHelper.Deserialize<T>(
                 response,
                 JsonHelper.DefaultJsonSerializerSettings.Value
             );
