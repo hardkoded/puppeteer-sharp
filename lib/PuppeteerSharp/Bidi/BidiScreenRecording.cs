@@ -11,15 +11,24 @@ namespace PuppeteerSharp.Bidi;
 
 internal sealed class BidiScreenRecording : ScreenRecording
 {
-    private readonly BidiPage _page;
+    private readonly IScreencastBrowsingContext _context;
     private string _screencastId;
     private string _path;
 
     internal BidiScreenRecording(BidiPage page, RecordOptions options, ILogger logger)
+        : this(page, page.BidiMainFrame.BrowsingContext, options, logger) { }
+
+    // Test seam: lets tests supply a mock browsing context (upstream mocks BidiPage).
+    internal BidiScreenRecording(
+        Page page,
+        IScreencastBrowsingContext context,
+        RecordOptions options,
+        ILogger logger
+    )
         : base(page, options, logger)
     {
-        _page = page;
-        _page.BidiMainFrame.BrowsingContext.Closed += OnBrowsingContextClosed;
+        _context = context;
+        _context.Closed += OnBrowsingContextClosed;
     }
 
     /// <inheritdoc/>
@@ -31,7 +40,7 @@ internal sealed class BidiScreenRecording : ScreenRecording
         }
 
         Stopped = true;
-        _page.BidiMainFrame.BrowsingContext.Closed -= OnBrowsingContextClosed;
+        _context.Closed -= OnBrowsingContextClosed;
 
         try
         {
@@ -44,9 +53,7 @@ internal sealed class BidiScreenRecording : ScreenRecording
 
             try
             {
-                result = await _page
-                    .BidiMainFrame.BrowsingContext.StopScreencastAsync(_screencastId)
-                    .ConfigureAwait(false);
+                result = await _context.StopScreencastAsync(_screencastId).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -102,9 +109,9 @@ internal sealed class BidiScreenRecording : ScreenRecording
             };
         }
 
-        var result = await _page
-            .BidiMainFrame.BrowsingContext.StartScreencastAsync(
-                new StartScreencastCommandParameters(_page.BidiMainFrame.BrowsingContext.Id)
+        var result = await _context
+            .StartScreencastAsync(
+                new StartScreencastCommandParameters(_context.Id)
                 {
                     Audio = Options.Audio,
                     Video = video,

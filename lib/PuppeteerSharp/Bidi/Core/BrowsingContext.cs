@@ -34,7 +34,7 @@ using WebDriverBiDi.Script;
 
 namespace PuppeteerSharp.Bidi.Core;
 
-internal class BrowsingContext : IDisposable
+internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
 {
     private readonly ConcurrentDictionary<string, BrowsingContext> _children = new();
     private readonly List<string> _childrenOrder = new();
@@ -187,6 +187,14 @@ internal class BrowsingContext : IDisposable
             )
             .ConfigureAwait(false);
     }
+
+    Task<StartScreencastCommandResult> IScreencastBrowsingContext.StartScreencastAsync(
+        StartScreencastCommandParameters options
+    ) => StartScreencastAsync(options);
+
+    Task<StopScreencastCommandResult> IScreencastBrowsingContext.StopScreencastAsync(
+        string screencast
+    ) => StopScreencastAsync(screencast);
 
     internal async Task NavigateAsync(string url, ReadinessState wait)
     {
