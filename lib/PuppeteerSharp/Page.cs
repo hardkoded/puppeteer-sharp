@@ -1477,6 +1477,13 @@ namespace PuppeteerSharp
             FrameNavigatedNewDocument?.Invoke(this, e);
 
         /// <summary>
+        /// Creates a protocol-specific screen recording instance.
+        /// </summary>
+        /// <param name="options">Recording options.</param>
+        /// <returns>A screen recording instance.</returns>
+        protected internal abstract ScreenRecording CreateScreenRecording(RecordOptions options);
+
+        /// <summary>
         /// Dispose resources.
         /// </summary>
         /// <param name="disposing">Indicates whether disposal was initiated by <see cref="Dispose()"/> operation.</param>
@@ -1568,13 +1575,6 @@ namespace PuppeteerSharp
         /// <param name="puppeteerFunction">Puppeteer function.</param>
         /// <returns>A <see cref="Task"/> that completes when the function has been added.</returns>
         protected abstract Task ExposeFunctionAsync(string name, Delegate puppeteerFunction);
-
-        /// <summary>
-        /// Creates a protocol-specific screen recording instance.
-        /// </summary>
-        /// <param name="options">Recording options.</param>
-        /// <returns>A screen recording instance.</returns>
-        protected abstract ScreenRecording CreateScreenRecording(RecordOptions options);
 
         private static Stream CreateScreencastOutputStream(ScreencastOptions options) =>
             CreateRecordingOutputStream(options.Path, options.Overwrite);

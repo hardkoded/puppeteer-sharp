@@ -1109,6 +1109,14 @@ public class BidiPage : Page
         return BidiMainFrame;
     }
 
+    /// <inheritdoc/>
+    protected internal override ScreenRecording CreateScreenRecording(RecordOptions options)
+    {
+        var logger = BidiBrowser.LoggerFactory?.CreateLogger<ScreenRecording>()
+            ?? NullLogger<ScreenRecording>.Instance;
+        return new BidiScreenRecording(this, options, logger);
+    }
+
     /// <inheritdoc />
     protected override async Task PdfInternalAsync(Stream outputStream, PdfOptions options)
     {
@@ -1312,14 +1320,6 @@ public class BidiPage : Page
     /// <inheritdoc />
     protected override Task ExposeFunctionAsync(string name, Delegate puppeteerFunction) =>
         BidiMainFrame.ExposeFunctionAsync(name, puppeteerFunction);
-
-    /// <inheritdoc/>
-    protected override ScreenRecording CreateScreenRecording(RecordOptions options)
-    {
-        var logger = BidiBrowser.LoggerFactory?.CreateLogger<ScreenRecording>()
-            ?? NullLogger<ScreenRecording>.Instance;
-        return new BidiScreenRecording(this, options, logger);
-    }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
