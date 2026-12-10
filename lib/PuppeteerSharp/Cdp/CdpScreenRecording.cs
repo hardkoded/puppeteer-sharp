@@ -8,10 +8,10 @@ namespace PuppeteerSharp.Cdp
 {
     internal sealed class CdpScreenRecording : ScreenRecording
     {
-        private readonly CdpPage _page;
+        private readonly Page _page;
         private string _streamHandle;
 
-        internal CdpScreenRecording(CdpPage page, RecordOptions options, ILogger logger)
+        internal CdpScreenRecording(Page page, RecordOptions options, ILogger logger)
             : base(page, options, logger)
         {
             _page = page;

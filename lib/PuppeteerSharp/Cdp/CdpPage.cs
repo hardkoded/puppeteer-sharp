@@ -860,6 +860,10 @@ public class CdpPage : Page
     internal CdpWebWorker GetWorker(CDPSession client) =>
         client != null && _workers.TryGetValue(client.Id, out var worker) ? worker : null;
 
+    /// <inheritdoc/>
+    protected internal override ScreenRecording CreateScreenRecording(RecordOptions options) =>
+        new CdpScreenRecording(this, options, _logger);
+
     /// <inheritdoc />
     protected override async Task ExposeFunctionAsync(string name, Delegate puppeteerFunction)
     {
@@ -1050,10 +1054,6 @@ public class CdpPage : Page
             return result.Data;
         }
     }
-
-    /// <inheritdoc/>
-    protected override ScreenRecording CreateScreenRecording(RecordOptions options) =>
-        new CdpScreenRecording(this, options, _logger);
 
     private static decimal? GetPixels(string unit) =>
         unit switch
