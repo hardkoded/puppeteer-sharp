@@ -189,6 +189,7 @@ public class CdpWebMcp
                 Name = tool.Name,
                 Description = tool.Description,
                 InputSchema = tool.InputSchema,
+                OutputSchema = tool.OutputSchema,
                 Annotations =
                     tool.Annotations == null
                         ? null
@@ -401,6 +402,9 @@ public class CdpWebMcp
 
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        [JsonPropertyName("outputSchema")]
+        public object OutputSchema { get; set; }
 
         [JsonPropertyName("stackTrace")]
         public StackTrace StackTrace { get; set; }

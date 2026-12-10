@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -67,6 +68,53 @@ namespace PuppeteerSharp.Tests.WebMcpTests
             Assert.That(imperativeTool.Annotations, Is.Not.Null);
             Assert.That(imperativeTool.Annotations!.ReadOnly, Is.True);
             Assert.That(imperativeTool.Annotations!.UntrustedContent, Is.True);
+        }
+
+        [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should expose tool outputSchema")]
+        public async Task ShouldExposeToolOutputSchema()
+        {
+            await using var browser = await Puppeteer.LaunchAsync(
+                WebMcpOptions(),
+                TestConstants.LoggerFactory
+            );
+            var page = (CdpPage)await browser.NewPageAsync();
+            await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
+
+            var toolsAdded = new TaskCompletionSource<WebMcpTool[]>();
+            page.WebMcp.ToolsAdded += (_, e) => toolsAdded.TrySetResult(e.Tools);
+
+            await page.EvaluateFunctionAsync(
+                @"async () => {
+                await document.modelContext?.registerTool({
+                    name: 'test-tool-1',
+                    description: 'A test tool 1',
+                    outputSchema: {
+                        type: 'object',
+                        properties: {
+                            greeting: { type: 'string', description: 'A greeting' },
+                        },
+                        required: ['greeting'],
+                    },
+                    execute: () => {
+                        return { greeting: 'hello' };
+                    },
+                });
+            }"
+            );
+
+            var tools = await toolsAdded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(tools, Has.Length.EqualTo(1));
+            Assert.That(tools[0].Name, Is.EqualTo("test-tool-1"));
+            Assert.That(
+                JsonNode.DeepEquals(
+                    JsonNode.Parse(tools[0].OutputSchema.ToString()),
+                    JsonNode.Parse(
+                        @"{""type"":""object"",""properties"":{""greeting"":{""type"":""string"",""description"":""A greeting""}},""required"":[""greeting""]}"
+                    )
+                ),
+                Is.True,
+                $"Actual outputSchema: {tools[0].OutputSchema}"
+            );
         }
 
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should fire toolsadded events")]

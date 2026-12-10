@@ -40,6 +40,9 @@ public class WebMcpTool
     /// <summary>Schema for the tool's input parameters.</summary>
     public object InputSchema { get; init; }
 
+    /// <summary>Schema for the tool's output.</summary>
+    public object OutputSchema { get; init; }
+
     /// <summary>Optional annotations for the tool.</summary>
     public WebMcpAnnotation Annotations { get; init; }
 
