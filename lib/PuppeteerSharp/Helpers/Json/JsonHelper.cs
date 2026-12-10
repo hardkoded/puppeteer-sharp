@@ -204,7 +204,7 @@ namespace PuppeteerSharp.Helpers.Json
         {
             options ??= DefaultJsonSerializerSettings.Value;
 #if NET8_0_OR_GREATER
-            return JsonSerializer.Serialize(value, GetTypeInfoForValue(value, options));
+            return JsonSerializer.Serialize(value, GetTypeInfo<T>(options));
 #else
             return JsonSerializer.Serialize(value, options);
 #endif
@@ -221,7 +221,7 @@ namespace PuppeteerSharp.Helpers.Json
         {
             options ??= DefaultJsonSerializerSettings.Value;
 #if NET8_0_OR_GREATER
-            return JsonSerializer.SerializeToUtf8Bytes(value, GetTypeInfoForValue(value, options));
+            return JsonSerializer.SerializeToUtf8Bytes(value, GetTypeInfo<T>(options));
 #else
             return JsonSerializer.SerializeToUtf8Bytes(value, options);
 #endif
@@ -241,13 +241,15 @@ namespace PuppeteerSharp.Helpers.Json
         )
         {
 #if NET8_0_OR_GREATER
-            JsonSerializer.Serialize(writer, value, GetTypeInfoForValue(value, options));
+            JsonSerializer.Serialize(writer, value, GetTypeInfo<T>(options));
 #else
             JsonSerializer.Serialize(writer, value, options);
 #endif
         }
 
 #if NET8_0_OR_GREATER
+        // The declared type is used, even for object. The serializer dispatches to the runtime
+        // type itself and falls back to the nearest registered ancestor when it has no exact metadata.
         private static System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> GetTypeInfo<T>(
             JsonSerializerOptions options
         ) =>
@@ -256,16 +258,7 @@ namespace PuppeteerSharp.Helpers.Json
                 typeof(T)
             );
 
-        private static System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfoForValue<T>(
-            T value,
-            JsonSerializerOptions options
-        ) =>
-            GetTypeInfo(
-                options,
-                typeof(T) == typeof(object) && value is not null ? value.GetType() : typeof(T)
-            );
-
-#pragma warning disable IL2026 // Only reached when JsonSerializer.IsReflectionEnabledByDefault is true, which trimmed apps turn off.
+#pragma warning disable IL2026, IL3050 // Only reached when JsonSerializer.IsReflectionEnabledByDefault is true, which trimmed apps turn off.
         private static System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfo(
             JsonSerializerOptions options,
             Type type
@@ -273,18 +266,15 @@ namespace PuppeteerSharp.Helpers.Json
         {
             // Caller-supplied options may have no resolver. The JsonSerializer overloads
             // populated it with the reflection resolver, GetTypeInfo does not.
-            if (
-                options.TypeInfoResolver is null
-                && !options.IsReadOnly
-                && JsonSerializer.IsReflectionEnabledByDefault
-            )
+            // MakeReadOnly is idempotent, so concurrent first calls on shared options are safe.
+            if (JsonSerializer.IsReflectionEnabledByDefault)
             {
-                options.TypeInfoResolver = new DefaultJsonTypeInfoResolver();
+                options.MakeReadOnly(populateMissingResolver: true);
             }
 
             return options.GetTypeInfo(type);
         }
-#pragma warning restore IL2026
+#pragma warning restore IL2026, IL3050
 #endif
     }
 }
