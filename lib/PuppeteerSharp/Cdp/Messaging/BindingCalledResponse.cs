@@ -17,7 +17,7 @@ namespace PuppeteerSharp.Cdp.Messaging
             set
             {
                 _payloadJson = value;
-                var json = JsonSerializer.Deserialize<JsonElement>(
+                var json = JsonHelper.Deserialize<JsonElement>(
                     _payloadJson,
                     JsonHelper.DefaultJsonSerializerSettings.Value
                 );

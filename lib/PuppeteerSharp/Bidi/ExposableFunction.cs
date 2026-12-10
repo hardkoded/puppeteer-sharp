@@ -24,11 +24,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Bidi.Core;
+using PuppeteerSharp.Helpers.Json;
 using WebDriverBiDi;
 using WebDriverBiDi.Script;
 using BrowsingContext = PuppeteerSharp.Bidi.Core.BrowsingContext;
@@ -160,7 +162,7 @@ internal class ExposableFunction : IAsyncDisposable
         var functionDeclaration =
             $@"(callback) => {{
             Object.assign(globalThis, {{
-                [{JsonSerializer.Serialize(_name)}]: function (...args) {{
+                [{JsonHelper.Serialize(_name)}]: function (...args) {{
                     return new Promise((resolve, reject) => {{
                         callback([resolve, reject, args]);
                     }});
@@ -334,6 +336,13 @@ internal class ExposableFunction : IAsyncDisposable
         }
     }
 
+#if NET8_0_OR_GREATER
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2075",
+        Justification = "The result of an awaited Task<T> is read through Task<T>.Result, which the framework keeps."
+    )]
+#endif
     private async Task<object> InvokeFunctionAsync(object[] args)
     {
         // Convert args to the expected parameter types
@@ -398,7 +407,7 @@ internal class ExposableFunction : IAsyncDisposable
         // Handle JsonElement conversion
         if (targetType == typeof(JsonElement) && arg is not JsonElement)
         {
-            var json = JsonSerializer.Serialize(arg);
+            var json = JsonHelper.Serialize(arg);
             using var doc = JsonDocument.Parse(json);
             return doc.RootElement.Clone();
         }

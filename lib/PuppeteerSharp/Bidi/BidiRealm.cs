@@ -25,6 +25,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
@@ -36,6 +37,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.Helpers.Json;
 using WebDriverBiDi.Script;
 
 namespace PuppeteerSharp.Bidi;
@@ -391,6 +393,13 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         return result as EvaluateResultSuccess;
     }
 
+#if NET8_0_OR_GREATER
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2075",
+        Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
+    )]
+#endif
     private T DeserializeResult<T>(object result)
     {
         if (result is null)
@@ -440,7 +449,7 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         if (typeof(T) == typeof(JsonElement))
         {
             var deserializedResult = DeserializeToObject(result);
-            var json = JsonSerializer.Serialize(deserializedResult);
+            var json = JsonHelper.Serialize(deserializedResult);
             using var document = JsonDocument.Parse(json);
             return (T)(object)document.RootElement.Clone();
         }
@@ -488,6 +497,18 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         return (T)result;
     }
 
+#if NET8_0_OR_GREATER
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2091",
+        Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
+    )]
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2090",
+        Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
+    )]
+#endif
     private T DeserializeRemoteValueDictionary<T>(RemoteValueDictionary remoteValueDictionary)
     {
         var type = typeof(T);
@@ -900,6 +921,13 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         }
     }
 
+#if NET8_0_OR_GREATER
+    [UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2075",
+        Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
+    )]
+#endif
     private LocalValue SerializePlainObject(object arg, List<object> seen = null)
     {
         seen ??= new List<object>();

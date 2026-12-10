@@ -83,7 +83,7 @@ namespace PuppeteerSharp
         public async Task<T> JsonAsync<T>(JsonSerializerOptions options = default)
         {
             var content = await TextAsync().ConfigureAwait(false);
-            return JsonSerializer.Deserialize<T>(
+            return JsonHelper.Deserialize<T>(
                 content,
                 options ?? JsonHelper.DefaultJsonSerializerSettings.Value
             );
