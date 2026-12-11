@@ -31,9 +31,6 @@ namespace PuppeteerSharp.Cdp;
 /// </summary>
 public class WebMcpTool
 {
-    /// <summary>Gets the opaque tool identifier, unique per registration.</summary>
-    internal string Id { get; init; }
-
     /// <summary>Tool name.</summary>
     public string Name { get; init; }
 
@@ -54,6 +51,8 @@ public class WebMcpTool
 
     /// <summary>Source location that defined the tool (if available).</summary>
     public ConsoleMessageLocation Location { get; init; }
+
+    internal string Id { get; init; }
 
     internal CdpWebMcp WebMcp { get; init; }
 
