@@ -90,6 +90,13 @@ namespace PuppeteerSharp.PageAccessibility
             CollectInterestingNodes(interestingNodes, defaultRoot, false);
 
             var result = SerializeTree(needle, interestingNodes);
+            if (result.Length > 1)
+            {
+                var container = needle.Serialize();
+                container.Children = result;
+                return container;
+            }
+
             return result.Length > 0 ? result[0] : null;
         }
 
