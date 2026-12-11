@@ -102,6 +102,30 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             PuppeteerTest(
                 "accessibility.spec",
                 "root option",
+                "should keep all interesting descendants of an uninteresting root"
+            )
+        ]
+        public async Task ShouldKeepAllInterestingDescendantsOfAnUninterestingRoot()
+        {
+            await Page.SetContentAsync(
+                "<button>Outside</button><div><button>First</button><button>Second</button></div>"
+            );
+            var root = await Page.QuerySelectorAsync("div");
+            var snapshot = await Page.Accessibility.SnapshotAsync(
+                new AccessibilitySnapshotOptions { Root = root }
+            );
+            Assert.That(snapshot.Role, Is.EqualTo("generic"));
+            Assert.That(
+                snapshot.Children.Select(n => n.Name),
+                Is.EqualTo(new[] { "First", "Second" })
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "accessibility.spec",
+                "root option",
                 "should support the interestingOnly option"
             )
         ]

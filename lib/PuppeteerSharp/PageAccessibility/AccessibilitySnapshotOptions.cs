@@ -22,6 +22,7 @@ namespace PuppeteerSharp.PageAccessibility
 
         /// <summary>
         /// The root DOM element for the snapshot. Defaults to the whole page.
+        /// With <see cref="InterestingOnly"/>, an uninteresting root is retained if it has multiple promoted descendants.
         /// </summary>
         public IElementHandle Root { get; set; }
     }
