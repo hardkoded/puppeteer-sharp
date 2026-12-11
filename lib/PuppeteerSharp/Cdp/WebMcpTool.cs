@@ -52,6 +52,8 @@ public class WebMcpTool
     /// <summary>Source location that defined the tool (if available).</summary>
     public ConsoleMessageLocation Location { get; init; }
 
+    internal string Id { get; init; }
+
     internal CdpWebMcp WebMcp { get; init; }
 
     /// <summary>
