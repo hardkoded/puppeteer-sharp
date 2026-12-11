@@ -96,7 +96,7 @@ public class CdpWebMcp
                 new
                 {
                     frameId = tool.Frame?.Id ?? string.Empty,
-                    toolName = tool.Name,
+                    toolId = tool.Id,
                     input,
                 }
             )
@@ -186,6 +186,7 @@ public class CdpWebMcp
 
             var webMcpTool = new WebMcpTool
             {
+                Id = tool.ToolId,
                 Name = tool.Name,
                 Description = tool.Description,
                 InputSchema = tool.InputSchema,
@@ -204,7 +205,7 @@ public class CdpWebMcp
                 WebMcp = this,
             };
 
-            frameTools[tool.Name] = webMcpTool;
+            frameTools[tool.ToolId] = webMcpTool;
             added.Add(webMcpTool);
         }
 
@@ -221,11 +222,11 @@ public class CdpWebMcp
         {
             if (
                 _tools.TryGetValue(tool.FrameId, out var frameTools)
-                && frameTools.TryGetValue(tool.Name, out var removedTool)
+                && frameTools.TryGetValue(tool.ToolId, out var removedTool)
             )
             {
                 removed.Add(removedTool);
-                frameTools.TryRemove(tool.Name, out _);
+                frameTools.TryRemove(tool.ToolId, out _);
             }
         }
 
@@ -240,16 +241,14 @@ public class CdpWebMcp
 
     private void OnToolInvoked(WebMcpToolInvokedProtocolEvent e)
     {
-        // The protocol omits `toolName` when the tool was invoked by its
-        // identifier and could not be found.
-        if (e.ToolName == null)
+        if (string.IsNullOrEmpty(e.ToolId))
         {
             return;
         }
 
         if (
             !_tools.TryGetValue(e.FrameId, out var frameTools)
-            || !frameTools.TryGetValue(e.ToolName, out var tool)
+            || !frameTools.TryGetValue(e.ToolId, out var tool)
         )
         {
             return;
@@ -340,8 +339,8 @@ public class CdpWebMcp
         [JsonPropertyName("invocationId")]
         public string InvocationId { get; set; }
 
-        [JsonPropertyName("toolName")]
-        public string ToolName { get; set; }
+        [JsonPropertyName("toolId")]
+        public string ToolId { get; set; }
     }
 
     internal class WebMcpToolRespondedProtocolEvent
@@ -379,8 +378,8 @@ public class CdpWebMcp
         [JsonPropertyName("frameId")]
         public string FrameId { get; set; }
 
-        [JsonPropertyName("name")]
-        public string Name { get; set; }
+        [JsonPropertyName("toolId")]
+        public string ToolId { get; set; }
     }
 
     internal class WebMcpProtocolTool
@@ -408,6 +407,9 @@ public class CdpWebMcp
 
         [JsonPropertyName("stackTrace")]
         public StackTrace StackTrace { get; set; }
+
+        [JsonPropertyName("toolId")]
+        public string ToolId { get; set; }
     }
 
     private class WebMcpInvokeToolResponse

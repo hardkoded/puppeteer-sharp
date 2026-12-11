@@ -298,6 +298,73 @@ namespace PuppeteerSharp.Tests.WebMcpTests
             Assert.That(response.Exception, Is.Null);
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "webmcp.spec",
+                "Page.webmcp",
+                "should not invoke a replaced tool with the same name"
+            )
+        ]
+        public async Task ShouldNotInvokeAReplacedToolWithTheSameName()
+        {
+            await using var browser = await Puppeteer.LaunchAsync(
+                WebMcpOptions(),
+                TestConstants.LoggerFactory
+            );
+            var page = (CdpPage)await browser.NewPageAsync();
+            await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
+
+            var oldToolAdded = new TaskCompletionSource<bool>();
+            EventHandler<WebMcpToolsAddedEventArgs> onOldAdded = (_, _) =>
+                oldToolAdded.TrySetResult(true);
+            page.WebMcp.ToolsAdded += onOldAdded;
+            await page.EvaluateFunctionAsync(
+                @"async () => {
+                const controller = new AbortController();
+                window.__controller = controller;
+                await document.modelContext?.registerTool(
+                    {
+                        name: 'same-name',
+                        description: 'Old tool',
+                        execute: () => 'old',
+                    },
+                    { signal: controller.signal },
+                );
+            }"
+            );
+            await oldToolAdded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            page.WebMcp.ToolsAdded -= onOldAdded;
+            var oldTool = page.WebMcp.Tools()[0];
+
+            var oldToolRemoved = new TaskCompletionSource<bool>();
+            page.WebMcp.ToolsRemoved += (_, _) => oldToolRemoved.TrySetResult(true);
+            await page.EvaluateFunctionAsync("() => window.__controller.abort()");
+            await oldToolRemoved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var newToolAdded = new TaskCompletionSource<bool>();
+            page.WebMcp.ToolsAdded += (_, _) => newToolAdded.TrySetResult(true);
+            await page.EvaluateFunctionAsync(
+                @"async () => {
+                await document.modelContext?.registerTool({
+                    name: 'same-name',
+                    description: 'New tool',
+                    execute: () => 'new',
+                });
+            }"
+            );
+            await newToolAdded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var tools = page.WebMcp.Tools();
+            Assert.That(tools, Has.Length.EqualTo(1));
+            var newTool = tools[0];
+            Assert.That(newTool, Is.Not.SameAs(oldTool));
+
+            Assert.ThrowsAsync<PuppeteerException>(() => oldTool.ExecuteAsync());
+            var response = await newTool.ExecuteAsync();
+            Assert.That(response.Status, Is.EqualTo(WebMcpInvocationStatus.Completed));
+            Assert.That(response.Output?.ToString(), Is.EqualTo("new"));
+        }
+
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should cancel tool execution")]
         public async Task ShouldCancelToolExecution()
         {
