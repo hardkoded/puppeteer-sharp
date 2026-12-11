@@ -164,6 +164,172 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
             PuppeteerTest(
                 "queryhandler.spec",
                 "Query handler tests P selectors",
+                "should work with normalized text selectors"
+            )
+        ]
+        public async Task ShouldWorkWithNormalizedTextSelectors()
+        {
+            // The markup is passed as is to keep its whitespace as written.
+            const string markup =
+                "<p id=\"a\">Order\n    confirmed</p>"
+                + "<p id=\"b\">Multi   spaced\t\fwords</p>"
+                + "<p id=\"c\">\n    Padded text\n</p>"
+                + "<input id=\"d\" value=\"In   put\" />";
+            await Page.SetContentAsync(markup);
+
+            Assert.That(await Ids("::-p-text(Order confirmed)"), Is.Empty);
+            Assert.That(
+                await Ids("::-p-text-normalized(Order confirmed)"),
+                Is.EqualTo(new[] { "a" })
+            );
+            Assert.That(
+                await Ids("::-p-text-normalized(Multi spaced words)"),
+                Is.EqualTo(new[] { "b" })
+            );
+            Assert.That(await Ids("::-p-text-normalized(Padded text)"), Is.EqualTo(new[] { "c" }));
+            Assert.That(await Ids("::-p-text-normalized(In put)"), Is.EqualTo(new[] { "d" }));
+            // Whitespace in the selector is normalized as well.
+            Assert.That(
+                await Ids("::-p-text-normalized(Order   confirmed)"),
+                Is.EqualTo(new[] { "a" })
+            );
+            Assert.That(
+                await Ids("::-p-text-normalized(\"Multi  spaced\twords\")"),
+                Is.EqualTo(new[] { "b" })
+            );
+            Assert.That(await Ids("::-p-text-normalized(Orderconfirmed)"), Is.Empty);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
+                "should not normalize non-breaking spaces in normalized text selectors"
+            )
+        ]
+        public async Task ShouldNotNormalizeNonBreakingSpacesInNormalizedTextSelectors()
+        {
+            await Page.SetContentAsync("<p id=\"a\">Total:&nbsp;42</p>");
+
+            Assert.That(await Page.QuerySelectorAsync("::-p-text-normalized(Total: 42)"), Is.Null);
+            var element = await Page.QuerySelectorAsync("::-p-text-normalized(Total:\u00A042)");
+            Assert.That(element, Is.Not.Null);
+            Assert.That(
+                await element.EvaluateFunctionAsync<string>("element => element.id"),
+                Is.EqualTo("a")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
+                "should combine normalized text selectors with other selectors"
+            )
+        ]
+        public async Task ShouldCombineNormalizedTextSelectorsWithOtherSelectors()
+        {
+            await Page.SetContentAsync(
+                "<div id=\"a\"><span>Place</span>\n  <span>order</span></div>"
+                    + "<div id=\"b\"></div>"
+            );
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                const shadow = document.querySelector('#b').attachShadow({mode: 'open'});
+                shadow.innerHTML = '<button id=""c"">Place\n    order</button>';
+            }"
+            );
+
+            // Selects the deepest elements containing the text, including the ones
+            // in shadow roots.
+            Assert.That(
+                await Ids("::-p-text-normalized(Place order)"),
+                Is.EqualTo(new[] { "a", "c" })
+            );
+            Assert.That(
+                await Ids("#a::-p-text-normalized(Place order)"),
+                Is.EqualTo(new[] { "a" })
+            );
+            Assert.That(
+                await Ids("#b >>> button::-p-text-normalized(Place order)"),
+                Is.EqualTo(new[] { "c" })
+            );
+            var host = await Page.QuerySelectorAsync("#b");
+            Assert.That(host, Is.Not.Null);
+            Assert.That(
+                await host.QuerySelectorAllAsync("::-p-text-normalized(Place order)"),
+                Has.Length.EqualTo(1)
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
+                "should clear caches for normalized text selectors"
+            )
+        ]
+        public async Task ShouldClearCachesForNormalizedTextSelectors()
+        {
+            await Page.SetContentAsync("<p id=\"a\">Order\n    pending</p>");
+
+            Assert.That(
+                await Page.QuerySelectorAsync("::-p-text-normalized(Order pending)"),
+                Is.Not.Null
+            );
+            Assert.That(
+                await Page.QuerySelectorAsync("::-p-text-normalized(Order confirmed)"),
+                Is.Null
+            );
+
+            await Page.EvaluateFunctionAsync(
+                "() => { document.querySelector('#a').firstChild.nodeValue = 'Order\\n    confirmed'; }"
+            );
+
+            Assert.That(
+                await Page.QuerySelectorAsync("::-p-text-normalized(Order pending)"),
+                Is.Null
+            );
+            Assert.That(
+                await Page.QuerySelectorAsync("::-p-text-normalized(Order confirmed)"),
+                Is.Not.Null
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
+                "should wait for normalized text selectors"
+            )
+        ]
+        public async Task ShouldWaitForNormalizedTextSelectors()
+        {
+            await Page.SetContentAsync("<div id=\"root\"></div>");
+
+            var waitTask = Page.WaitForSelectorAsync("::-p-text-normalized(Place order)");
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                document.querySelector('#root').innerHTML =
+                    '<button onclick=""window.clicked = true"">Place\n    order</button>';
+            }"
+            );
+            var button = await waitTask;
+            Assert.That(button, Is.Not.Null);
+
+            await Page.Locator("::-p-text-normalized(Place order)").ClickAsync();
+            Assert.That(await Page.EvaluateFunctionAsync<bool>("() => window.clicked"), Is.True);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
                 "should work ARIA selectors"
             )
         ]
@@ -463,6 +629,14 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
             }
 
             return results;
+        }
+
+        private async Task<string[]> Ids(string selector)
+        {
+            var handle = await Page.QuerySelectorAllHandleAsync(selector);
+            return await handle.EvaluateFunctionAsync<string[]>(
+                "elements => elements.map(element => element.id)"
+            );
         }
     }
 }

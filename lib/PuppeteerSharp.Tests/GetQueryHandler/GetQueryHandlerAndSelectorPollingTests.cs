@@ -36,6 +36,12 @@ namespace PuppeteerSharp.Tests.GetQueryHandler
                     .Polling,
                 Is.EqualTo(WaitForFunctionPollingOption.Mutation)
             );
+            Assert.That(
+                CustomQuerySelectorRegistry
+                    .Default.GetQueryHandlerAndSelector("::-p-text-normalized(a)")
+                    .Polling,
+                Is.EqualTo(WaitForFunctionPollingOption.Mutation)
+            );
         }
 
         [Test]
