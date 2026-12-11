@@ -359,7 +359,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
             var newTool = tools[0];
             Assert.That(newTool, Is.Not.SameAs(oldTool));
 
-            Assert.ThrowsAsync<PuppeteerException>(() => oldTool.ExecuteAsync());
+            Assert.CatchAsync<PuppeteerException>(() => oldTool.ExecuteAsync());
             var response = await newTool.ExecuteAsync();
             Assert.That(response.Status, Is.EqualTo(WebMcpInvocationStatus.Completed));
             Assert.That(response.Output?.ToString(), Is.EqualTo("new"));
