@@ -643,6 +643,34 @@ namespace PuppeteerSharp.Tests.EvaluationTests
             PuppeteerTest(
                 "evaluation.spec",
                 "Evaluation specs Page.evaluate",
+                "should transfer sparse arrays"
+            )
+        ]
+        public async Task ShouldTransferSparseArrays()
+        {
+            // .NET arrays have no holes: an unset element is null, so the closest
+            // equivalent of `[1, , 3]` and `new Array(3)` is arrays with null slots.
+            var result = await Page.EvaluateFunctionAsync<bool[]>(
+                @"(a, b) => [
+                    a.length === 3,
+                    1 in a,
+                    a[0] === 1,
+                    a[1] === null || a[1] === undefined,
+                    a[2] === 3,
+                    b.length === 3,
+                    0 in b,
+                ]",
+                new object[] { 1, null, 3 },
+                new object[3]
+            );
+            Assert.That(result, Is.EqualTo(new[] { true, true, true, true, true, true, true }));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "evaluation.spec",
+                "Evaluation specs Page.evaluate",
                 "should transfer RegEx"
             )
         ]
