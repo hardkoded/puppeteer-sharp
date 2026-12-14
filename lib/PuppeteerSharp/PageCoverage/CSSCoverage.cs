@@ -37,16 +37,16 @@ namespace PuppeteerSharp.PageCoverage
 
         internal async Task StartAsync(CoverageStartOptions options)
         {
-            if (_enabled)
-            {
-                throw new InvalidOperationException("CSSCoverage is already enabled");
-            }
-
-            _resetOnNavigation = options.ResetOnNavigation;
             EventHandler<MessageEventArgs> eventListeners;
             CDPSession client;
             lock (_stateLock)
             {
+                if (_enabled)
+                {
+                    throw new InvalidOperationException("CSSCoverage is already enabled");
+                }
+
+                _resetOnNavigation = options.ResetOnNavigation;
                 _enabled = true;
                 Interlocked.Increment(ref _generation);
                 _stylesheets.Clear();
@@ -96,16 +96,23 @@ namespace PuppeteerSharp.PageCoverage
 
         internal async Task<CoverageEntry[]> StopAsync()
         {
-            if (!_enabled)
+            EventHandler<MessageEventArgs> eventListeners;
+            CDPSession subscribedClient;
+            DeferredTaskQueue callbackQueue;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("CSSCoverage is not enabled");
+                if (!_enabled)
+                {
+                    throw new InvalidOperationException("CSSCoverage is not enabled");
+                }
+
+                // Capture the session together with the transition, so a start() cannot replace it first.
+                _enabled = false;
+                eventListeners = _eventListeners;
+                subscribedClient = _subscribedClient;
+                callbackQueue = _callbackQueue;
             }
 
-            _enabled = false;
-
-            var eventListeners = _eventListeners;
-            var subscribedClient = _subscribedClient;
-            var callbackQueue = _callbackQueue;
             CSSStopRuleUsageTrackingResponse trackingResponse;
             try
             {
