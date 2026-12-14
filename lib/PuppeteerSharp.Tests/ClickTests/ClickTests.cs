@@ -493,6 +493,7 @@ namespace PuppeteerSharp.Tests.ClickTests
         {
             await Page.SetContentAsync(
                 """
+                <!DOCTYPE html>
                 <style>
                     #container::after {
                         content: '';
