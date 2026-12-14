@@ -62,7 +62,9 @@ namespace PuppeteerSharp.PageCoverage
                 _client.MessageReceived -= _subscriptions;
             }
 
-            var subscriptions = new EventHandler<MessageEventArgs>(new Subscription(this).OnMessage);
+            var subscriptions = new EventHandler<MessageEventArgs>(
+                new Subscription(this).OnMessage
+            );
             _subscriptions = subscriptions;
             _client.MessageReceived += subscriptions;
 

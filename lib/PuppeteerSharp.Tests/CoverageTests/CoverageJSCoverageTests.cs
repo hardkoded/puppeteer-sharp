@@ -11,7 +11,11 @@ public class CoverageJSCoverageTests
 {
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage JSCoverage", "resets state and cleans up listeners when start() fails")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage JSCoverage",
+            "resets state and cleans up listeners when start() fails"
+        )
     ]
     public async Task ResetsStateAndCleansUpListenersWhenStartFails()
     {
@@ -43,7 +47,11 @@ public class CoverageJSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage JSCoverage", "cleans up listeners when stop() fails")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage JSCoverage",
+            "cleans up listeners when stop() fails"
+        )
     ]
     public async Task CleansUpListenersWhenStopFails()
     {
@@ -69,7 +77,11 @@ public class CoverageJSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage JSCoverage", "does not clobber a subsequent start() when an earlier start() fails after stop()")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage JSCoverage",
+            "does not clobber a subsequent start() when an earlier start() fails after stop()"
+        )
     ]
     public async Task DoesNotClobberASubsequentStartWhenAnEarlierStartFailsAfterStop()
     {
@@ -105,7 +117,11 @@ public class CoverageJSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage JSCoverage", "ignores stale Debugger.getScriptSource responses after navigation reset")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage JSCoverage",
+            "ignores stale Debugger.getScriptSource responses after navigation reset"
+        )
     ]
     public async Task IgnoresStaleDebuggerGetScriptSourceResponsesAfterNavigationReset()
     {
@@ -117,7 +133,10 @@ public class CoverageJSCoverageTests
         {
             if (method == "Debugger.getScriptSource")
             {
-                if (((PuppeteerSharp.Cdp.Messaging.DebuggerGetScriptSourceRequest)args).ScriptId == "old-script")
+                if (
+                    ((PuppeteerSharp.Cdp.Messaging.DebuggerGetScriptSourceRequest)args).ScriptId
+                    == "old-script"
+                )
                 {
                     return staleSource.Task;
                 }
@@ -168,12 +187,19 @@ public class CoverageJSCoverageTests
         await Task.Delay(10);
 
         var entries = await coverage.StopAsync();
-        Assert.That(entries.Select(entry => entry.Url), Is.EqualTo(new[] { "https://example.com/new.js" }));
+        Assert.That(
+            entries.Select(entry => entry.Url),
+            Is.EqualTo(new[] { "https://example.com/new.js" })
+        );
     }
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage JSCoverage", "does not clobber a subsequent start() while stop() is pending")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage JSCoverage",
+            "does not clobber a subsequent start() while stop() is pending"
+        )
     ]
     public async Task DoesNotClobberASubsequentStartWhileStopIsPending()
     {
@@ -213,7 +239,8 @@ public class CoverageJSCoverageTests
 
             if (
                 method == "Debugger.getScriptSource"
-                && ((PuppeteerSharp.Cdp.Messaging.DebuggerGetScriptSourceRequest)args).ScriptId == "script-2"
+                && ((PuppeteerSharp.Cdp.Messaging.DebuggerGetScriptSourceRequest)args).ScriptId
+                    == "script-2"
             )
             {
                 return pendingSource.Task;
@@ -241,7 +268,10 @@ public class CoverageJSCoverageTests
         await Task.Delay(10);
 
         var entries = await coverage.StopAsync();
-        Assert.That(entries.Select(entry => entry.Url), Is.EqualTo(new[] { "https://example.com/2.js" }));
+        Assert.That(
+            entries.Select(entry => entry.Url),
+            Is.EqualTo(new[] { "https://example.com/2.js" })
+        );
         Assert.That(client.ListenerCount(), Is.EqualTo(0));
     }
 }

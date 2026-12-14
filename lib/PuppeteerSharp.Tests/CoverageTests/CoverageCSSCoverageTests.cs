@@ -11,7 +11,11 @@ public class CoverageCSSCoverageTests
 {
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage CSSCoverage", "resets state and cleans up listeners when start() fails")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage CSSCoverage",
+            "resets state and cleans up listeners when start() fails"
+        )
     ]
     public async Task ResetsStateAndCleansUpListenersWhenStartFails()
     {
@@ -43,7 +47,11 @@ public class CoverageCSSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage CSSCoverage", "cleans up listeners when stop() fails")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage CSSCoverage",
+            "cleans up listeners when stop() fails"
+        )
     ]
     public async Task CleansUpListenersWhenStopFails()
     {
@@ -69,7 +77,11 @@ public class CoverageCSSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage CSSCoverage", "does not clobber a subsequent start() when an earlier start() fails after stop()")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage CSSCoverage",
+            "does not clobber a subsequent start() when an earlier start() fails after stop()"
+        )
     ]
     public async Task DoesNotClobberASubsequentStartWhenAnEarlierStartFailsAfterStop()
     {
@@ -105,7 +117,11 @@ public class CoverageCSSCoverageTests
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage CSSCoverage", "ignores stale CSS.getStyleSheetText responses after navigation reset")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage CSSCoverage",
+            "ignores stale CSS.getStyleSheetText responses after navigation reset"
+        )
     ]
     public async Task IgnoresStaleCSSGetStyleSheetTextResponsesAfterNavigationReset()
     {
@@ -117,7 +133,10 @@ public class CoverageCSSCoverageTests
         {
             if (method == "CSS.getStyleSheetText")
             {
-                if (((PuppeteerSharp.Cdp.Messaging.CssGetStyleSheetTextRequest)args).StyleSheetId == "old-sheet")
+                if (
+                    ((PuppeteerSharp.Cdp.Messaging.CssGetStyleSheetTextRequest)args).StyleSheetId
+                    == "old-sheet"
+                )
                 {
                     return staleSource.Task;
                 }
@@ -127,12 +146,7 @@ public class CoverageCSSCoverageTests
 
             if (method == "CSS.stopRuleUsageTracking")
             {
-                return Task.FromResult<object>(
-                    new
-                    {
-                        ruleUsage = Array.Empty<object>(),
-                    }
-                );
+                return Task.FromResult<object>(new { ruleUsage = Array.Empty<object>() });
             }
 
             return Task.FromResult<object>(new { });
@@ -142,24 +156,45 @@ public class CoverageCSSCoverageTests
 
         client.Emit(
             "CSS.styleSheetAdded",
-            new { header = new { styleSheetId = "old-sheet", sourceURL = "https://example.com/old.css" } }
+            new
+            {
+                header = new
+                {
+                    styleSheetId = "old-sheet",
+                    sourceURL = "https://example.com/old.css",
+                },
+            }
         );
         client.Emit("Runtime.executionContextsCleared", new { });
         client.Emit(
             "CSS.styleSheetAdded",
-            new { header = new { styleSheetId = "new-sheet", sourceURL = "https://example.com/new.css" } }
+            new
+            {
+                header = new
+                {
+                    styleSheetId = "new-sheet",
+                    sourceURL = "https://example.com/new.css",
+                },
+            }
         );
 
         staleSource.SetResult(new { text = "body { color: red; }" });
         await Task.Delay(10);
 
         var entries = await coverage.StopAsync();
-        Assert.That(entries.Select(entry => entry.Url), Is.EqualTo(new[] { "https://example.com/new.css" }));
+        Assert.That(
+            entries.Select(entry => entry.Url),
+            Is.EqualTo(new[] { "https://example.com/new.css" })
+        );
     }
 
     [
         Test,
-        PuppeteerTest("Coverage.test.ts", "Coverage CSSCoverage", "does not clobber a subsequent start() while stop() is pending")
+        PuppeteerTest(
+            "Coverage.test.ts",
+            "Coverage CSSCoverage",
+            "does not clobber a subsequent start() while stop() is pending"
+        )
     ]
     public async Task DoesNotClobberASubsequentStartWhileStopIsPending()
     {
@@ -184,14 +219,24 @@ public class CoverageCSSCoverageTests
                 return Task.FromResult<object>(
                     new
                     {
-                        ruleUsage = new[] { new { styleSheetId = "sheet-2", startOffset = 0, endOffset = 10, used = true } },
+                        ruleUsage = new[]
+                        {
+                            new
+                            {
+                                styleSheetId = "sheet-2",
+                                startOffset = 0,
+                                endOffset = 10,
+                                used = true,
+                            },
+                        },
                     }
                 );
             }
 
             if (
                 method == "CSS.getStyleSheetText"
-                && ((PuppeteerSharp.Cdp.Messaging.CssGetStyleSheetTextRequest)args).StyleSheetId == "sheet-2"
+                && ((PuppeteerSharp.Cdp.Messaging.CssGetStyleSheetTextRequest)args).StyleSheetId
+                    == "sheet-2"
             )
             {
                 return pendingSource.Task;
@@ -207,7 +252,10 @@ public class CoverageCSSCoverageTests
         await coverage.StartAsync(new CoverageStartOptions());
         client.Emit(
             "CSS.styleSheetAdded",
-            new { header = new { styleSheetId = "sheet-2", sourceURL = "https://example.com/2.css" } }
+            new
+            {
+                header = new { styleSheetId = "sheet-2", sourceURL = "https://example.com/2.css" },
+            }
         );
 
         pendingStop.SetResult(new { ruleUsage = Array.Empty<object>() });
@@ -219,7 +267,10 @@ public class CoverageCSSCoverageTests
         await Task.Delay(10);
 
         var entries = await coverage.StopAsync();
-        Assert.That(entries.Select(entry => entry.Url), Is.EqualTo(new[] { "https://example.com/2.css" }));
+        Assert.That(
+            entries.Select(entry => entry.Url),
+            Is.EqualTo(new[] { "https://example.com/2.css" })
+        );
         Assert.That(client.ListenerCount(), Is.EqualTo(0));
     }
 }
