@@ -486,6 +486,66 @@ namespace PuppeteerSharp.Tests.ClickTests
             PuppeteerTest(
                 "click.spec",
                 "Page.click",
+                "should reject a click intercepted by a fixed overlay on an ancestor"
+            )
+        ]
+        public async Task ShouldRejectAClickInterceptedByAFixedOverlayOnAnAncestor()
+        {
+            await Page.SetContentAsync(
+                """
+                <!DOCTYPE html>
+                <style>
+                    #container::after {
+                        content: '';
+                        position: fixed;
+                        inset: 0 0 auto;
+                        height: 54px;
+                        z-index: 1;
+                    }
+                    #target {
+                        position: absolute;
+                        top: 14px;
+                        left: 86px;
+                        width: 83px;
+                        height: 42px;
+                    }
+                </style>
+                <div id="container">
+                    <button id="target">Save</button>
+                </div>
+                <script>
+                    document.addEventListener('click', event => {
+                        document.title = event.target.id;
+                    });
+                </script>
+                """
+            );
+
+            var initialTitle = await Page.GetTitleAsync();
+            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+                Page.ClickAsync("#target")
+            );
+            Assert.That(await Page.GetTitleAsync(), Is.EqualTo(initialTitle));
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo("Node is covered by <div#container> at the click point")
+            );
+
+            await Page.ClickAsync("#target", new ClickOptions { CheckCoverage = false });
+            Assert.That(await Page.GetTitleAsync(), Is.EqualTo("container"));
+
+            await Page.EvaluateFunctionAsync(
+                "() => document.querySelector('#container').removeAttribute('id')"
+            );
+            await Page.Locator("#target").ClickAsync();
+            Assert.That(await Page.GetTitleAsync(), Is.EqualTo("target"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "click.spec",
+                "Page.click",
                 "should click a checkbox that is covered by an element in its label"
             )
         ]
