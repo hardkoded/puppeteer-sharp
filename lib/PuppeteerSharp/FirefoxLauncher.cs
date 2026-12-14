@@ -76,40 +76,51 @@ namespace PuppeteerSharp
             return firefoxArguments.ToArray();
         }
 
+        internal static void CleanUserDataDir(string userDataDir, bool isTemp)
+        {
+            // If the directory is temporary it is deleted with TempUserDataDir.
+            if (isTemp)
+            {
+                return;
+            }
+
+            try
+            {
+                var backupSuffix = ".puppeteer";
+                string[] backupFiles = ["prefs.js", "user.js"];
+                var basePath = userDataDir.Unquote();
+                foreach (var backupFile in backupFiles)
+                {
+                    var backupPath = Path.Combine(basePath, backupFile + backupSuffix);
+                    var originalPath = Path.Combine(basePath, backupFile);
+                    if (File.Exists(backupPath))
+                    {
+                        // We don't have the overwrite parameter in netstandard
+                        if (File.Exists(originalPath))
+                        {
+                            File.Delete(originalPath);
+                        }
+
+                        File.Move(backupPath, originalPath);
+                    }
+                    else if (backupFile == "user.js" && File.Exists(originalPath))
+                    {
+                        // The profile had no user.js, so it is the one Puppeteer wrote.
+                        File.Delete(originalPath);
+                    }
+                }
+            }
+            catch
+            {
+                // Cleanup errors must not become uncaught exceptions.
+            }
+        }
+
         internal Task<string> GetDefaultBuildIdAsync() => Firefox.GetDefaultBuildIdAsync();
 
         internal override void OnExit()
         {
-            // If TempUserDataDir is null it means that the user provided their own userDataDir
-            if (TempUserDataDir is null)
-            {
-                try
-                {
-                    var backupSuffix = ".puppeteer";
-                    string[] backupFiles = ["prefs.js", "user.js"];
-                    var basePath = _userDataDir.Unquote();
-                    foreach (var backupFile in backupFiles)
-                    {
-                        var backupPath = Path.Combine(basePath, backupFile + backupSuffix);
-                        var originalPath = Path.Combine(basePath, backupFile);
-                        if (File.Exists(backupPath))
-                        {
-                            // We don't have the overwrite parameter in netstandard
-                            if (File.Exists(originalPath))
-                            {
-                                File.Delete(originalPath);
-                            }
-
-                            File.Move(backupPath, Path.Combine(basePath, backupFile));
-                        }
-                    }
-                }
-                catch
-                {
-                    // Cleanup errors must not become uncaught exceptions.
-                }
-            }
-
+            CleanUserDataDir(_userDataDir, TempUserDataDir is not null);
             base.OnExit();
         }
 
