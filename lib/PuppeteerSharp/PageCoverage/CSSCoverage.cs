@@ -43,25 +43,30 @@ namespace PuppeteerSharp.PageCoverage
             }
 
             _resetOnNavigation = options.ResetOnNavigation;
-            _enabled = true;
-            Interlocked.Increment(ref _generation);
-            _stylesheets.Clear();
-
-            // A new queue per session, so a stop() of an earlier session never waits for this one.
-            _callbackQueue = new DeferredTaskQueue();
-
-            if (_eventListeners != null)
+            EventHandler<MessageEventArgs> eventListeners;
+            CDPSession client;
+            lock (_stateLock)
             {
-                _subscribedClient.MessageReceived -= _eventListeners;
-            }
+                _enabled = true;
+                Interlocked.Increment(ref _generation);
+                _stylesheets.Clear();
 
-            var eventListeners = new EventHandler<MessageEventArgs>(
-                new Subscription(this).OnMessage
-            );
-            var client = _client;
-            _eventListeners = eventListeners;
-            _subscribedClient = client;
-            client.MessageReceived += eventListeners;
+                // A new queue per session, so a stop() of an earlier session never waits for this one.
+                _callbackQueue = new DeferredTaskQueue();
+
+                if (_eventListeners != null)
+                {
+                    _subscribedClient.MessageReceived -= _eventListeners;
+                }
+
+                eventListeners = new EventHandler<MessageEventArgs>(
+                    new Subscription(this).OnMessage
+                );
+                client = _client;
+                _eventListeners = eventListeners;
+                _subscribedClient = client;
+                client.MessageReceived += eventListeners;
+            }
 
             try
             {
@@ -75,11 +80,14 @@ namespace PuppeteerSharp.PageCoverage
             catch
             {
                 client.MessageReceived -= eventListeners;
-                if (ReferenceEquals(_eventListeners, eventListeners))
+                lock (_stateLock)
                 {
-                    _enabled = false;
-                    Interlocked.Increment(ref _generation);
-                    _eventListeners = null;
+                    if (ReferenceEquals(_eventListeners, eventListeners))
+                    {
+                        _enabled = false;
+                        Interlocked.Increment(ref _generation);
+                        _eventListeners = null;
+                    }
                 }
 
                 throw;
@@ -127,10 +135,13 @@ namespace PuppeteerSharp.PageCoverage
                     subscribedClient.MessageReceived -= eventListeners;
                 }
 
-                if (ReferenceEquals(_eventListeners, eventListeners))
+                lock (_stateLock)
                 {
-                    Interlocked.Increment(ref _generation);
-                    _eventListeners = null;
+                    if (ReferenceEquals(_eventListeners, eventListeners))
+                    {
+                        Interlocked.Increment(ref _generation);
+                        _eventListeners = null;
+                    }
                 }
             }
 
