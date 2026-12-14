@@ -13,6 +13,12 @@ namespace PuppeteerSharp.Locators
         internal RaceLocator(IReadOnlyList<Locator> locators)
         {
             _locators = locators;
+            if (locators.Count > 0)
+            {
+                Timeout = locators.Any(locator => locator.Timeout == 0)
+                    ? 0
+                    : locators.Max(locator => locator.Timeout);
+            }
         }
 
         internal override Locator CloneCore()
