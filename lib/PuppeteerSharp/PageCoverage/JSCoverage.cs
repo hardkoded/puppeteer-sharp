@@ -51,26 +51,31 @@ namespace PuppeteerSharp.PageCoverage
             _reportAnonymousScripts = options.ReportAnonymousScripts;
             _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
             _useBlockCoverage = options.UseBlockCoverage;
-            _enabled = true;
-            Interlocked.Increment(ref _generation);
-            _scriptURLs.Clear();
-            _scriptSources.Clear();
-
-            // A new queue per session, so a stop() of an earlier session never waits for this one.
-            _scriptParsedTasks = new ConcurrentQueue<Task>();
-
-            if (_subscriptions != null)
+            EventHandler<MessageEventArgs> subscriptions;
+            CDPSession client;
+            lock (_stateLock)
             {
-                _subscribedClient.MessageReceived -= _subscriptions;
-            }
+                _enabled = true;
+                Interlocked.Increment(ref _generation);
+                _scriptURLs.Clear();
+                _scriptSources.Clear();
 
-            var subscriptions = new EventHandler<MessageEventArgs>(
-                new Subscription(this).OnMessage
-            );
-            var client = _client;
-            _subscriptions = subscriptions;
-            _subscribedClient = client;
-            client.MessageReceived += subscriptions;
+                // A new queue per session, so a stop() of an earlier session never waits for this one.
+                _scriptParsedTasks = new ConcurrentQueue<Task>();
+
+                if (_subscriptions != null)
+                {
+                    _subscribedClient.MessageReceived -= _subscriptions;
+                }
+
+                subscriptions = new EventHandler<MessageEventArgs>(
+                    new Subscription(this).OnMessage
+                );
+                client = _client;
+                _subscriptions = subscriptions;
+                _subscribedClient = client;
+                client.MessageReceived += subscriptions;
+            }
 
             try
             {
@@ -95,11 +100,14 @@ namespace PuppeteerSharp.PageCoverage
             catch
             {
                 client.MessageReceived -= subscriptions;
-                if (ReferenceEquals(_subscriptions, subscriptions))
+                lock (_stateLock)
                 {
-                    _enabled = false;
-                    Interlocked.Increment(ref _generation);
-                    _subscriptions = null;
+                    if (ReferenceEquals(_subscriptions, subscriptions))
+                    {
+                        _enabled = false;
+                        Interlocked.Increment(ref _generation);
+                        _subscriptions = null;
+                    }
                 }
 
                 throw;
@@ -140,10 +148,13 @@ namespace PuppeteerSharp.PageCoverage
                     subscribedClient.MessageReceived -= subscriptions;
                 }
 
-                if (ReferenceEquals(_subscriptions, subscriptions))
+                lock (_stateLock)
                 {
-                    isCurrentSession = true;
-                    _subscriptions = null;
+                    if (ReferenceEquals(_subscriptions, subscriptions))
+                    {
+                        isCurrentSession = true;
+                        _subscriptions = null;
+                    }
                 }
             }
 
