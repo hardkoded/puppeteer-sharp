@@ -124,7 +124,8 @@ namespace PuppeteerSharp
                         .ConfigureAwait(false);
                 }
 
-                var points = await EvaluateFunctionAsync<decimal[]>(
+                var points = await ((Frame)page.MainFrame)
+                    .IsolatedRealm.EvaluateFunctionAsync<decimal[]>(
                         @"() => {
                     if (!window.visualViewport) {
                         throw new Error('window.visualViewport is not supported.');

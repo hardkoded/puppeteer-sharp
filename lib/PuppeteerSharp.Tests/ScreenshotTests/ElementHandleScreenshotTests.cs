@@ -260,6 +260,28 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             PuppeteerTest(
                 "screenshot.spec",
                 "Screenshots ElementHandle.screenshot",
+                "should work for an element in an iframe below the fold"
+            )
+        ]
+        public Task ShouldWorkForAnElementInAnIframeBelowTheFold() =>
+            ElementInIframeBelowTheFoldAsync(TestConstants.ServerUrl);
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "Screenshots ElementHandle.screenshot",
+                "should work for an element in a cross-process iframe below the fold"
+            )
+        ]
+        public Task ShouldWorkForAnElementInACrossProcessIframeBelowTheFold() =>
+            ElementInIframeBelowTheFoldAsync(TestConstants.CrossProcessUrl);
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "Screenshots ElementHandle.screenshot",
                 "should use element clip"
             )
         ]
@@ -317,6 +339,53 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             var elementHandle = await page.QuerySelectorAsync(".box:nth-of-type(3)");
             var screenshot = await elementHandle.ScreenshotDataAsync();
             Assert.That(screenshot, Is.Not.Empty);
+        }
+
+        private async Task ElementInIframeBelowTheFoldAsync(string prefix)
+        {
+            await Page.SetViewportAsync(
+                new ViewPortOptions
+                {
+                    Width = 500,
+                    Height = 500,
+                    DeviceScaleFactor = 1,
+                }
+            );
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Page.SetContentAsync(
+                @"
+                <style>
+                    body {
+                        margin: 0;
+                    }
+                    iframe {
+                        display: block;
+                        margin-top: 1000px;
+                        border: none;
+                    }
+                </style>
+                "
+            );
+            var frame = await FrameUtils.AttachFrameAsync(Page, "frame1", prefix + "/empty.html");
+            await frame.SetContentAsync(
+                @"
+                <style>
+                    div {
+                        border: 2px solid blue;
+                        background: green;
+                        width: 50px;
+                        height: 50px;
+                    }
+                </style>
+                <div></div>
+                "
+            );
+            var elementHandle = await frame.QuerySelectorAsync("div");
+            var screenshot = await elementHandle.ScreenshotDataAsync();
+            Assert.That(
+                ScreenshotHelper.PixelMatch("screenshot-element-padding-border.png", screenshot),
+                Is.True
+            );
         }
     }
 }
