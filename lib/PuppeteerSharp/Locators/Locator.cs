@@ -78,6 +78,11 @@ namespace PuppeteerSharp.Locators
         /// <returns>A new locator that resolves to the first matching locator's result.</returns>
         public static Locator Race(params Locator[] locators)
         {
+            if (locators == null)
+            {
+                throw new ArgumentNullException(nameof(locators));
+            }
+
             return new RaceLocator(locators);
         }
 
