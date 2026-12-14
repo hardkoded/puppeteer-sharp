@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp.Messaging;
@@ -13,10 +14,14 @@ namespace PuppeteerSharp.PageCoverage
     {
         private readonly ConcurrentDictionary<string, (string Url, string Source)> _stylesheets =
             new();
-        private readonly DeferredTaskQueue _callbackQueue = new();
         private readonly ILogger _logger;
+        private readonly object _stateLock = new();
 
+        private DeferredTaskQueue _callbackQueue = new();
         private CDPSession _client;
+        private int _generation;
+        private EventHandler<MessageEventArgs> _eventListeners;
+        private CDPSession _subscribedClient;
         private bool _enabled;
         private bool _resetOnNavigation;
 
@@ -24,52 +29,128 @@ namespace PuppeteerSharp.PageCoverage
         {
             _client = client;
             _enabled = false;
-            _logger = _client.Connection.LoggerFactory.CreateLogger<CSSCoverage>();
+            _logger = _client.LoggerFactory.CreateLogger<CSSCoverage>();
             _resetOnNavigation = false;
         }
 
         internal void UpdateClient(CDPSession client) => _client = client;
 
-        internal Task StartAsync(CoverageStartOptions options)
+        internal async Task StartAsync(CoverageStartOptions options)
         {
-            if (_enabled)
+            EventHandler<MessageEventArgs> eventListeners;
+            CDPSession client;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("CSSCoverage is already enabled");
+                if (_enabled)
+                {
+                    throw new InvalidOperationException("CSSCoverage is already enabled");
+                }
+
+                _resetOnNavigation = options.ResetOnNavigation;
+                _enabled = true;
+                Interlocked.Increment(ref _generation);
+                _stylesheets.Clear();
+
+                // A new queue per session, so a stop() of an earlier session never waits for this one.
+                _callbackQueue = new DeferredTaskQueue();
+
+                if (_eventListeners != null)
+                {
+                    _subscribedClient.MessageReceived -= _eventListeners;
+                }
+
+                eventListeners = new EventHandler<MessageEventArgs>(
+                    new Subscription(this).OnMessage
+                );
+                client = _client;
+                _eventListeners = eventListeners;
+                _subscribedClient = client;
+                client.MessageReceived += eventListeners;
             }
 
-            _resetOnNavigation = options.ResetOnNavigation;
-            _enabled = true;
-            _stylesheets.Clear();
+            try
+            {
+                await Task.WhenAll(
+                        _client.SendAsync("DOM.enable"),
+                        _client.SendAsync("CSS.enable"),
+                        _client.SendAsync("CSS.startRuleUsageTracking")
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                client.MessageReceived -= eventListeners;
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_eventListeners, eventListeners))
+                    {
+                        _enabled = false;
+                        Interlocked.Increment(ref _generation);
+                        _eventListeners = null;
+                    }
+                }
 
-            _client.MessageReceived += Client_MessageReceived;
-
-            return Task.WhenAll(
-                _client.SendAsync("DOM.enable"),
-                _client.SendAsync("CSS.enable"),
-                _client.SendAsync("CSS.startRuleUsageTracking")
-            );
+                throw;
+            }
         }
 
         internal async Task<CoverageEntry[]> StopAsync()
         {
-            if (!_enabled)
+            EventHandler<MessageEventArgs> eventListeners;
+            CDPSession subscribedClient;
+            DeferredTaskQueue callbackQueue;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("CSSCoverage is not enabled");
+                if (!_enabled)
+                {
+                    throw new InvalidOperationException("CSSCoverage is not enabled");
+                }
+
+                // Capture the session together with the transition, so a start() cannot replace it first.
+                _enabled = false;
+                eventListeners = _eventListeners;
+                subscribedClient = _subscribedClient;
+                callbackQueue = _callbackQueue;
             }
 
-            _enabled = false;
+            CSSStopRuleUsageTrackingResponse trackingResponse;
+            try
+            {
+                trackingResponse = await _client
+                    .SendAsync<CSSStopRuleUsageTrackingResponse>("CSS.stopRuleUsageTracking")
+                    .ConfigureAwait(false);
 
-            var trackingResponse = await _client
-                .SendAsync<CSSStopRuleUsageTrackingResponse>("CSS.stopRuleUsageTracking")
-                .ConfigureAwait(false);
+                // Wait until we've stopped CSS tracking before stopping listening for messages and finishing up, so that
+                // any pending OnStyleSheetAddedAsync tasks can collect the remaining style sheet coverage.
+                if (eventListeners != null)
+                {
+                    subscribedClient.MessageReceived -= eventListeners;
+                }
 
-            // Wait until we've stopped CSS tracking before stopping listening for messages and finishing up, so that
-            // any pending OnStyleSheetAddedAsync tasks can collect the remaining style sheet coverage.
-            _client.MessageReceived -= Client_MessageReceived;
-            await _callbackQueue.DrainAsync().ConfigureAwait(false);
+                await callbackQueue.DrainAsync().ConfigureAwait(false);
 
-            await Task.WhenAll(_client.SendAsync("CSS.disable"), _client.SendAsync("DOM.disable"))
-                .ConfigureAwait(false);
+                await Task.WhenAll(
+                        _client.SendAsync("CSS.disable"),
+                        _client.SendAsync("DOM.disable")
+                    )
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                if (eventListeners != null)
+                {
+                    subscribedClient.MessageReceived -= eventListeners;
+                }
+
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_eventListeners, eventListeners))
+                    {
+                        Interlocked.Increment(ref _generation);
+                        _eventListeners = null;
+                    }
+                }
+            }
 
             var styleSheetIdToCoverage = new Dictionary<string, List<CoverageRange>>();
             foreach (var entry in trackingResponse.RuleUsage)
@@ -150,6 +231,7 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
+            var generation = Volatile.Read(ref _generation);
             try
             {
                 var response = await _client
@@ -162,10 +244,18 @@ namespace PuppeteerSharp.PageCoverage
                     )
                     .ConfigureAwait(false);
 
-                _stylesheets.TryAdd(
-                    styleSheetAddedResponse.Header.StyleSheetId,
-                    (styleSheetAddedResponse.Header.SourceURL, response.Text)
-                );
+                lock (_stateLock)
+                {
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
+
+                    _stylesheets.TryAdd(
+                        styleSheetAddedResponse.Header.StyleSheetId,
+                        (styleSheetAddedResponse.Header.SourceURL, response.Text)
+                    );
+                }
             }
             catch (Exception ex)
             {
@@ -180,7 +270,19 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
-            _stylesheets.Clear();
+            lock (_stateLock)
+            {
+                Interlocked.Increment(ref _generation);
+                _stylesheets.Clear();
+            }
+        }
+
+        // Each start() needs its own delegate identity, so that removing a stale one never removes the
+        // handler of a later start().
+        private sealed class Subscription(CSSCoverage owner)
+        {
+            public void OnMessage(object sender, MessageEventArgs e) =>
+                owner.Client_MessageReceived(sender, e);
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp.Messaging;
@@ -14,10 +15,14 @@ namespace PuppeteerSharp.PageCoverage
     {
         private readonly ConcurrentDictionary<string, string> _scriptURLs = new();
         private readonly ConcurrentDictionary<string, string> _scriptSources = new();
-        private readonly ConcurrentQueue<Task> _scriptParsedTasks = new();
         private readonly ILogger _logger;
+        private readonly object _stateLock = new();
 
+        private ConcurrentQueue<Task> _scriptParsedTasks = new();
         private CDPSession _client;
+        private int _generation;
+        private EventHandler<MessageEventArgs> _subscriptions;
+        private CDPSession _subscribedClient;
         private bool _enabled;
         private bool _resetOnNavigation;
         private bool _reportAnonymousScripts;
@@ -28,74 +33,154 @@ namespace PuppeteerSharp.PageCoverage
         {
             _client = client;
             _enabled = false;
-            _logger = _client.Connection.LoggerFactory.CreateLogger<JSCoverage>();
+            _logger = _client.LoggerFactory.CreateLogger<JSCoverage>();
 
             _resetOnNavigation = false;
         }
 
         internal void UpdateClient(CDPSession client) => _client = client;
 
-        internal Task StartAsync(CoverageStartOptions options)
+        internal async Task StartAsync(CoverageStartOptions options)
         {
-            if (_enabled)
+            EventHandler<MessageEventArgs> subscriptions;
+            CDPSession client;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("JSCoverage is already enabled");
+                if (_enabled)
+                {
+                    throw new InvalidOperationException("JSCoverage is already enabled");
+                }
+
+                _resetOnNavigation = options.ResetOnNavigation;
+                _reportAnonymousScripts = options.ReportAnonymousScripts;
+                _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
+                _useBlockCoverage = options.UseBlockCoverage;
+                _enabled = true;
+                Interlocked.Increment(ref _generation);
+                _scriptURLs.Clear();
+                _scriptSources.Clear();
+
+                // A new queue per session, so a stop() of an earlier session never waits for this one.
+                _scriptParsedTasks = new ConcurrentQueue<Task>();
+
+                if (_subscriptions != null)
+                {
+                    _subscribedClient.MessageReceived -= _subscriptions;
+                }
+
+                subscriptions = new EventHandler<MessageEventArgs>(
+                    new Subscription(this).OnMessage
+                );
+                client = _client;
+                _subscriptions = subscriptions;
+                _subscribedClient = client;
+                client.MessageReceived += subscriptions;
             }
 
-            _resetOnNavigation = options.ResetOnNavigation;
-            _reportAnonymousScripts = options.ReportAnonymousScripts;
-            _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
-            _useBlockCoverage = options.UseBlockCoverage;
-            _enabled = true;
-            _scriptURLs.Clear();
-            _scriptSources.Clear();
-
-            while (_scriptParsedTasks.TryDequeue(out _)) { }
-
-            _client.MessageReceived += Client_MessageReceived;
-
-            return Task.WhenAll(
-                _client.SendAsync("Profiler.enable"),
-                _client.SendAsync(
-                    "Profiler.startPreciseCoverage",
-                    new ProfilerStartPreciseCoverageRequest
+            try
+            {
+                await Task.WhenAll(
+                        _client.SendAsync("Profiler.enable"),
+                        _client.SendAsync(
+                            "Profiler.startPreciseCoverage",
+                            new ProfilerStartPreciseCoverageRequest
+                            {
+                                CallCount = _includeRawScriptCoverage,
+                                Detailed = _useBlockCoverage,
+                            }
+                        ),
+                        _client.SendAsync("Debugger.enable"),
+                        _client.SendAsync(
+                            "Debugger.setSkipAllPauses",
+                            new DebuggerSetSkipAllPausesRequest { Skip = true }
+                        )
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                client.MessageReceived -= subscriptions;
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_subscriptions, subscriptions))
                     {
-                        CallCount = _includeRawScriptCoverage,
-                        Detailed = _useBlockCoverage,
+                        _enabled = false;
+                        Interlocked.Increment(ref _generation);
+                        _subscriptions = null;
                     }
-                ),
-                _client.SendAsync("Debugger.enable"),
-                _client.SendAsync(
-                    "Debugger.setSkipAllPauses",
-                    new DebuggerSetSkipAllPausesRequest { Skip = true }
-                )
-            );
+                }
+
+                throw;
+            }
         }
 
         internal async Task<JSCoverageEntry[]> StopAsync()
         {
-            if (!_enabled)
+            EventHandler<MessageEventArgs> subscriptions;
+            CDPSession subscribedClient;
+            ConcurrentQueue<Task> scriptParsedTasks;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("JSCoverage is not enabled");
+                if (!_enabled)
+                {
+                    throw new InvalidOperationException("JSCoverage is not enabled");
+                }
+
+                // Capture the session together with the transition, so a start() cannot replace it first.
+                _enabled = false;
+                subscriptions = _subscriptions;
+                subscribedClient = _subscribedClient;
+                scriptParsedTasks = _scriptParsedTasks;
             }
 
-            _enabled = false;
+            var isCurrentSession = false;
+            var stoppedGeneration = 0;
+            Task<ProfilerTakePreciseCoverageResponse> profileResponseTask;
+            try
+            {
+                profileResponseTask = _client.SendAsync<ProfilerTakePreciseCoverageResponse>(
+                    "Profiler.takePreciseCoverage"
+                );
+                await Task.WhenAll(
+                        profileResponseTask,
+                        _client.SendAsync("Profiler.stopPreciseCoverage"),
+                        _client.SendAsync("Profiler.disable"),
+                        _client.SendAsync("Debugger.disable")
+                    )
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                if (subscriptions != null)
+                {
+                    subscribedClient.MessageReceived -= subscriptions;
+                }
 
-            var profileResponseTask = _client.SendAsync<ProfilerTakePreciseCoverageResponse>(
-                "Profiler.takePreciseCoverage"
-            );
-            await Task.WhenAll(
-                    profileResponseTask,
-                    _client.SendAsync("Profiler.stopPreciseCoverage"),
-                    _client.SendAsync("Profiler.disable"),
-                    _client.SendAsync("Debugger.disable")
-                )
-                .ConfigureAwait(false);
-            _client.MessageReceived -= Client_MessageReceived;
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_subscriptions, subscriptions))
+                    {
+                        isCurrentSession = true;
+                        stoppedGeneration = Volatile.Read(ref _generation);
+                        _subscriptions = null;
+                    }
+                }
+            }
 
             // Chrome sends the script sources before the replies above, but the code that stores them
             // can still be waiting to run.
-            await Task.WhenAll(_scriptParsedTasks.ToArray()).ConfigureAwait(false);
+            await Task.WhenAll(scriptParsedTasks.ToArray()).ConfigureAwait(false);
+
+            // Responses that arrive from now on belong to a stopped session.
+            if (isCurrentSession)
+            {
+                // Only when no later session (or navigation reset) has changed the generation meanwhile.
+                Interlocked.CompareExchange(
+                    ref _generation,
+                    stoppedGeneration + 1,
+                    stoppedGeneration
+                );
+            }
 
             var coverage = new List<JSCoverageEntry>();
             foreach (var entry in profileResponseTask.Result.Result)
@@ -167,6 +252,7 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
+            var generation = Volatile.Read(ref _generation);
             try
             {
                 var response = await _client
@@ -178,8 +264,16 @@ namespace PuppeteerSharp.PageCoverage
                         }
                     )
                     .ConfigureAwait(false);
-                _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
-                _scriptSources.TryAdd(scriptParseResponse.ScriptId, response.ScriptSource);
+                lock (_stateLock)
+                {
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
+
+                    _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
+                    _scriptSources.TryAdd(scriptParseResponse.ScriptId, response.ScriptSource);
+                }
             }
             catch (Exception ex)
             {
@@ -194,8 +288,20 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
-            _scriptURLs.Clear();
-            _scriptSources.Clear();
+            lock (_stateLock)
+            {
+                Interlocked.Increment(ref _generation);
+                _scriptURLs.Clear();
+                _scriptSources.Clear();
+            }
+        }
+
+        // Each start() needs its own delegate identity, so that removing a stale one never removes the
+        // handler of a later start().
+        private sealed class Subscription(JSCoverage owner)
+        {
+            public void OnMessage(object sender, MessageEventArgs e) =>
+                owner.Client_MessageReceived(sender, e);
         }
     }
 }
