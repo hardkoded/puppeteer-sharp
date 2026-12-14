@@ -15,11 +15,13 @@ namespace PuppeteerSharp.PageCoverage
         private readonly ConcurrentDictionary<string, (string Url, string Source)> _stylesheets =
             new();
         private readonly ILogger _logger;
+        private readonly object _stateLock = new();
 
         private DeferredTaskQueue _callbackQueue = new();
         private CDPSession _client;
         private int _generation;
         private EventHandler<MessageEventArgs> _eventListeners;
+        private CDPSession _subscribedClient;
         private bool _enabled;
         private bool _resetOnNavigation;
 
@@ -50,14 +52,16 @@ namespace PuppeteerSharp.PageCoverage
 
             if (_eventListeners != null)
             {
-                _client.MessageReceived -= _eventListeners;
+                _subscribedClient.MessageReceived -= _eventListeners;
             }
 
             var eventListeners = new EventHandler<MessageEventArgs>(
                 new Subscription(this).OnMessage
             );
+            var client = _client;
             _eventListeners = eventListeners;
-            _client.MessageReceived += eventListeners;
+            _subscribedClient = client;
+            client.MessageReceived += eventListeners;
 
             try
             {
@@ -70,7 +74,7 @@ namespace PuppeteerSharp.PageCoverage
             }
             catch
             {
-                _client.MessageReceived -= eventListeners;
+                client.MessageReceived -= eventListeners;
                 if (ReferenceEquals(_eventListeners, eventListeners))
                 {
                     _enabled = false;
@@ -92,6 +96,7 @@ namespace PuppeteerSharp.PageCoverage
             _enabled = false;
 
             var eventListeners = _eventListeners;
+            var subscribedClient = _subscribedClient;
             var callbackQueue = _callbackQueue;
             CSSStopRuleUsageTrackingResponse trackingResponse;
             try
@@ -104,7 +109,7 @@ namespace PuppeteerSharp.PageCoverage
                 // any pending OnStyleSheetAddedAsync tasks can collect the remaining style sheet coverage.
                 if (eventListeners != null)
                 {
-                    _client.MessageReceived -= eventListeners;
+                    subscribedClient.MessageReceived -= eventListeners;
                 }
 
                 await callbackQueue.DrainAsync().ConfigureAwait(false);
@@ -119,7 +124,7 @@ namespace PuppeteerSharp.PageCoverage
             {
                 if (eventListeners != null)
                 {
-                    _client.MessageReceived -= eventListeners;
+                    subscribedClient.MessageReceived -= eventListeners;
                 }
 
                 if (ReferenceEquals(_eventListeners, eventListeners))
@@ -221,15 +226,18 @@ namespace PuppeteerSharp.PageCoverage
                     )
                     .ConfigureAwait(false);
 
-                if (generation != Volatile.Read(ref _generation))
+                lock (_stateLock)
                 {
-                    return;
-                }
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
 
-                _stylesheets.TryAdd(
-                    styleSheetAddedResponse.Header.StyleSheetId,
-                    (styleSheetAddedResponse.Header.SourceURL, response.Text)
-                );
+                    _stylesheets.TryAdd(
+                        styleSheetAddedResponse.Header.StyleSheetId,
+                        (styleSheetAddedResponse.Header.SourceURL, response.Text)
+                    );
+                }
             }
             catch (Exception ex)
             {
@@ -244,8 +252,11 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
-            Interlocked.Increment(ref _generation);
-            _stylesheets.Clear();
+            lock (_stateLock)
+            {
+                Interlocked.Increment(ref _generation);
+                _stylesheets.Clear();
+            }
         }
 
         // Each start() needs its own delegate identity, so that removing a stale one never removes the

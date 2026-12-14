@@ -16,11 +16,13 @@ namespace PuppeteerSharp.PageCoverage
         private readonly ConcurrentDictionary<string, string> _scriptURLs = new();
         private readonly ConcurrentDictionary<string, string> _scriptSources = new();
         private readonly ILogger _logger;
+        private readonly object _stateLock = new();
 
         private ConcurrentQueue<Task> _scriptParsedTasks = new();
         private CDPSession _client;
         private int _generation;
         private EventHandler<MessageEventArgs> _subscriptions;
+        private CDPSession _subscribedClient;
         private bool _enabled;
         private bool _resetOnNavigation;
         private bool _reportAnonymousScripts;
@@ -59,14 +61,16 @@ namespace PuppeteerSharp.PageCoverage
 
             if (_subscriptions != null)
             {
-                _client.MessageReceived -= _subscriptions;
+                _subscribedClient.MessageReceived -= _subscriptions;
             }
 
             var subscriptions = new EventHandler<MessageEventArgs>(
                 new Subscription(this).OnMessage
             );
+            var client = _client;
             _subscriptions = subscriptions;
-            _client.MessageReceived += subscriptions;
+            _subscribedClient = client;
+            client.MessageReceived += subscriptions;
 
             try
             {
@@ -90,7 +94,7 @@ namespace PuppeteerSharp.PageCoverage
             }
             catch
             {
-                _client.MessageReceived -= subscriptions;
+                client.MessageReceived -= subscriptions;
                 if (ReferenceEquals(_subscriptions, subscriptions))
                 {
                     _enabled = false;
@@ -112,6 +116,7 @@ namespace PuppeteerSharp.PageCoverage
             _enabled = false;
 
             var subscriptions = _subscriptions;
+            var subscribedClient = _subscribedClient;
             var scriptParsedTasks = _scriptParsedTasks;
             var isCurrentSession = false;
             Task<ProfilerTakePreciseCoverageResponse> profileResponseTask;
@@ -132,7 +137,7 @@ namespace PuppeteerSharp.PageCoverage
             {
                 if (subscriptions != null)
                 {
-                    _client.MessageReceived -= subscriptions;
+                    subscribedClient.MessageReceived -= subscriptions;
                 }
 
                 if (ReferenceEquals(_subscriptions, subscriptions))
@@ -149,7 +154,14 @@ namespace PuppeteerSharp.PageCoverage
             // Responses that arrive from now on belong to a stopped session.
             if (isCurrentSession)
             {
-                Interlocked.Increment(ref _generation);
+                lock (_stateLock)
+                {
+                    // A start() that ran meanwhile owns the generation now.
+                    if (_subscriptions == null)
+                    {
+                        Interlocked.Increment(ref _generation);
+                    }
+                }
             }
 
             var coverage = new List<JSCoverageEntry>();
@@ -234,13 +246,16 @@ namespace PuppeteerSharp.PageCoverage
                         }
                     )
                     .ConfigureAwait(false);
-                if (generation != Volatile.Read(ref _generation))
+                lock (_stateLock)
                 {
-                    return;
-                }
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
 
-                _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
-                _scriptSources.TryAdd(scriptParseResponse.ScriptId, response.ScriptSource);
+                    _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
+                    _scriptSources.TryAdd(scriptParseResponse.ScriptId, response.ScriptSource);
+                }
             }
             catch (Exception ex)
             {
@@ -255,9 +270,12 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
-            Interlocked.Increment(ref _generation);
-            _scriptURLs.Clear();
-            _scriptSources.Clear();
+            lock (_stateLock)
+            {
+                Interlocked.Increment(ref _generation);
+                _scriptURLs.Clear();
+                _scriptSources.Clear();
+            }
         }
 
         // Each start() needs its own delegate identity, so that removing a stale one never removes the
