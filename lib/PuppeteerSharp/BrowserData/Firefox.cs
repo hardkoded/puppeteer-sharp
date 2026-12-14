@@ -151,7 +151,6 @@ namespace PuppeteerSharp.BrowserData
             BackupFile(userPath);
             BackupFile(prefsPath);
             File.WriteAllText(userPath, lines);
-            File.WriteAllText(prefsPath, string.Empty);
         }
 
         private static string SerializePreferenceValue(object value) =>
