@@ -42,19 +42,19 @@ namespace PuppeteerSharp.PageCoverage
 
         internal async Task StartAsync(CoverageStartOptions options)
         {
-            if (_enabled)
-            {
-                throw new InvalidOperationException("JSCoverage is already enabled");
-            }
-
-            _resetOnNavigation = options.ResetOnNavigation;
-            _reportAnonymousScripts = options.ReportAnonymousScripts;
-            _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
-            _useBlockCoverage = options.UseBlockCoverage;
             EventHandler<MessageEventArgs> subscriptions;
             CDPSession client;
             lock (_stateLock)
             {
+                if (_enabled)
+                {
+                    throw new InvalidOperationException("JSCoverage is already enabled");
+                }
+
+                _resetOnNavigation = options.ResetOnNavigation;
+                _reportAnonymousScripts = options.ReportAnonymousScripts;
+                _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
+                _useBlockCoverage = options.UseBlockCoverage;
                 _enabled = true;
                 Interlocked.Increment(ref _generation);
                 _scriptURLs.Clear();
@@ -116,17 +116,25 @@ namespace PuppeteerSharp.PageCoverage
 
         internal async Task<JSCoverageEntry[]> StopAsync()
         {
-            if (!_enabled)
+            EventHandler<MessageEventArgs> subscriptions;
+            CDPSession subscribedClient;
+            ConcurrentQueue<Task> scriptParsedTasks;
+            lock (_stateLock)
             {
-                throw new InvalidOperationException("JSCoverage is not enabled");
+                if (!_enabled)
+                {
+                    throw new InvalidOperationException("JSCoverage is not enabled");
+                }
+
+                // Capture the session together with the transition, so a start() cannot replace it first.
+                _enabled = false;
+                subscriptions = _subscriptions;
+                subscribedClient = _subscribedClient;
+                scriptParsedTasks = _scriptParsedTasks;
             }
 
-            _enabled = false;
-
-            var subscriptions = _subscriptions;
-            var subscribedClient = _subscribedClient;
-            var scriptParsedTasks = _scriptParsedTasks;
             var isCurrentSession = false;
+            var stoppedGeneration = 0;
             Task<ProfilerTakePreciseCoverageResponse> profileResponseTask;
             try
             {
@@ -153,6 +161,7 @@ namespace PuppeteerSharp.PageCoverage
                     if (ReferenceEquals(_subscriptions, subscriptions))
                     {
                         isCurrentSession = true;
+                        stoppedGeneration = Volatile.Read(ref _generation);
                         _subscriptions = null;
                     }
                 }
@@ -165,14 +174,12 @@ namespace PuppeteerSharp.PageCoverage
             // Responses that arrive from now on belong to a stopped session.
             if (isCurrentSession)
             {
-                lock (_stateLock)
-                {
-                    // A start() that ran meanwhile owns the generation now.
-                    if (_subscriptions == null)
-                    {
-                        Interlocked.Increment(ref _generation);
-                    }
-                }
+                // Only when no later session (or navigation reset) has changed the generation meanwhile.
+                Interlocked.CompareExchange(
+                    ref _generation,
+                    stoppedGeneration + 1,
+                    stoppedGeneration
+                );
             }
 
             var coverage = new List<JSCoverageEntry>();
