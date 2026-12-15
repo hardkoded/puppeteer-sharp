@@ -802,9 +802,16 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
                 : await ((LazyArg)arg)(this).ConfigureAwait(false);
         }
 
-        if (arg is null or string or IJSHandle || arg is not IEnumerable enumerable)
+        if (arg is null or string or IJSHandle)
         {
             return arg;
+        }
+
+        if (arg is not IEnumerable enumerable)
+        {
+            // A deferred value may return the same mutable object more than once.
+            // Serialize it now, so each occurrence keeps the state it had when it resolved.
+            return chain.Count > 0 && arg is not LocalValue ? BidiSerializer.Serialize(arg) : arg;
         }
 
         if (path.Exists(p => ReferenceEquals(p, arg)))

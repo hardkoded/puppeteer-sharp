@@ -47,6 +47,8 @@ internal static class BidiSerializer
         {
             case null:
                 return LocalValue.Null;
+            case LocalValue localValue:
+                return localValue;
             case IJSHandle:
                 throw new PuppeteerException(
                     "Unable to make function call. Are you passing a nested JSHandle?"
