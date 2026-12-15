@@ -63,6 +63,10 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public abstract Task CloseAsync();
 
+        /// <inheritdoc/>
+        public virtual Task<IPage> LoadAsync(LoadTargetOptions options = null) =>
+            throw new NotSupportedException("Loading a target is not supported.");
+
         internal void AddChildTarget(CdpTarget target)
         {
             target.SetParentTarget((CdpTarget)this);
