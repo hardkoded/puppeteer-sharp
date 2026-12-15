@@ -817,10 +817,16 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         {
             if (arg is IDictionary dictionary)
             {
-                var copy = new Dictionary<object, object>();
+                var copy = new Dictionary<string, object>();
                 foreach (DictionaryEntry entry in dictionary)
                 {
-                    copy[entry.Key] = await ResolveNestedDeferredAsync(entry.Value, path)
+                    var key = entry.Key?.ToString();
+                    if (key == null)
+                    {
+                        continue;
+                    }
+
+                    copy[key] = await ResolveNestedDeferredAsync(entry.Value, path)
                         .ConfigureAwait(false);
                 }
 
