@@ -48,14 +48,11 @@ namespace PuppeteerSharp.Tests.EvaluationTests
         public async Task ShouldTransferBigIntInObjects()
         {
             var result = await Page.EvaluateFunctionAsync<JsonElement>(
-                "a => a",
+                "a => ({ a: typeof a.a === 'bigint' && a.a === 42n ? 42 : -1, b: typeof a.nested.b === 'bigint' && a.nested.b === 99n ? 99 : -1 })",
                 new { a = new BigInteger(42), nested = new { b = new BigInteger(99) } }
             );
             Assert.That(result.GetProperty("a").GetRawText(), Is.EqualTo("42"));
-            Assert.That(
-                result.GetProperty("nested").GetProperty("b").GetRawText(),
-                Is.EqualTo("99")
-            );
+            Assert.That(result.GetProperty("b").GetRawText(), Is.EqualTo("99"));
         }
 
         [Test]
