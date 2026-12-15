@@ -779,7 +779,54 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
                 return ((IObjectReferenceRemoteValue)elementHandle.Value).ToRemoteObjectReference();
         }
 
-        return BidiSerializer.Serialize(arg);
+        var resolved = new Dictionary<object, object>(ReferenceComparer.Instance);
+        await ResolveNestedDeferredAsync(arg, resolved, []).ConfigureAwait(false);
+        return BidiSerializer.Serialize(arg, resolved);
+    }
+
+    // Deferred values (TaskCompletionSource, LazyArg) nested in lists and dictionaries
+    // are awaited here, so the synchronous serializer never reads an incomplete task.
+    private async Task ResolveNestedDeferredAsync(
+        object arg,
+        Dictionary<object, object> resolved,
+        List<object> path
+    )
+    {
+        if (arg is null or string || arg is JSHandle)
+        {
+            return;
+        }
+
+        if (arg is not IEnumerable enumerable || path.Exists(p => ReferenceEquals(p, arg)))
+        {
+            return;
+        }
+
+        path.Add(arg);
+        try
+        {
+            var items = arg is IDictionary dictionary ? dictionary.Values : enumerable;
+            foreach (var item in items)
+            {
+                var value = item;
+                if (value is TaskCompletionSource<object> tcs)
+                {
+                    value = await tcs.Task.ConfigureAwait(false);
+                    resolved[item] = value;
+                }
+                else if (value is LazyArg lazyArg)
+                {
+                    value = await lazyArg(this).ConfigureAwait(false);
+                    resolved[item] = value;
+                }
+
+                await ResolveNestedDeferredAsync(value, resolved, path).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            path.RemoveAt(path.Count - 1);
+        }
     }
 
     private void ValidateHandle(BidiJSHandle handle)
