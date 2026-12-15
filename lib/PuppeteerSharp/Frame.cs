@@ -196,7 +196,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            return await handle.SelectAsync(values).ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                return await handle.SelectAsync(values).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc/>
@@ -369,8 +372,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            await handle.ClickAsync(options).ConfigureAwait(false);
-            await handle.DisposeAsync().ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                await handle.ClickAsync(options).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc/>
@@ -383,7 +388,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            await handle.HoverAsync().ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                await handle.HoverAsync().ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc/>
@@ -396,7 +404,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            await handle.FocusAsync().ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                await handle.FocusAsync().ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc/>
@@ -408,8 +419,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            await handle.TapAsync().ConfigureAwait(false);
-            await handle.DisposeAsync().ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                await handle.TapAsync().ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc/>
@@ -422,7 +435,10 @@ namespace PuppeteerSharp
                 throw new SelectorException($"No node found for selector: {selector}", selector);
             }
 
-            await handle.TypeAsync(text, options).ConfigureAwait(false);
+            await using (handle.ConfigureAwait(false))
+            {
+                await handle.TypeAsync(text, options).ConfigureAwait(false);
+            }
         }
 
         /// <inheritdoc />
