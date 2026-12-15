@@ -942,17 +942,26 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
 
         seen.Add(arg);
 
-        var dict = new Dictionary<string, LocalValue>();
-        var properties = arg.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-
-        foreach (var prop in properties)
+        try
         {
-            var value = prop.GetValue(arg);
-            var key = ToCamelCase(prop.Name);
-            dict[key] = SerializeValue(value, seen);
-        }
+            var dict = new Dictionary<string, LocalValue>();
+            var properties = arg.GetType()
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
-        return LocalValue.Object(dict);
+            foreach (var prop in properties)
+            {
+                var value = prop.GetValue(arg);
+                var key = ToCamelCase(prop.Name);
+                dict[key] = SerializeValue(value, seen);
+            }
+
+            return LocalValue.Object(dict);
+        }
+        finally
+        {
+            // Only objects on the current path are recursive. Shared references are fine.
+            seen.RemoveAt(seen.Count - 1);
+        }
     }
 
     private async Task<LocalValue> SerializeDictionaryAsync(IDictionary dictionary)

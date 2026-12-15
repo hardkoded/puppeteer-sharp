@@ -1326,6 +1326,21 @@
     "comment": "CDP serialization does not work with RegEx"
   },
   {
+    "testIdPattern": "[evaluation.spec] Evaluation specs Page.evaluate should transfer BigInt in objects",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "cdp"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "CDP serializes object arguments with JSON.stringify, so BigInt inside objects cannot be transferred. WebDriver BiDi serialization supports this case."
+  },
+  {
     "testIdPattern": "[evaluation.spec] Evaluation specs Page.evaluate should transfer RegEx",
     "platforms": [
       "darwin",
