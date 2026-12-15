@@ -809,14 +809,11 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             foreach (var item in items)
             {
                 var value = item;
-                if (value is TaskCompletionSource<object> tcs)
+                while (value is TaskCompletionSource<object> or LazyArg)
                 {
-                    value = await tcs.Task.ConfigureAwait(false);
-                    resolved[item] = value;
-                }
-                else if (value is LazyArg lazyArg)
-                {
-                    value = await lazyArg(this).ConfigureAwait(false);
+                    value = value is TaskCompletionSource<object> tcs
+                        ? await tcs.Task.ConfigureAwait(false)
+                        : await ((LazyArg)value)(this).ConfigureAwait(false);
                     resolved[item] = value;
                 }
 
