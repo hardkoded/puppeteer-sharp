@@ -151,11 +151,12 @@ namespace PuppeteerSharp
         /// <remarks>
         /// <para>
         /// If the tab already has a primary page target (for example, it is already loaded or crashed), returns its
-        /// <see cref="IPage"/> without reloading.
+        /// <see cref="IPage"/> without reloading, even when the <see cref="LoadTargetOptions.CancellationToken"/> is already canceled.
         /// </para>
         /// <para>
         /// Throws if the target is not of type <c>"tab"</c> or is already closed. Rejects if the tab closes or the browser
-        /// disconnects while loading, if the load times out, or if the <see cref="LoadTargetOptions.CancellationToken"/> is canceled.
+        /// disconnects while loading, if the load times out, or if the <see cref="LoadTargetOptions.CancellationToken"/> is canceled
+        /// while waiting for the tab's primary child target. Cancellation does not interrupt the page initialization that follows that wait.
         /// </para>
         /// <para>
         /// Only supported for Chrome and the CDP protocol. With WebDriver BiDi, throws <see cref="NotSupportedException"/>.

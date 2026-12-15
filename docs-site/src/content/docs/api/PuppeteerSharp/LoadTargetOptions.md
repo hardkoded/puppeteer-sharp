@@ -38,7 +38,7 @@ public CancellationToken CancellationToken { get; set; }
 ```
 
 
-Gets or sets a [CancellationToken](#PuppeteerSharp_LoadTargetOptions_CancellationToken) that allows you to cancel the load wait.
+Gets or sets a [CancellationToken](#PuppeteerSharp_LoadTargetOptions_CancellationToken) that allows you to cancel the wait for the tab's primary child target.
 
 **Value:** [CancellationToken](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken)
 
@@ -55,7 +55,7 @@ public int? Timeout { get; set; }
 ```
 
 
-Gets or sets the maximum wait time in milliseconds. Defaults to 30 seconds. Pass `0` to disable the timeout.
+Gets or sets the maximum time in milliseconds to wait for the tab's primary child target. It does not cover the page initialization that follows. Defaults to 30 seconds. Pass `0` to disable the timeout.
 
 **Value:** [int?](https://learn.microsoft.com/dotnet/api/system.int32)
 

@@ -307,20 +307,21 @@ Loads an unloaded `"tab"` target without focusing the tab, and returns its [IPag
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns the [IPage](/api/PuppeteerSharp/IPage/) of the loaded tab.
 
 If the tab already has a primary page target (for example, it is already loaded or crashed), returns its
-[IPage](/api/PuppeteerSharp/IPage/) without reloading.
+[IPage](/api/PuppeteerSharp/IPage/) without reloading, even when the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is already canceled.
 
 
 
 
 Throws if the target is not of type `"tab"` or is already closed. Rejects if the tab closes or the browser
-disconnects while loading, if the load times out, or if the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is canceled.
+disconnects while loading, if the load times out, or if the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is canceled
+while waiting for the tab's primary child target. Cancellation does not interrupt the page initialization that follows that wait.
 
 
 
 
 Only supported for Chrome and the CDP protocol. With WebDriver BiDi, throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L166)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ITarget.cs#L167)
 
 <a id="PuppeteerSharp_ITarget_PageAsync_"></a>
 <a id="PuppeteerSharp_ITarget_PageAsync"></a>
