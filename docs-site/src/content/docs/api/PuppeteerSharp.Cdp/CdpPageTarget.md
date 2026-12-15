@@ -51,7 +51,7 @@ regular page target, use [PageAsync()](/api/PuppeteerSharp/ITarget/#PuppeteerSha
 For a `"tab"` target, forces a page for the child target that shows the content of the tab, and throws
 if the tab has no such child yet. Throws for a target with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L39)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L40)
 
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_CheckIfInitialized_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPageTarget_CheckIfInitialized"></a>
@@ -87,4 +87,4 @@ Returns the [IPage](/api/PuppeteerSharp/IPage/) of the target, or `null` if the 
 - A target with the `"prerender"` [Subtype](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Subtype) returns `null`. After Chrome activates the prerendered page, the target returns the [IPage](/api/PuppeteerSharp/IPage/) of the tab.
 - Targets that are not of type `"page"`, `"tab"`, `"webview"` or `"background_page"` return `null`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L60)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPageTarget.cs#L61)

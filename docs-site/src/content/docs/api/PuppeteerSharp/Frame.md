@@ -237,7 +237,7 @@ Adds a `<script>` tag into the page with the desired url or content.
 
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the added tag when the script's onload fires or when the script content was injected into frame.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L248)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L251)
 
 <a id="PuppeteerSharp_Frame_AddStyleTagAsync_"></a>
 <a id="PuppeteerSharp_Frame_AddStyleTagAsync_PuppeteerSharp_AddTagOptions_"></a>
@@ -260,7 +260,7 @@ Adds a `<link rel="stylesheet">` tag into the page with the desired url or a `<l
 
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the added tag when the stylesheet's onload fires or when the CSS content was injected into frame.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L245)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L248)
 
 <a id="PuppeteerSharp_Frame_ClickAsync_"></a>
 <a id="PuppeteerSharp_Frame_ClickAsync_System_String_PuppeteerSharp_Input_ClickOptions_"></a>
@@ -290,7 +290,7 @@ Fetches an element with `selector`, scrolls it into view if needed, and then use
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L363)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L366)
 
 <a id="PuppeteerSharp_Frame_EvaluateExpressionAsync_"></a>
 <a id="PuppeteerSharp_Frame_EvaluateExpressionAsync_System_String_"></a>
@@ -491,7 +491,7 @@ Retrieves the list of extension realms within this frame.
 
 **Returns:** [IReadOnlyList&lt;Realm&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1) — A list of [Realm](/api/PuppeteerSharp/Realm/) instances representing extension execution contexts.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L472)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L488)
 
 <a id="PuppeteerSharp_Frame_FocusAsync_"></a>
 <a id="PuppeteerSharp_Frame_FocusAsync_System_String_"></a>
@@ -520,7 +520,7 @@ Fetches an element with `selector` and focuses it.
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L390)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L398)
 
 <a id="PuppeteerSharp_Frame_FrameElementAsync_"></a>
 <a id="PuppeteerSharp_Frame_FrameElementAsync"></a>
@@ -537,7 +537,7 @@ The frame element associated with this frame (if any).
 
 **Returns:** [Task&lt;ElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the frame element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L429)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L445)
 
 <a id="PuppeteerSharp_Frame_GetContentAsync_"></a>
 <a id="PuppeteerSharp_Frame_GetContentAsync_PuppeteerSharp_GetContentOptions_"></a>
@@ -560,7 +560,7 @@ Gets the full HTML contents of the page, including the doctype.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the HTML content.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L325)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L328)
 
 <a id="PuppeteerSharp_Frame_GetDeviceRequestPromptManager_"></a>
 <a id="PuppeteerSharp_Frame_GetDeviceRequestPromptManager"></a>
@@ -577,7 +577,7 @@ Gets the prompts manager for the current client.
 
 **Returns:** [DeviceRequestPromptManager](/api/PuppeteerSharp/DeviceRequestPromptManager/) — The [DeviceRequestPromptManager](/api/PuppeteerSharp/DeviceRequestPromptManager/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L535)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L551)
 
 <a id="PuppeteerSharp_Frame_GetTitleAsync_"></a>
 <a id="PuppeteerSharp_Frame_GetTitleAsync"></a>
@@ -594,7 +594,7 @@ Returns page's title.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — page's title.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L359)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L362)
 
 <a id="PuppeteerSharp_Frame_GoToAsync_"></a>
 <a id="PuppeteerSharp_Frame_GoToAsync_System_String_PuppeteerSharp_NavigationOptions_"></a>
@@ -687,7 +687,7 @@ Fetches an element with `selector`, scrolls it into view if needed, and then use
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L377)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L382)
 
 <a id="PuppeteerSharp_Frame_Locator_"></a>
 <a id="PuppeteerSharp_Frame_Locator_System_String_"></a>
@@ -750,7 +750,7 @@ protected virtual void OnDetach()
 
 Called when this frame is being detached. Subclasses can override to perform additional cleanup.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L529)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L545)
 
 <a id="PuppeteerSharp_Frame_QuerySelectorAllAsync_"></a>
 <a id="PuppeteerSharp_Frame_QuerySelectorAllAsync_System_String_"></a>
@@ -773,7 +773,7 @@ Queries frame for the selector. If no elements match the selector, the return va
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to ElementHandles pointing to the frame elements.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L217)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L220)
 
 <a id="PuppeteerSharp_Frame_QuerySelectorAllAsync_System_String_PuppeteerSharp_QueryOptions_"></a>
 
@@ -796,7 +796,7 @@ Queries frame for the selector. If no elements match the selector, the return va
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to ElementHandles pointing to the frame elements.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L224)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L227)
 
 <a id="PuppeteerSharp_Frame_QuerySelectorAllHandleAsync_"></a>
 <a id="PuppeteerSharp_Frame_QuerySelectorAllHandleAsync_System_String_"></a>
@@ -819,7 +819,7 @@ A utility function to be used with `PuppeteerHandleExtensions.EvaluateFunctionAs
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to a [IJSHandle](/api/PuppeteerSharp/IJSHandle/) of `document.querySelectorAll` result.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L203)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L206)
 
 <a id="PuppeteerSharp_Frame_QuerySelectorAsync_"></a>
 <a id="PuppeteerSharp_Frame_QuerySelectorAsync_System_String_"></a>
@@ -842,7 +842,7 @@ Queries frame for the selector. If there's no such element within the frame, the
 
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to [IElementHandle](/api/PuppeteerSharp/IElementHandle/) pointing to the frame element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L210)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L213)
 
 <a id="PuppeteerSharp_Frame_SelectAsync_"></a>
 <a id="PuppeteerSharp_Frame_SelectAsync_System_String_System_String___"></a>
@@ -902,7 +902,7 @@ Sets the HTML markup to the page.
 This API is obsolete.
 :::
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L346)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L349)
 
 <a id="PuppeteerSharp_Frame_SetContentAsync_System_String_PuppeteerSharp_SetContentOptions_"></a>
 
@@ -925,7 +925,7 @@ Sets the HTML markup to the page.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — Task.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L352)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L355)
 
 <a id="PuppeteerSharp_Frame_TapAsync_"></a>
 <a id="PuppeteerSharp_Frame_TapAsync_System_String_"></a>
@@ -954,7 +954,7 @@ Fetches an element with `selector`, scrolls it into view if needed, and then use
 | --- | --- |
 | [SelectorException](/api/PuppeteerSharp/SelectorException/) | If there's no element matching `selector`. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L403)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L414)
 
 <a id="PuppeteerSharp_Frame_TypeAsync_"></a>
 <a id="PuppeteerSharp_Frame_TypeAsync_System_String_System_String_PuppeteerSharp_Input_TypeOptions_"></a>
@@ -994,7 +994,7 @@ await frame.TypeAsync("#mytextarea", "Hello"); // Types instantly
 await frame.TypeAsync("#mytextarea", "World", new TypeOptions { Delay = 100 }); // Types slower, like a user
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L416)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L429)
 
 <a id="PuppeteerSharp_Frame_WaitForDevicePromptAsync_"></a>
 <a id="PuppeteerSharp_Frame_WaitForDevicePromptAsync_PuppeteerSharp_WaitForOptions_"></a>
@@ -1029,7 +1029,7 @@ currently active device prompt.
 
 ```
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L241)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L244)
 
 <a id="PuppeteerSharp_Frame_WaitForExpressionAsync_"></a>
 <a id="PuppeteerSharp_Frame_WaitForExpressionAsync_System_String_PuppeteerSharp_WaitForFunctionOptions_"></a>
@@ -1228,4 +1228,4 @@ Evaluates the XPath expression.
 
 **Returns:** [Task&lt;IElementHandle\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to an array of [IElementHandle](/api/PuppeteerSharp/IElementHandle/).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L234)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Frame.cs#L237)

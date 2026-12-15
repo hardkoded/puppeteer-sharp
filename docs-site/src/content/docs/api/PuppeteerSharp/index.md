@@ -84,6 +84,7 @@ Browser, page, frame, element, network, and launch APIs.
 | [LauncherBase](/api/PuppeteerSharp/LauncherBase/) | Represents a Base process and any associated temporary user data directory that have created by Puppeteer and therefore must be cleaned up when no longer needed. |
 | [LaunchOptions](/api/PuppeteerSharp/LaunchOptions/) | Options for launching the Chrome/ium browser. |
 | [LaunchPWAOptions](/api/PuppeteerSharp/LaunchPWAOptions/) | Options for LaunchPWAAsync(LaunchPWAOptions). |
+| [LoadTargetOptions](/api/PuppeteerSharp/LoadTargetOptions/) | Options for LoadAsync(LoadTargetOptions). This API is experimental. |
 | [MediaFeatureValue](/api/PuppeteerSharp/MediaFeatureValue/) | Media Feature. IPage.EmulateMediaFeaturesAsync(). |
 | [MessageEventArgs](/api/PuppeteerSharp/MessageEventArgs/) | MessageReceived arguments. |
 | [MessageException](/api/PuppeteerSharp/MessageException/) | Exception thrown by. CDPSession.SendAsync&lt;T&gt;() |

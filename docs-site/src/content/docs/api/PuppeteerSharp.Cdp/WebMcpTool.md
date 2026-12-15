@@ -170,4 +170,4 @@ Executes the tool with the given input parameters.
 
 **Returns:** [Task&lt;WebMcpToolCallResult&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task resolving to the tool call result.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L63)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L65)

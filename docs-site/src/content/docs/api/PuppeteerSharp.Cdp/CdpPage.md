@@ -303,7 +303,7 @@ Creates a protocol-specific screen recording instance.
 
 **Returns:** [ScreenRecording](/api/PuppeteerSharp/ScreenRecording/) — A screen recording instance.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L1055)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L864)
 
 <a id="PuppeteerSharp_Cdp_CdpPage_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPage_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -700,7 +700,7 @@ Internal add exposed functions.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) that completes when the function has been added.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L864)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L868)
 
 <a id="PuppeteerSharp_Cdp_CdpPage_ExtensionRealms_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPage_ExtensionRealms"></a>
@@ -871,7 +871,7 @@ PDF implementation.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — PDF data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L885)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L889)
 
 <a id="PuppeteerSharp_Cdp_CdpPage_PerformScreenshotAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPage_PerformScreenshotAsync_PuppeteerSharp_ScreenshotType_PuppeteerSharp_ScreenshotOptions_"></a>
@@ -895,7 +895,7 @@ Screenshot implementation.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — The screenshot as a base64 string.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L986)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/CdpPage.cs#L990)
 
 <a id="PuppeteerSharp_Cdp_CdpPage_QueryObjectsAsync_"></a>
 <a id="PuppeteerSharp_Cdp_CdpPage_QueryObjectsAsync_PuppeteerSharp_IJSHandle_"></a>
