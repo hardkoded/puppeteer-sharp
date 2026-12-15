@@ -79,7 +79,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     public async Task ShouldReportADiscardedTabAsUnloaded()
     {
         var url = $"{TestConstants.EmptyPage}?discard";
-        var (page, tabTarget) = await OpenBackgroundTabAsync(url);
+        var (page, _, tabTarget) = await OpenBackgroundTabAsync(url);
         Assert.That(tabTarget.IsUnloaded, Is.False);
         Assert.That(page.Target.IsUnloaded, Is.False);
 
@@ -111,7 +111,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     public async Task ShouldConnectToABrowserWithADiscardedTab()
     {
         var url = $"{TestConstants.EmptyPage}?connect";
-        var (_, tabTarget) = await OpenBackgroundTabAsync(url);
+        var (_, _, tabTarget) = await OpenBackgroundTabAsync(url);
         await DiscardAsync(tabTarget, url);
 
         await using var remoteBrowser = await Puppeteer.ConnectAsync(
@@ -136,7 +136,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     public async Task ShouldGiveANewPageToADiscardedTabThatLoadsAgain()
     {
         var url = $"{TestConstants.EmptyPage}?reload";
-        var (page, tabTarget) = await OpenBackgroundTabAsync(url);
+        var (page, _, tabTarget) = await OpenBackgroundTabAsync(url);
         await DiscardAsync(tabTarget, url);
 
         var changed = WaitForTargetChangedAsync(tabTarget, t => !t.IsUnloaded);
@@ -154,6 +154,40 @@ public class DiscardedTabsTests : PuppeteerBaseTest
         Assert.That(newPage, Is.Not.SameAs(page));
         Assert.That(newPage.Target, Is.SameAs(pageTarget));
         Assert.That(await _browser.PagesAsync(), Does.Contain(newPage));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should load a discarded tab without focusing it"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldLoadADiscardedTabWithoutFocusingIt()
+    {
+        var url = $"{TestConstants.EmptyPage}?load";
+        var (page, activePage, tabTarget) = await OpenBackgroundTabAsync(url);
+        await DiscardAsync(tabTarget, url);
+
+        var changed = WaitForTargetChangedAsync(tabTarget, t => !t.IsUnloaded);
+        var newPage = await tabTarget.LoadAsync();
+        await changed;
+        _openPages.Add(newPage);
+
+        Assert.That(tabTarget.IsUnloaded, Is.False);
+        Assert.That(newPage, Is.Not.SameAs(page));
+        Assert.That(await tabTarget.PageAsync(), Is.SameAs(newPage));
+        Assert.That(await _browser.PagesAsync(), Does.Contain(newPage));
+        Assert.That(
+            await activePage.EvaluateFunctionAsync<string>("() => document.visibilityState"),
+            Is.EqualTo("visible")
+        );
+        Assert.That(
+            await newPage.EvaluateFunctionAsync<string>("() => document.visibilityState"),
+            Is.EqualTo("hidden")
+        );
     }
 
     private static Task WaitForCloseAsync(IPage page)
@@ -176,11 +210,13 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     // Opens a page in a tab, and opens a second tab, because Chrome does not discard the
     // active tab. Returns the page and its tab target.
     [Obsolete]
-    private async Task<(IPage Page, ITarget TabTarget)> OpenBackgroundTabAsync(string url)
+    private async Task<(IPage Page, IPage ActivePage, ITarget TabTarget)> OpenBackgroundTabAsync(
+        string url
+    )
     {
         var page = await NewPageAsync(url);
-        await NewPageAsync(TestConstants.EmptyPage);
-        return (page, page.Target.Parent);
+        var activePage = await NewPageAsync(TestConstants.EmptyPage);
+        return (page, activePage, page.Target.Parent);
     }
 
     private Task<ITarget> WaitForTargetChangedAsync(ITarget target, Func<ITarget, bool> predicate)

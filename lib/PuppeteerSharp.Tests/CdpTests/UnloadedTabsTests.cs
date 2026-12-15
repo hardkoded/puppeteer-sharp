@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Cdp;
@@ -239,6 +241,301 @@ public class UnloadedTabsTests
         Assert.That(await h.Browser.PagesAsync(), Is.EqualTo(new[] { page }));
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should load an unloaded tab via Target.loadTarget and return its page"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    [Obsolete]
+    public async Task ShouldLoadAnUnloadedTabViaTargetLoadTargetAndReturnItsPage()
+    {
+        await using var h = await Harness.CreateAsync();
+        var tab = h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        h.Transport.OnCommand = (method, _) =>
+        {
+            if (method == "Target.loadTarget")
+            {
+                // Prerender children must be ignored; only the primary child resolves LoadAsync().
+                h.AttachChild(tab.TabSessionId, "page-prerender", "page", subtype: "prerender");
+                h.AttachChild(tab.TabSessionId, "page-main", "page");
+                tab.Update(subtype: null);
+            }
+        };
+
+        var page = await tabTarget.LoadAsync();
+        Assert.That(
+            h.Transport.SentMessages.Where(m => m.Method == "Target.loadTarget").ToArray(),
+            Has.Length.EqualTo(1)
+        );
+        Assert.That(
+            h.Transport.SentMessages.Single(m => m.Method == "Target.loadTarget").TargetId,
+            Is.EqualTo("tab-main")
+        );
+        Assert.That(page.Target, Is.SameAs(h.FindTarget("page-main")));
+        Assert.That(await tabTarget.PageAsync(), Is.SameAs(page));
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should return the existing page for an already loaded or crashed tab without calling Target.loadTarget"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldReturnTheExistingPageForAnAlreadyLoadedOrCrashedTabWithoutCallingTargetLoadTarget()
+    {
+        await using var h = await Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        var existingPage = await tabTarget.PageAsync();
+
+        // Already loaded tab.
+        Assert.That(await tabTarget.LoadAsync(), Is.SameAs(existingPage));
+
+        // Crashed tab: subtype is 'unloaded' while the primary child target stays attached.
+        tab.Update(subtype: "unloaded");
+        await h.FlushAsync();
+        Assert.That(tabTarget.IsUnloaded, Is.True);
+        Assert.That(await tabTarget.LoadAsync(), Is.SameAs(existingPage));
+
+        Assert.That(h.Transport.SentMessages.Where(m => m.Method == "Target.loadTarget"), Is.Empty);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() for non-tab targets and closed tab targets"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadForNonTabTargetsAndClosedTabTargets()
+    {
+        await using var h = await Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+
+        var pageTarget = h.FindTarget("page-main");
+        var exception = Assert.ThrowsAsync<PuppeteerException>(() => pageTarget.LoadAsync());
+        Assert.That(exception!.Message, Does.Contain("Only tab targets can be loaded."));
+
+        var tabTarget = h.FindTarget("tab-main");
+        tab.Page.Detach();
+        tab.Close();
+        await h.FlushAsync();
+
+        Assert.ThrowsAsync<TargetClosedException>(() => tabTarget.LoadAsync());
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() when Target.loadTarget fails without leaking listeners"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadWhenTargetLoadTargetFailsWithoutLeakingListeners()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        h.Transport.ErrorFor = method => method == "Target.loadTarget" ? "Invalid target id" : null;
+
+        var tabTarget = h.FindTarget("tab-main");
+        var exception = Assert.ThrowsAsync<MessageException>(() => tabTarget.LoadAsync());
+        Assert.That(exception!.Message, Does.Contain("Invalid target id"));
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() if the tab closes while loading"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadIfTheTabClosesWhileLoading()
+    {
+        await using var h = await Harness.CreateAsync();
+        var tab = h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        var loadTask = tabTarget.LoadAsync();
+        await h.FlushAsync();
+        tab.Close();
+
+        Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+        Assert.That(h.ListenerCount("Disconnected"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() if the browser disconnects while loading"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadIfTheBrowserDisconnectsWhileLoading()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        var loadTask = tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 0 });
+        await h.FlushAsync();
+        h.Browser.Disconnect();
+
+        Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+        Assert.That(h.ListenerCount("Disconnected"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() after the browser has disconnected"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadAfterTheBrowserHasDisconnected()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AttachTab("loaded");
+        h.AttachTabWithoutPage("unloaded", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var loadedTab = h.FindTarget("tab-loaded");
+        var unloadedTab = h.FindTarget("tab-unloaded");
+        // Populate the page of the loaded tab before disconnecting.
+        await loadedTab.PageAsync();
+
+        h.Browser.Disconnect();
+
+        Assert.ThrowsAsync<TargetClosedException>(() => loadedTab.LoadAsync());
+        Assert.ThrowsAsync<TargetClosedException>(() => unloadedTab.LoadAsync());
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() on timeout without leaking listeners"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadOnTimeoutWithoutLeakingListeners()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        Assert.ThrowsAsync<TimeoutException>(() =>
+            tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 10 })
+        );
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() on AbortSignal abort without leaking listeners"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    public async Task ShouldRejectLoadOnAbortSignalAbortWithoutLeakingListeners()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+
+        // Already-cancelled token should reject without sending Target.loadTarget.
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        Assert.CatchAsync<OperationCanceledException>(() =>
+            tabTarget.LoadAsync(new LoadTargetOptions { CancellationToken = cancelled.Token })
+        );
+        Assert.That(h.Transport.SentMessages.Where(m => m.Method == "Target.loadTarget"), Is.Empty);
+
+        // Token cancelled while waiting.
+        using var controller = new CancellationTokenSource();
+        var loadTask = tabTarget.LoadAsync(
+            new LoadTargetOptions { CancellationToken = controller.Token }
+        );
+        await h.FlushAsync();
+        await controller.CancelAsync();
+
+        Assert.CatchAsync<OperationCanceledException>(() => loadTask);
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should handle concurrent load() calls cleanly"
+        ),
+        CancelAfter(TestTimeout)
+    ]
+    [Obsolete]
+    public async Task ShouldHandleConcurrentLoadCallsCleanly()
+    {
+        await using var h = await Harness.CreateAsync();
+        var tab = h.AttachTabWithoutPage("main", subtype: "unloaded");
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        var load1 = tabTarget.LoadAsync();
+        var load2 = tabTarget.LoadAsync();
+        await h.FlushAsync();
+
+        h.AttachChild(tab.TabSessionId, "page-main", "page");
+        tab.Update(subtype: null);
+
+        var pages = await Task.WhenAll(load1, load2);
+        Assert.That(pages[0], Is.SameAs(pages[1]));
+        Assert.That(pages[0].Target, Is.SameAs(h.FindTarget("page-main")));
+        Assert.That(h.ListenerCount("TargetCreated"), Is.Zero);
+        Assert.That(h.ListenerCount("TargetChanged"), Is.Zero);
+    }
+
     private sealed class TargetHandle(
         Harness harness,
         string sessionId,
@@ -359,11 +656,12 @@ public class UnloadedTabsTests
             string parentSessionId,
             string targetId,
             string type,
-            string url = "https://example.com/"
+            string url = "https://example.com/",
+            string subtype = null
         )
         {
             var sessionId = $"session-{targetId}";
-            var info = MakeInfo(targetId, type, url, null);
+            var info = MakeInfo(targetId, type, url, subtype);
             Transport.EmitEvent("Target.targetCreated", new { targetInfo = Describe(info) });
             Transport.EmitEvent(
                 "Target.attachedToTarget",
@@ -407,6 +705,16 @@ public class UnloadedTabsTests
             );
             return new TabHandle(this, tabSessionId, info);
         }
+
+        // Number of handlers subscribed to an event of the browser.
+        public int ListenerCount(string eventName) =>
+            (
+                typeof(Browser)
+                    .GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(_browser) as Delegate
+            )
+                ?.GetInvocationList()
+                .Length ?? 0;
 
         public string[] TargetIds() =>
             _browser.Targets().Select(t => ((CdpTarget)t).TargetId).ToArray();
@@ -459,6 +767,8 @@ public class UnloadedTabsTests
             };
     }
 
+    private sealed record SentMessage(string Method, string TargetId);
+
     private sealed class MockTransport : IConnectionTransport
     {
         private static readonly string _frame =
@@ -474,6 +784,14 @@ public class UnloadedTabsTests
         // the existing children of a target at this time.
         public Action<string> OnSessionAutoAttach { get; set; }
 
+        // Called before the response to a command is sent.
+        public Action<string, string> OnCommand { get; set; }
+
+        // Returns an error message to make the command fail.
+        public Func<string, string> ErrorFor { get; set; }
+
+        public List<SentMessage> SentMessages { get; } = [];
+
         public bool IsClosed { get; private set; }
 
         public void StopReading() { }
@@ -486,6 +804,15 @@ public class UnloadedTabsTests
             var method = root.GetProperty("method").GetString();
             var sessionId = root.TryGetProperty("sessionId", out var s) ? s.GetString() : null;
 
+            var targetId =
+                root.TryGetProperty("params", out var p) && p.TryGetProperty("targetId", out var t)
+                    ? t.GetString()
+                    : null;
+            lock (SentMessages)
+            {
+                SentMessages.Add(new SentMessage(method, targetId));
+            }
+
             _ = Task.Run(() =>
             {
                 if (method == "Target.setAutoAttach" && sessionId == null)
@@ -495,6 +822,18 @@ public class UnloadedTabsTests
                 else if (method == "Target.setAutoAttach")
                 {
                     OnSessionAutoAttach?.Invoke(sessionId);
+                }
+
+                OnCommand?.Invoke(method, sessionId);
+                var error = ErrorFor?.Invoke(method);
+                if (error != null)
+                {
+                    var errorSession =
+                        sessionId == null ? string.Empty : $",\"sessionId\":\"{sessionId}\"";
+                    Receive(
+                        $$$"""{"id":{{{id}}}{{{errorSession}}},"error":{"code":-32000,"message":"{{{error}}}"}}"""
+                    );
+                    return;
                 }
 
                 var result = method switch

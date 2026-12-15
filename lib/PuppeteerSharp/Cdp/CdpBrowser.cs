@@ -731,6 +731,11 @@ public class CdpBrowser : Browser
         _contexts.TryRemove(contextId, out var _);
     }
 
+    internal async Task LoadTargetAsync(string targetId) =>
+        await Connection
+            .SendAsync("Target.loadTarget", new TargetLoadTargetRequest { TargetId = targetId })
+            .ConfigureAwait(false);
+
     internal async Task CloseTargetAsync(string targetId)
     {
         var response = await Connection

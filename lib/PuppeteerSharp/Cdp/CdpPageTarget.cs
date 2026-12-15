@@ -10,6 +10,7 @@ namespace PuppeteerSharp.Cdp
     public class CdpPageTarget : CdpTarget
     {
         private readonly ViewPortOptions _defaultViewport;
+        private readonly object _pageTaskLock = new();
 
         internal CdpPageTarget(
             TargetInfo targetInfo,
@@ -65,13 +66,11 @@ namespace PuppeteerSharp.Cdp
             }
 
             AdoptExistingPage();
-            if (PageTask == null)
-            {
-                var session = (CdpCDPSession)(
-                    Session ?? await SessionFactory(false).ConfigureAwait(false)
-                );
 
-                PageTask = CdpPage.CreateAsync(session, this, _defaultViewport);
+            // Cache the task before the first await, so concurrent calls share one page.
+            lock (_pageTaskLock)
+            {
+                PageTask ??= CreatePageAsync();
             }
 
             return await PageTask.ConfigureAwait(false);
@@ -141,6 +140,15 @@ namespace PuppeteerSharp.Cdp
             {
                 InitializedTaskWrapper.TrySetResult(InitializationStatus.Success);
             }
+        }
+
+        private async Task<Page> CreatePageAsync()
+        {
+            var session = (CdpCDPSession)(
+                Session ?? await SessionFactory(false).ConfigureAwait(false)
+            );
+
+            return await CdpPage.CreateAsync(session, this, _defaultViewport).ConfigureAwait(false);
         }
     }
 }

@@ -58,6 +58,10 @@ namespace PuppeteerSharp
         public abstract Task<IPage> AsPageAsync();
 
         /// <inheritdoc/>
+        public virtual Task<IPage> LoadAsync(LoadTargetOptions options = null) =>
+            throw new NotSupportedException();
+
+        /// <inheritdoc/>
         public abstract Task<ICDPSession> CreateCDPSessionAsync();
 
         /// <inheritdoc/>

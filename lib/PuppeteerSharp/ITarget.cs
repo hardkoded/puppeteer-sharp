@@ -124,6 +124,27 @@ namespace PuppeteerSharp
         Task<IPage> AsPageAsync();
 
         /// <summary>
+        /// Loads an unloaded <c>"tab"</c> target without focusing the tab, and returns its <see cref="IPage"/>.
+        /// This API is experimental.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// If the tab already has a primary page target (for example, it is already loaded or crashed), returns its
+        /// <see cref="IPage"/> without reloading.
+        /// </para>
+        /// <para>
+        /// Throws if the target is not of type <c>"tab"</c> or is already closed. Throws if the tab closes or the browser
+        /// disconnects while loading, if the load times out, or if the cancellation token is cancelled.
+        /// </para>
+        /// <para>
+        /// Only supported for Chrome and the CDP protocol. With WebDriver BiDi, throws <see cref="System.NotSupportedException"/>.
+        /// </para>
+        /// </remarks>
+        /// <param name="options">Load options.</param>
+        /// <returns>A task that returns the <see cref="IPage"/> of the tab.</returns>
+        Task<IPage> LoadAsync(LoadTargetOptions options = null);
+
+        /// <summary>
         /// Closes the target. This API is experimental.
         /// </summary>
         /// <remarks>

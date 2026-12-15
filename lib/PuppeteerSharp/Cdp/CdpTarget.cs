@@ -23,6 +23,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
@@ -167,6 +168,101 @@ public class CdpTarget : Target
         }
 
         return await CdpPage.CreateAsync((CdpCDPSession)Session, this, null).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public override async Task<IPage> LoadAsync(LoadTargetOptions options = null)
+    {
+        if (Type != TargetType.Tab)
+        {
+            throw new PuppeteerException("Only tab targets can be loaded.");
+        }
+
+        var browser = CdpBrowser;
+        if (CloseTask.IsCompleted || browser.IsClosed)
+        {
+            throw new TargetClosedException("Target closed");
+        }
+
+        var existingChild = PrimaryChildTarget();
+        if (existingChild != null)
+        {
+            return await existingChild.PageAsync().ConfigureAwait(false)
+                ?? throw new PuppeteerException("Failed to create a page for the tab target.");
+        }
+
+        var timeout = options?.Timeout ?? 30_000;
+        var cancellationToken = options?.CancellationToken ?? default;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var childFound = new TaskCompletionSource<CdpTarget>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        void OnTarget(object sender, TargetChangedArgs e)
+        {
+            if (e.Target is CdpTarget { Subtype: null } target && target.Parent == this)
+            {
+                childFound.TrySetResult(target);
+            }
+        }
+
+        void OnDisconnected(object sender, EventArgs e) =>
+            childFound.TrySetException(new TargetClosedException("Target closed"));
+
+        using var timeoutSource = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            timeoutSource.Token
+        );
+        if (timeout > 0)
+        {
+            timeoutSource.CancelAfter(timeout);
+        }
+
+        using var registration = linked.Token.Register(() =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                childFound.TrySetCanceled(cancellationToken);
+            }
+            else
+            {
+                childFound.TrySetException(
+                    new TimeoutException($"Timeout of {timeout} ms exceeded")
+                );
+            }
+        });
+
+        browser.TargetCreated += OnTarget;
+        browser.TargetChanged += OnTarget;
+        browser.Disconnected += OnDisconnected;
+
+        try
+        {
+            // A child that appeared before the handlers were attached.
+            var child = PrimaryChildTarget();
+            if (child != null)
+            {
+                childFound.TrySetResult(child);
+            }
+
+            _ = LoadTargetAsync(browser, childFound);
+            if (await Task.WhenAny(childFound.Task, CloseTask).ConfigureAwait(false) == CloseTask)
+            {
+                throw new TargetClosedException("Target closed");
+            }
+
+            var childTarget = await childFound.Task.ConfigureAwait(false);
+            return await childTarget.PageAsync().ConfigureAwait(false)
+                ?? throw new PuppeteerException("Failed to create a page for the tab target.");
+        }
+        finally
+        {
+            browser.TargetCreated -= OnTarget;
+            browser.TargetChanged -= OnTarget;
+            browser.Disconnected -= OnDisconnected;
+        }
     }
 
     /// <inheritdoc/>
@@ -354,6 +450,21 @@ public class CdpTarget : Target
         lock (CloseLock)
         {
             _closeOperation = null;
+        }
+    }
+
+    private async Task LoadTargetAsync(
+        CdpBrowser browser,
+        TaskCompletionSource<CdpTarget> childFound
+    )
+    {
+        try
+        {
+            await browser.LoadTargetAsync(TargetId).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            childFound.TrySetException(ex);
         }
     }
 }
