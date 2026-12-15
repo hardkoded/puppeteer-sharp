@@ -779,46 +779,61 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
                 return ((IObjectReferenceRemoteValue)elementHandle.Value).ToRemoteObjectReference();
         }
 
-        var resolved = new Dictionary<object, object>(ReferenceComparer.Instance);
-        await ResolveNestedDeferredAsync(arg, resolved, []).ConfigureAwait(false);
-        return BidiSerializer.Serialize(arg, resolved);
+        arg = await ResolveNestedDeferredAsync(arg, []).ConfigureAwait(false);
+        return BidiSerializer.Serialize(arg);
     }
 
     // Deferred values (TaskCompletionSource, LazyArg) nested in lists and dictionaries
     // are awaited here, so the synchronous serializer never reads an incomplete task.
-    private async Task ResolveNestedDeferredAsync(
-        object arg,
-        Dictionary<object, object> resolved,
-        List<object> path
-    )
+    // Each collection is enumerated once and copied, so every occurrence keeps its own result.
+    private async Task<object> ResolveNestedDeferredAsync(object arg, List<object> path)
     {
-        if (arg is null or string || arg is JSHandle)
+        var chain = new List<object>();
+        while (arg is TaskCompletionSource<object> or LazyArg)
         {
-            return;
+            if (chain.Exists(c => ReferenceEquals(c, arg)))
+            {
+                throw new PuppeteerException("Recursive objects are not allowed.");
+            }
+
+            chain.Add(arg);
+            arg = arg is TaskCompletionSource<object> tcs
+                ? await tcs.Task.ConfigureAwait(false)
+                : await ((LazyArg)arg)(this).ConfigureAwait(false);
         }
 
-        if (arg is not IEnumerable enumerable || path.Exists(p => ReferenceEquals(p, arg)))
+        if (arg is null or string or IJSHandle || arg is not IEnumerable enumerable)
         {
-            return;
+            return arg;
+        }
+
+        if (path.Exists(p => ReferenceEquals(p, arg)))
+        {
+            throw new PuppeteerException("Recursive objects are not allowed.");
         }
 
         path.Add(arg);
         try
         {
-            var items = arg is IDictionary dictionary ? dictionary.Values : enumerable;
-            foreach (var item in items)
+            if (arg is IDictionary dictionary)
             {
-                var value = item;
-                while (value is TaskCompletionSource<object> or LazyArg)
+                var copy = new Dictionary<object, object>();
+                foreach (DictionaryEntry entry in dictionary)
                 {
-                    value = value is TaskCompletionSource<object> tcs
-                        ? await tcs.Task.ConfigureAwait(false)
-                        : await ((LazyArg)value)(this).ConfigureAwait(false);
-                    resolved[item] = value;
+                    copy[entry.Key] = await ResolveNestedDeferredAsync(entry.Value, path)
+                        .ConfigureAwait(false);
                 }
 
-                await ResolveNestedDeferredAsync(value, resolved, path).ConfigureAwait(false);
+                return copy;
             }
+
+            var list = new List<object>();
+            foreach (var item in enumerable)
+            {
+                list.Add(await ResolveNestedDeferredAsync(item, path).ConfigureAwait(false));
+            }
+
+            return list;
         }
         finally
         {

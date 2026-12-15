@@ -39,29 +39,10 @@ namespace PuppeteerSharp.Bidi;
 /// </summary>
 internal static class BidiSerializer
 {
-    public static LocalValue Serialize(object arg) => Serialize(arg, null);
+    public static LocalValue Serialize(object arg) => Serialize(arg, []);
 
-    /// <summary>
-    /// Serializes a value. <paramref name="resolved"/> maps deferred values
-    /// (TaskCompletionSource, LazyArg) found inside collections to their results.
-    /// </summary>
-    /// <param name="arg">The value.</param>
-    /// <param name="resolved">Already resolved deferred values, by reference.</param>
-    /// <returns>The BiDi local value.</returns>
-    public static LocalValue Serialize(object arg, IDictionary<object, object> resolved) =>
-        Serialize(arg, [], resolved);
-
-    private static LocalValue Serialize(
-        object arg,
-        List<object> seen,
-        IDictionary<object, object> resolved
-    )
+    private static LocalValue Serialize(object arg, List<object> seen)
     {
-        while (arg != null && resolved != null && resolved.TryGetValue(arg, out var next))
-        {
-            arg = next;
-        }
-
         switch (arg)
         {
             case null:
@@ -89,14 +70,14 @@ internal static class BidiSerializer
             case Regex regex:
                 return SerializeRegex(regex);
             case IDictionary dictionary:
-                return SerializeDictionary(dictionary, seen, resolved);
+                return SerializeDictionary(dictionary, seen);
             case IEnumerable enumerable:
-                return SerializeEnumerable(enumerable, seen, resolved);
+                return SerializeEnumerable(enumerable, seen);
         }
 
         if (arg.GetType().IsClass || IsAnonymousType(arg.GetType()))
         {
-            return SerializePlainObject(arg, seen, resolved);
+            return SerializePlainObject(arg, seen);
         }
 
         return LocalValue.Null;
@@ -143,11 +124,7 @@ internal static class BidiSerializer
         return LocalValue.RegExp(regex.ToString(), flags.Length > 0 ? flags : null);
     }
 
-    private static LocalValue SerializeDictionary(
-        IDictionary dictionary,
-        List<object> seen,
-        IDictionary<object, object> resolved
-    )
+    private static LocalValue SerializeDictionary(IDictionary dictionary, List<object> seen)
     {
         Enter(dictionary, seen);
         try
@@ -161,7 +138,7 @@ internal static class BidiSerializer
                     continue;
                 }
 
-                dict[key] = Serialize(entry.Value, seen, resolved);
+                dict[key] = Serialize(entry.Value, seen);
             }
 
             return LocalValue.Object(dict);
@@ -172,11 +149,7 @@ internal static class BidiSerializer
         }
     }
 
-    private static LocalValue SerializeEnumerable(
-        IEnumerable enumerable,
-        List<object> seen,
-        IDictionary<object, object> resolved
-    )
+    private static LocalValue SerializeEnumerable(IEnumerable enumerable, List<object> seen)
     {
         Enter(enumerable, seen);
         try
@@ -184,7 +157,7 @@ internal static class BidiSerializer
             var list = new List<LocalValue>();
             foreach (var item in enumerable)
             {
-                list.Add(Serialize(item, seen, resolved));
+                list.Add(Serialize(item, seen));
             }
 
             return LocalValue.Array(list);
@@ -202,11 +175,7 @@ internal static class BidiSerializer
         Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
     )]
 #endif
-    private static LocalValue SerializePlainObject(
-        object arg,
-        List<object> seen,
-        IDictionary<object, object> resolved
-    )
+    private static LocalValue SerializePlainObject(object arg, List<object> seen)
     {
         Enter(arg, seen);
         try
@@ -217,7 +186,7 @@ internal static class BidiSerializer
 
             foreach (var prop in properties)
             {
-                dict[ToCamelCase(prop.Name)] = Serialize(prop.GetValue(arg), seen, resolved);
+                dict[ToCamelCase(prop.Name)] = Serialize(prop.GetValue(arg), seen);
             }
 
             return LocalValue.Object(dict);
