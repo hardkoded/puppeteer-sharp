@@ -37,6 +37,23 @@ namespace PuppeteerSharp.Tests.EvaluationTests
             Assert.That(result, Is.EqualTo(new BigInteger(42)));
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "evaluation.spec",
+                "Evaluation specs Page.evaluate",
+                "should transfer BigInt in objects"
+            )
+        ]
+        public async Task ShouldTransferBigIntInObjects()
+        {
+            var result = await Page.EvaluateFunctionAsync<bool>(
+                "a => a.a === 42n && a.nested.b === 99n",
+                new { A = new BigInteger(42), Nested = new { B = new BigInteger(99) } }
+            );
+            Assert.That(result, Is.True);
+        }
+
         [Test]
         [Retry(2)]
         [PuppeteerTest("evaluation.spec", "Evaluation specs Page.evaluate", "should transfer NaN")]
