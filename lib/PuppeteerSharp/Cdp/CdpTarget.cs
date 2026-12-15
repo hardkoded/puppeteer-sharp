@@ -23,6 +23,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
@@ -227,6 +228,115 @@ public class CdpTarget : Target
         await operation.Task.ConfigureAwait(false);
     }
 
+    /// <inheritdoc/>
+    public override async Task<IPage> LoadAsync(LoadTargetOptions options = null)
+    {
+        if (Type != TargetType.Tab)
+        {
+            throw new PuppeteerException("Only tab targets can be loaded.");
+        }
+
+        var browser = CdpBrowser;
+        if (CloseTask.IsCompleted || !browser.IsConnected)
+        {
+            throw new TargetClosedException("Target closed");
+        }
+
+        var existingChild = PrimaryChildTarget();
+        if (existingChild != null)
+        {
+            return await GetPageOfLoadedChildAsync(existingChild).ConfigureAwait(false);
+        }
+
+        var timeout = options?.Timeout ?? 30_000;
+        var cancellationToken = options?.CancellationToken ?? default;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var childTarget = new TaskCompletionSource<CdpTarget>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        void OnTargetEvent(object sender, TargetChangedArgs e)
+        {
+            if (e.Target is CdpTarget { Subtype: null } target && target.Parent == this)
+            {
+                childTarget.TrySetResult(target);
+            }
+        }
+
+        void OnClosed() => childTarget.TrySetException(new TargetClosedException("Target closed"));
+
+        void OnDisconnected(object sender, EventArgs e) => OnClosed();
+
+        using var timeoutSource = new CancellationTokenSource();
+        using var linkedSource = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            timeoutSource.Token
+        );
+        using var registration = linkedSource.Token.Register(() =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                childTarget.TrySetCanceled(cancellationToken);
+            }
+            else
+            {
+                childTarget.TrySetException(
+                    new TimeoutException($"Timeout of {timeout} ms exceeded")
+                );
+            }
+        });
+
+        browser.TargetCreated += OnTargetEvent;
+        browser.TargetChanged += OnTargetEvent;
+        browser.Disconnected += OnDisconnected;
+        try
+        {
+            _ = CloseTask.ContinueWith(
+                _ => OnClosed(),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default
+            );
+
+            if (timeout > 0)
+            {
+                timeoutSource.CancelAfter(timeout);
+            }
+
+            // The target could have been closed or the child could have appeared while subscribing.
+            if (CloseTask.IsCompleted || !browser.IsConnected)
+            {
+                OnClosed();
+            }
+            else if (PrimaryChildTarget() is { } child)
+            {
+                childTarget.TrySetResult(child);
+            }
+            else
+            {
+                _ = browser
+                    .LoadTargetAsync(TargetId)
+                    .ContinueWith(
+                        task => childTarget.TrySetException(task.Exception!.InnerExceptions),
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted
+                            | TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default
+                    );
+            }
+
+            return await GetPageOfLoadedChildAsync(await childTarget.Task.ConfigureAwait(false))
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            browser.TargetCreated -= OnTargetEvent;
+            browser.TargetChanged -= OnTargetEvent;
+            browser.Disconnected -= OnDisconnected;
+        }
+    }
+
     internal virtual void AdoptExistingPage() { }
 
     internal void AddTabPage(CdpPage page) => _tabPages.Add(page);
@@ -323,6 +433,10 @@ public class CdpTarget : Target
             // its page closed.
         }
     }
+
+    private static async Task<IPage> GetPageOfLoadedChildAsync(CdpTarget child) =>
+        await child.PageAsync().ConfigureAwait(false)
+        ?? throw new PuppeteerException("Failed to create a page for the tab target.");
 
     private async Task CloseInternalAsync(TaskCompletionSource<bool> operation)
     {
