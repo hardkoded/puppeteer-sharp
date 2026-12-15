@@ -140,10 +140,7 @@ namespace PuppeteerSharp.Tests.PageTests
                 }
             }"
             );
-            Assert.That(
-                message,
-                Does.Contain("Recursive objects are not allowed").Or.Contain("cycle")
-            );
+            Assert.That(message, Does.Contain("Recursive objects are not allowed"));
         }
 
         [
