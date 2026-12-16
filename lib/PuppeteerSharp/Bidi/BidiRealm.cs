@@ -204,31 +204,6 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         };
     }
 
-    private static bool IsAnonymousType(Type type)
-    {
-        // Anonymous types in C# have specific characteristics:
-        // - They are generic types
-        // - They are sealed
-        // - Their name contains "AnonymousType"
-        // - They have CompilerGeneratedAttribute
-#if NET8_0_OR_GREATER
-        var nameContainsAnonymousType = type.Name.Contains(
-            "AnonymousType",
-            StringComparison.Ordinal
-        );
-#else
-        var nameContainsAnonymousType =
-            type.Name.IndexOf("AnonymousType", StringComparison.Ordinal) >= 0;
-#endif
-        return type.IsGenericType
-            && type.IsSealed
-            && nameContainsAnonymousType
-            && type.GetCustomAttributes(
-                typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),
-                false
-            ).Length > 0;
-    }
-
     /// <summary>
     /// Checks if a RemoteValue represents a null or undefined JavaScript value.
     /// These types have HasValue=false but are valid values, not circular references.
@@ -270,16 +245,6 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             KeyValuePairCollectionRemoteValue kvp => kvp.Value,
             _ => null,
         };
-
-    private static string ToCamelCase(string name)
-    {
-        if (string.IsNullOrEmpty(name) || char.IsLower(name[0]))
-        {
-            return name;
-        }
-
-        return char.ToLowerInvariant(name[0]) + name.Substring(1);
-    }
 
     private IJSHandle CreateHandleAsync(EvaluateResultSuccess evaluateResult)
     {
@@ -789,59 +754,8 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             arg = await lazyArg(this).ConfigureAwait(false);
         }
 
-        if (arg is null)
-        {
-            return LocalValue.Null;
-        }
-
         switch (arg)
         {
-            case BigInteger big:
-                return LocalValue.BigInt(big);
-
-            case int integer when integer == -0:
-                return LocalValue.NegativeZero;
-
-            case decimal decimalValue:
-                return LocalValue.Number(decimalValue);
-
-            case double d:
-                if (double.IsPositiveInfinity(d))
-                {
-                    return LocalValue.Infinity;
-                }
-
-                if (double.IsNegativeInfinity(d))
-                {
-                    return LocalValue.NegativeInfinity;
-                }
-
-                if (double.IsNaN(d))
-                {
-                    return LocalValue.NaN;
-                }
-
-                break;
-            case string stringValue:
-                return LocalValue.String(stringValue);
-            case int intValue:
-                return LocalValue.Number(intValue);
-            case bool boolValue:
-                return LocalValue.Boolean(boolValue);
-            case long longValue:
-                return LocalValue.Number(longValue);
-            case float floatValue:
-                return LocalValue.Number(floatValue);
-            case IDictionary dictionary:
-                return await SerializeDictionaryAsync(dictionary).ConfigureAwait(false);
-            case IEnumerable enumerable:
-                var list = new List<LocalValue>();
-                foreach (var item in enumerable)
-                {
-                    list.Add(await FormatArgumentAsync(item).ConfigureAwait(false));
-                }
-
-                return LocalValue.Array(list);
             case BidiJSHandle objectHandle:
                 ValidateHandle(objectHandle);
 
@@ -865,35 +779,79 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
                 return ((IObjectReferenceRemoteValue)elementHandle.Value).ToRemoteObjectReference();
         }
 
-        // Handle Regex as BiDi RegExp
-        if (arg is Regex regex)
+        arg = await ResolveNestedDeferredAsync(arg, []).ConfigureAwait(false);
+        return BidiSerializer.Serialize(arg);
+    }
+
+    // Deferred values (TaskCompletionSource, LazyArg) nested in lists and dictionaries
+    // are awaited here, so the synchronous serializer never reads an incomplete task.
+    // Each collection is enumerated once and copied, so every occurrence keeps its own result.
+    private async Task<object> ResolveNestedDeferredAsync(object arg, List<object> path)
+    {
+        var chain = new List<object>();
+        while (arg is TaskCompletionSource<object> or LazyArg)
         {
-            var flags = string.Empty;
-            if (regex.Options.HasFlag(RegexOptions.IgnoreCase))
+            if (chain.Exists(c => ReferenceEquals(c, arg)))
             {
-                flags += "i";
+                throw new PuppeteerException("Recursive objects are not allowed.");
             }
 
-            if (regex.Options.HasFlag(RegexOptions.Multiline))
-            {
-                flags += "m";
-            }
-
-            if (regex.Options.HasFlag(RegexOptions.Singleline))
-            {
-                flags += "s";
-            }
-
-            return LocalValue.RegExp(regex.ToString(), flags.Length > 0 ? flags : null);
+            chain.Add(arg);
+            arg = arg is TaskCompletionSource<object> tcs
+                ? await tcs.Task.ConfigureAwait(false)
+                : await ((LazyArg)arg)(this).ConfigureAwait(false);
         }
 
-        // Handle plain objects (anonymous types, POCOs, etc.) by serializing them as BiDi objects
-        if (arg.GetType().IsClass || IsAnonymousType(arg.GetType()))
+        if (arg is null or string or IJSHandle)
         {
-            return SerializePlainObject(arg);
+            return arg;
         }
 
-        return null;
+        if (arg is not IEnumerable enumerable)
+        {
+            // A deferred value may return the same mutable object more than once.
+            // Serialize it now, so each occurrence keeps the state it had when it resolved.
+            return chain.Count > 0 && arg is not LocalValue ? BidiSerializer.Serialize(arg) : arg;
+        }
+
+        if (path.Exists(p => ReferenceEquals(p, arg)))
+        {
+            throw new PuppeteerException("Recursive objects are not allowed.");
+        }
+
+        path.Add(arg);
+        try
+        {
+            if (arg is IDictionary dictionary)
+            {
+                var copy = new Dictionary<string, object>();
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    var key = entry.Key?.ToString();
+                    if (key == null)
+                    {
+                        continue;
+                    }
+
+                    copy[key] = await ResolveNestedDeferredAsync(entry.Value, path)
+                        .ConfigureAwait(false);
+                }
+
+                return copy;
+            }
+
+            var list = new List<object>();
+            foreach (var item in enumerable)
+            {
+                list.Add(await ResolveNestedDeferredAsync(item, path).ConfigureAwait(false));
+            }
+
+            return list;
+        }
+        finally
+        {
+            path.RemoveAt(path.Count - 1);
+        }
     }
 
     private void ValidateHandle(BidiJSHandle handle)
@@ -919,93 +877,6 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         {
             throw new PuppeteerException("JSHandle is disposed!");
         }
-    }
-
-#if NET8_0_OR_GREATER
-    [UnconditionalSuppressMessage(
-        "Trimming",
-        "IL2075",
-        Justification = "Plain objects and result types are user types. Like System.Text.Json, trimmed apps must keep the public members they pass."
-    )]
-#endif
-    private LocalValue SerializePlainObject(object arg, List<object> seen = null)
-    {
-        seen ??= new List<object>();
-
-        foreach (var item in seen)
-        {
-            if (ReferenceEquals(item, arg))
-            {
-                throw new PuppeteerException("Recursive objects are not allowed.");
-            }
-        }
-
-        seen.Add(arg);
-
-        try
-        {
-            var dict = new Dictionary<string, LocalValue>();
-            var properties = arg.GetType()
-                .GetProperties(BindingFlags.Public | BindingFlags.Instance);
-
-            foreach (var prop in properties)
-            {
-                var value = prop.GetValue(arg);
-                var key = ToCamelCase(prop.Name);
-                dict[key] = SerializeValue(value, seen);
-            }
-
-            return LocalValue.Object(dict);
-        }
-        finally
-        {
-            // Only objects on the current path are recursive. Shared references are fine.
-            seen.RemoveAt(seen.Count - 1);
-        }
-    }
-
-    private async Task<LocalValue> SerializeDictionaryAsync(IDictionary dictionary)
-    {
-        var dict = new Dictionary<string, LocalValue>();
-        foreach (DictionaryEntry entry in dictionary)
-        {
-            var key = entry.Key?.ToString();
-            if (key == null)
-            {
-                continue;
-            }
-
-            // Recursively serialize the value using FormatArgumentAsync
-            var serializedValue = await FormatArgumentAsync(entry.Value).ConfigureAwait(false);
-            dict[key] = serializedValue as LocalValue ?? LocalValue.Null;
-        }
-
-        return LocalValue.Object(dict);
-    }
-
-    private LocalValue SerializeValue(object value, List<object> seen = null)
-    {
-        return value switch
-        {
-            null => LocalValue.Null,
-            string s => LocalValue.String(s),
-            bool b => LocalValue.Boolean(b),
-            int i => LocalValue.Number(i),
-            long l => LocalValue.Number(l),
-            float f => LocalValue.Number(f),
-            double d when double.IsPositiveInfinity(d) => LocalValue.Infinity,
-            double d when double.IsNegativeInfinity(d) => LocalValue.NegativeInfinity,
-            double d when double.IsNaN(d) => LocalValue.NaN,
-            double d => LocalValue.Number(d),
-            decimal m => LocalValue.Number(m),
-            BigInteger big => LocalValue.BigInt(big),
-            IJSHandle => throw new PuppeteerException(
-                "Unable to make function call. Are you passing a nested JSHandle?"
-            ),
-            _ when value.GetType().IsClass || IsAnonymousType(value.GetType()) =>
-                SerializePlainObject(value, seen),
-            _ => LocalValue.Null,
-        };
     }
 }
 
