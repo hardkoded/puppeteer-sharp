@@ -1098,7 +1098,7 @@ Creates a protocol-specific screen recording instance.
 
 **Returns:** [ScreenRecording](/api/PuppeteerSharp/ScreenRecording/) — A screen recording instance.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1577)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1484)
 
 <a id="PuppeteerSharp_Page_DeleteCookieAsync_"></a>
 <a id="PuppeteerSharp_Page_DeleteCookieAsync_PuppeteerSharp_CookieParam___"></a>
@@ -1156,7 +1156,7 @@ Dispose resources.
 | --- | --- | --- |
 | `disposing` | [bool](https://learn.microsoft.com/dotnet/api/system.boolean) | Indicates whether disposal was initiated by [Dispose()](#PuppeteerSharp_Page_Dispose) operation. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1483)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1490)
 
 <a id="PuppeteerSharp_Page_DisposeAsync_"></a>
 <a id="PuppeteerSharp_Page_DisposeAsync"></a>
@@ -1797,7 +1797,7 @@ Internal add exposed functions.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) that completes when the function has been added.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1570)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1577)
 
 <a id="PuppeteerSharp_Page_ExposeFunctionAsync__1_System_String_System_Func___0__"></a>
 
@@ -2350,7 +2350,7 @@ protected void OnClose()
 
 Raises the [Close](#PuppeteerSharp_Page_Close) event.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1507)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1514)
 
 <a id="PuppeteerSharp_Page_OnConsole_"></a>
 <a id="PuppeteerSharp_Page_OnConsole_PuppeteerSharp_ConsoleEventArgs_"></a>
@@ -2371,7 +2371,7 @@ Raises the [Console](#PuppeteerSharp_Page_Console) event.
 | --- | --- | --- |
 | `e` | [ConsoleEventArgs](/api/PuppeteerSharp/ConsoleEventArgs/) | Event args. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1513)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1520)
 
 <a id="PuppeteerSharp_Page_OnError_"></a>
 <a id="PuppeteerSharp_Page_OnError_PuppeteerSharp_ErrorEventArgs_"></a>
@@ -2392,7 +2392,7 @@ Raises the [Error](#PuppeteerSharp_Page_Error) event.
 | --- | --- | --- |
 | `e` | [ErrorEventArgs](/api/PuppeteerSharp/ErrorEventArgs/) | Event args. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1543)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1550)
 
 <a id="PuppeteerSharp_Page_OnExceptionThrown_"></a>
 <a id="PuppeteerSharp_Page_OnExceptionThrown_PuppeteerSharp_RemoteExceptionEventArgs_"></a>
@@ -2413,7 +2413,7 @@ Raises the [ExceptionThrown](#PuppeteerSharp_Page_ExceptionThrown) event.
 | --- | --- | --- |
 | `e` | [RemoteExceptionEventArgs](/api/PuppeteerSharp/RemoteExceptionEventArgs/) | Event args. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1536)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1543)
 
 <a id="PuppeteerSharp_Page_OnMetrics_"></a>
 <a id="PuppeteerSharp_Page_OnMetrics_PuppeteerSharp_MetricEventArgs_"></a>
@@ -2434,7 +2434,7 @@ Raises the [Metrics](#PuppeteerSharp_Page_Metrics) event.
 | --- | --- | --- |
 | `e` | [MetricEventArgs](/api/PuppeteerSharp/MetricEventArgs/) | Event args. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1524)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1531)
 
 <a id="PuppeteerSharp_Page_OnPageError_"></a>
 <a id="PuppeteerSharp_Page_OnPageError_PuppeteerSharp_PageErrorEventArgs_"></a>
@@ -2455,7 +2455,7 @@ Raises the [PageError](#PuppeteerSharp_Page_PageError) event.
 | --- | --- | --- |
 | `e` | [PageErrorEventArgs](/api/PuppeteerSharp/PageErrorEventArgs/) | Event args. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1530)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1537)
 
 <a id="PuppeteerSharp_Page_OnWorkerCreated_"></a>
 <a id="PuppeteerSharp_Page_OnWorkerCreated_PuppeteerSharp_WebWorker_"></a>
@@ -2476,7 +2476,7 @@ Raises the [WorkerCreated](#PuppeteerSharp_Page_WorkerCreated) event.
 | --- | --- | --- |
 | `worker` | [WebWorker](/api/PuppeteerSharp/WebWorker/) | Worker. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1501)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1508)
 
 <a id="PuppeteerSharp_Page_OnWorkerDestroyed_"></a>
 <a id="PuppeteerSharp_Page_OnWorkerDestroyed_PuppeteerSharp_WebWorker_"></a>
@@ -2497,7 +2497,7 @@ Raises the [WorkerDestroyed](#PuppeteerSharp_Page_WorkerDestroyed) event.
 | --- | --- | --- |
 | `worker` | [WebWorker](/api/PuppeteerSharp/WebWorker/) | Worker. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1494)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1501)
 
 <a id="PuppeteerSharp_Page_OpenDevToolsAsync_"></a>
 <a id="PuppeteerSharp_Page_OpenDevToolsAsync"></a>
@@ -2636,7 +2636,7 @@ PDF implementation.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — PDF data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1551)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1558)
 
 <a id="PuppeteerSharp_Page_PdfStreamAsync_"></a>
 <a id="PuppeteerSharp_Page_PdfStreamAsync"></a>
@@ -2705,7 +2705,7 @@ Screenshot implementation.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — The screenshot as a base64 string.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1559)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Page.cs#L1566)
 
 <a id="PuppeteerSharp_Page_QueryObjectsAsync_"></a>
 <a id="PuppeteerSharp_Page_QueryObjectsAsync_PuppeteerSharp_IJSHandle_"></a>

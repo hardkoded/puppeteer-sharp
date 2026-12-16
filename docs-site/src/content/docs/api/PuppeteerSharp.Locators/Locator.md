@@ -156,7 +156,7 @@ Clicks the located element.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the click is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L257)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L262)
 
 <a id="PuppeteerSharp_Locators_Locator_Clone_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Clone"></a>
@@ -173,7 +173,7 @@ Clones the locator.
 
 **Returns:** [Locator](./) — A new locator with the same options.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L148)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L153)
 
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_"></a>
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_System_String_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
@@ -197,7 +197,7 @@ Fills the located element with the provided value.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L322)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L327)
 
 <a id="PuppeteerSharp_Locators_Locator_Filter_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Filter_System_String_System_Object___"></a>
@@ -222,7 +222,7 @@ If the predicate does not match, the locator will retry.
 
 **Returns:** [Locator](./) — A new locator that filters based on the predicate.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L160)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L165)
 
 <a id="PuppeteerSharp_Locators_Locator_FilterHandle_"></a>
 <a id="PuppeteerSharp_Locators_Locator_FilterHandle_System_Func_PuppeteerSharp_IJSHandle_System_Threading_Tasks_Task_System_Boolean___"></a>
@@ -246,7 +246,7 @@ If the predicate does not match, the locator will retry.
 
 **Returns:** [Locator](./) — A new locator that filters based on the predicate.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L182)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L187)
 
 <a id="PuppeteerSharp_Locators_Locator_HoverAsync_"></a>
 <a id="PuppeteerSharp_Locators_Locator_HoverAsync_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
@@ -269,7 +269,7 @@ Hovers over the located element.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the hover is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L281)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L286)
 
 <a id="PuppeteerSharp_Locators_Locator_Map_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Map_System_String_System_Object___"></a>
@@ -293,7 +293,7 @@ Maps the locator using the provided mapper.
 
 **Returns:** [Locator](./) — A new locator that maps the element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L171)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L176)
 
 <a id="PuppeteerSharp_Locators_Locator_MapHandle_"></a>
 <a id="PuppeteerSharp_Locators_Locator_MapHandle_System_Func_PuppeteerSharp_IJSHandle_System_Threading_Tasks_Task_PuppeteerSharp_IJSHandle___"></a>
@@ -316,7 +316,7 @@ Maps the locator using a handle-based mapper.
 
 **Returns:** [Locator](./) — A new locator that maps the element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L192)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L197)
 
 <a id="PuppeteerSharp_Locators_Locator_Race_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Race_PuppeteerSharp_Locators_Locator___"></a>
@@ -362,7 +362,7 @@ Scrolls the located element.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the scroll is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L295)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L300)
 
 <a id="PuppeteerSharp_Locators_Locator_SetEnsureElementIsInTheViewport_"></a>
 <a id="PuppeteerSharp_Locators_Locator_SetEnsureElementIsInTheViewport_System_Boolean_"></a>
@@ -385,7 +385,7 @@ Sets whether to ensure the element is scrolled into the viewport.
 
 **Returns:** [Locator](./) — A new locator instance with the setting changed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L125)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L130)
 
 <a id="PuppeteerSharp_Locators_Locator_SetTimeout_"></a>
 <a id="PuppeteerSharp_Locators_Locator_SetTimeout_System_Int32_"></a>
@@ -408,7 +408,7 @@ Sets the timeout for the locator.
 
 **Returns:** [Locator](./) — A new locator instance with the timeout changed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L89)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L94)
 
 <a id="PuppeteerSharp_Locators_Locator_SetVisibility_"></a>
 <a id="PuppeteerSharp_Locators_Locator_SetVisibility_System_Nullable_PuppeteerSharp_Locators_VisibilityOption__"></a>
@@ -431,7 +431,7 @@ Sets the visibility option for the locator.
 
 **Returns:** [Locator](./) — A new locator instance with the visibility changed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L101)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L106)
 
 <a id="PuppeteerSharp_Locators_Locator_SetWaitForEnabled_"></a>
 <a id="PuppeteerSharp_Locators_Locator_SetWaitForEnabled_System_Boolean_"></a>
@@ -454,7 +454,7 @@ Sets whether to wait for the element to be enabled before acting.
 
 **Returns:** [Locator](./) — A new locator instance with the setting changed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L113)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L118)
 
 <a id="PuppeteerSharp_Locators_Locator_SetWaitForStableBoundingBox_"></a>
 <a id="PuppeteerSharp_Locators_Locator_SetWaitForStableBoundingBox_System_Boolean_"></a>
@@ -477,7 +477,7 @@ Sets whether to wait for a stable bounding box before acting.
 
 **Returns:** [Locator](./) — A new locator instance with the setting changed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L137)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L142)
 
 <a id="PuppeteerSharp_Locators_Locator_WaitAsync_"></a>
 <a id="PuppeteerSharp_Locators_Locator_WaitAsync_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
@@ -500,7 +500,7 @@ Waits for the locator to locate an element.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the element is located.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L242)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L247)
 
 <a id="PuppeteerSharp_Locators_Locator_WaitAsync__1_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
 
@@ -529,7 +529,7 @@ Note this requires the value to be JSON-serializable.
 
 **Returns:** [Task&lt;T&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to the serialized value.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L218)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L223)
 
 <a id="PuppeteerSharp_Locators_Locator_WaitHandleAsync_"></a>
 <a id="PuppeteerSharp_Locators_Locator_WaitHandleAsync_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
@@ -552,4 +552,4 @@ Waits for the locator to get a handle from the page.
 
 **Returns:** [Task&lt;IJSHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that resolves to a handle for the located element.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L202)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L207)

@@ -73,7 +73,8 @@ public IElementHandle Root { get; set; }
 
 
 The root DOM element for the snapshot. Defaults to the whole page.
+With [InterestingOnly](#PuppeteerSharp_PageAccessibility_AccessibilitySnapshotOptions_InterestingOnly), an uninteresting root is retained if it has multiple promoted descendants.
 
 **Value:** [IElementHandle](/api/PuppeteerSharp/IElementHandle/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PageAccessibility/AccessibilitySnapshotOptions.cs#L26)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PageAccessibility/AccessibilitySnapshotOptions.cs#L27)

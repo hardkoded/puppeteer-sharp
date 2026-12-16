@@ -238,6 +238,44 @@ Creates a Chrome Devtools Protocol session attached to the target.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Target.cs#L61)
 
+<a id="PuppeteerSharp_Target_LoadAsync_"></a>
+<a id="PuppeteerSharp_Target_LoadAsync_PuppeteerSharp_LoadTargetOptions_"></a>
+
+### LoadAsync(LoadTargetOptions)
+
+
+```csharp
+public virtual Task<IPage> LoadAsync(LoadTargetOptions options = null)
+```
+
+
+Loads an unloaded `"tab"` target without focusing the tab, and returns its [IPage](/api/PuppeteerSharp/IPage/). This API is experimental.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | [LoadTargetOptions](/api/PuppeteerSharp/LoadTargetOptions/) | Load options. |
+
+**Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns the [IPage](/api/PuppeteerSharp/IPage/) of the loaded tab.
+
+If the tab already has a primary page target (for example, it is already loaded or crashed), returns its
+[IPage](/api/PuppeteerSharp/IPage/) without reloading, even when the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is already canceled.
+
+
+
+
+Throws if the target is not of type `"tab"` or is already closed. Rejects if the tab closes or the browser
+disconnects while loading, if the load times out, or if the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is canceled
+while waiting for the tab's primary child target. Cancellation does not interrupt the page initialization that follows that wait.
+
+
+
+
+Only supported for Chrome and the CDP protocol. With WebDriver BiDi, throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Target.cs#L67)
+
 <a id="PuppeteerSharp_Target_PageAsync_"></a>
 <a id="PuppeteerSharp_Target_PageAsync"></a>
 
