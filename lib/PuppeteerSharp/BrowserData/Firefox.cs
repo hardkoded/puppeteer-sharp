@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using PuppeteerSharp.Helpers;
@@ -80,6 +81,14 @@ namespace PuppeteerSharp.BrowserData
 
             _cachedBuildIds[versionKey] = buildId;
             return $"{channel.ToValueString()}_{buildId}";
+        }
+
+        internal static int CompareVersions(string a, string b)
+        {
+            var (aNumbers, aRelease) = ParseVersion(a);
+            var (bNumbers, bRelease) = ParseVersion(b);
+            var result = CompareParts(aNumbers, bNumbers);
+            return result != 0 ? result : CompareParts(aRelease, bRelease);
         }
 
         internal static string RelativeExecutablePath(Platform platform, string buildId)
@@ -172,6 +181,53 @@ namespace PuppeteerSharp.BrowserData
                 var backupPath = $"{userPath}.puppeteer";
                 File.Copy(userPath, backupPath, true);
             }
+        }
+
+        private static (int[] Numbers, int[] Release) ParseVersion(string buildId)
+        {
+            var (_, version) = ParseBuildId(buildId.Trim());
+            var match = Regex.Match(
+                version,
+                @"^(\d+(?:\.\d+)*)(?:([ab])(\d+)|esr)?\z",
+                RegexOptions.None,
+                TimeSpan.FromSeconds(1)
+            );
+            if (!match.Success)
+            {
+                throw new PuppeteerException($"Version {buildId} is not a valid Firefox version");
+            }
+
+            var rank = match.Groups[2].Value switch
+            {
+                "a" => 0,
+                "b" => 1,
+                _ => 2,
+            };
+            var build = match.Groups[3].Success
+                ? int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture)
+                : 0;
+            return (
+                match
+                    .Groups[1]
+                    .Value.Split('.')
+                    .Select(part => int.Parse(part, CultureInfo.InvariantCulture))
+                    .ToArray(),
+                [rank, build]
+            );
+        }
+
+        private static int CompareParts(int[] a, int[] b)
+        {
+            for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
+            {
+                var diff = (i < a.Length ? a[i] : 0) - (i < b.Length ? b[i] : 0);
+                if (diff != 0)
+                {
+                    return diff;
+                }
+            }
+
+            return 0;
         }
 
         private static (FirefoxChannel Channel, string BuildId) ParseBuildId(string buildId)

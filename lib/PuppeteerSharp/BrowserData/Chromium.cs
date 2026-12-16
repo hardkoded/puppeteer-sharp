@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -17,6 +18,10 @@ namespace PuppeteerSharp.BrowserData
             string baseUrl
         ) =>
             $"{baseUrl ?? "https://storage.googleapis.com/chromium-browser-snapshots"}/{string.Join("/", ResolveDownloadPath(platform, buildId))}";
+
+        internal static int CompareVersions(string a, string b) =>
+            long.Parse(a, CultureInfo.InvariantCulture)
+                .CompareTo(long.Parse(b, CultureInfo.InvariantCulture));
 
         internal static string RelativeExecutablePath(Platform platform, string buildId) =>
             platform switch
