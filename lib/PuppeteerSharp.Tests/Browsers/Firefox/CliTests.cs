@@ -20,7 +20,7 @@ namespace PuppeteerSharp.Tests.Browsers.Firefox
         public void CreateDir() => new DirectoryInfo(_cacheDir).Create();
 
         [TearDown]
-        public void DeleteDir() => new Cache(_cacheDir).Clear();
+        public void DeleteDir() => new BrowserData.Cache(_cacheDir).Clear();
 
         [Test, PuppeteerTest("CLI.spec", "Chrome CLI", "should download Chrome binaries")]
         public async Task ShouldDownloadChromeBinaries()
