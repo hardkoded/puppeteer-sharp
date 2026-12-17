@@ -15,6 +15,7 @@ using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Helpers.Json;
+using PuppeteerSharp.Transport;
 using CdpConnection = PuppeteerSharp.Cdp.Connection;
 #if !CDP_ONLY
 using PuppeteerSharp.Bidi;
@@ -581,10 +582,21 @@ namespace PuppeteerSharp
             IConnectionOptions options
         )
         {
-            if (options.TransportFactory != null)
+            var transportFactory = options.TransportFactory;
+
+            // The driver's own connection doesn't expose the upgrade response headers.
+            if (transportFactory == null && options.WsOptions?.OnResponseHeaders != null)
             {
-                var transport = await options
-                    .TransportFactory(new Uri(browserWSEndpoint), options, CancellationToken.None)
+                transportFactory = WebSocketTransport.DefaultTransportFactory;
+            }
+
+            if (transportFactory != null)
+            {
+                var transport = await transportFactory(
+                        new Uri(browserWSEndpoint),
+                        options,
+                        CancellationToken.None
+                    )
                     .ConfigureAwait(false);
                 PuppeteerConnection puppeteerConnection = null;
                 BidiConnection driver = null;
