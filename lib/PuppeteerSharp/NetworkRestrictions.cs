@@ -11,8 +11,9 @@ namespace PuppeteerSharp
         /// Passing an empty array or <c>null</c> means no restriction.
         /// </summary>
         /// <remarks>
-        /// The blocklist does not apply to WebTransport and WebRTC at this time.
-        /// See <see cref="ConnectOptions.BlockList"/>.
+        /// URL patterns do not apply to WebRTC and P2P traffic. Setting a blocklist
+        /// sets <c>blockP2P</c> (requires Chrome 161+) and blocks all WebRTC and P2P
+        /// traffic. See <see cref="ConnectOptions.BlockList"/>.
         /// </remarks>
         public string[] BlockList { get; set; }
 
@@ -22,9 +23,9 @@ namespace PuppeteerSharp
         /// Passing an empty array or <c>null</c> means no restriction.
         /// </summary>
         /// <remarks>
-        /// The allowlist does not apply to WebTransport and to TURN over TCP at
-        /// this time. It blocks all WebRTC traffic over UDP.
-        /// See <see cref="ConnectOptions.Allowlist"/>.
+        /// URL patterns do not apply to WebRTC and P2P traffic. Setting an allowlist
+        /// sets <c>blockP2P</c> (requires Chrome 161+) and blocks all WebRTC and P2P
+        /// traffic. See <see cref="ConnectOptions.Allowlist"/>.
         /// </remarks>
         public string[] Allowlist { get; set; }
     }
