@@ -481,7 +481,10 @@ namespace PuppeteerSharp.Cdp
 
             target.TargetInfoChanged(e.TargetInfo);
 
-            if (wasInitialized && (previousURL != target.TargetInfo.Url || previousSubtype != target.Subtype))
+            if (
+                wasInitialized
+                && (previousURL != target.TargetInfo.Url || previousSubtype != target.Subtype)
+            )
             {
                 TargetChanged?.Invoke(
                     this,
