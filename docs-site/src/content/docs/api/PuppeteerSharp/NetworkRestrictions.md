@@ -44,8 +44,9 @@ Passing an empty array or `null` means no restriction.
 
 **Value:** [string\[\]](https://learn.microsoft.com/dotnet/api/system.string)
 
-The allowlist does not apply to WebTransport and to TURN over TCP at
-this time. It blocks all WebRTC traffic over UDP.
+URL patterns do not apply to WebRTC and P2P traffic. Setting an allowlist
+sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+traffic.
 See [Allowlist](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_Allowlist).
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/NetworkRestrictions.cs#L29)
@@ -67,7 +68,9 @@ Passing an empty array or `null` means no restriction.
 
 **Value:** [string\[\]](https://learn.microsoft.com/dotnet/api/system.string)
 
-The blocklist does not apply to WebTransport and WebRTC at this time.
+URL patterns do not apply to WebRTC and P2P traffic. Setting a blocklist
+sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+traffic.
 See [BlockList](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_BlockList).
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/NetworkRestrictions.cs#L17)

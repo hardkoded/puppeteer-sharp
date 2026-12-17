@@ -1049,6 +1049,9 @@ namespace PuppeteerSharp.Cdp
                         // No rules: false, to clear any previously applied global offline state.
                         Offline = hasBlockList ? true : (hasAllowList ? null : false),
                         MatchedNetworkConditions = matchedNetworkConditions.ToArray(),
+
+                        // URL patterns cannot match WebRTC and other P2P traffic (Chrome 161+).
+                        BlockP2P = hasBlockList || hasAllowList,
                     }
                 )
             );

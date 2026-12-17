@@ -454,7 +454,7 @@ namespace PuppeteerSharp
         /// the blocked page. This differs from launching the browser with network restrictions, where such
         /// targets are detached on the initial attach.
         /// <para>
-        /// The restrictions have the same WebTransport and WebRTC limitations as
+        /// The restrictions have the same WebRTC/P2P limitations as
         /// <see cref="ConnectOptions.BlockList"/> and <see cref="ConnectOptions.Allowlist"/>.
         /// </para>
         /// </remarks>
