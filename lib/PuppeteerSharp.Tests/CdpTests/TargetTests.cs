@@ -263,11 +263,94 @@ public class TargetTests
         );
         var activatedTarget = h.FindTarget("page-prerender");
         Assert.That(activatedTarget.Subtype, Is.Null);
+        Assert.That(h.FindTarget("tab-main").Url, Is.EqualTo("https://example.com/prerender"));
         Assert.That(page.Target, Is.SameAs(activatedTarget));
         Assert.That(await activatedTarget.PageAsync(), Is.SameAs(page));
         Assert.That(await activatedTarget.AsPageAsync(), Is.SameAs(page));
         Assert.That(await h.FindTarget("tab-main").PageAsync(), Is.SameAs(page));
         Assert.That(await h.Browser.PagesAsync(), Is.EqualTo(new[] { page }));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget",
+            "should return the live URL of the primary child target for a tab target"
+        )
+    ]
+    public async Task ShouldReturnTheLiveUrlOfThePrimaryChildTargetForATabTarget()
+    {
+        using var h = await Harness.CreateAsync();
+        var tab = h.AttachTabWithoutPage("main", new() { ["url"] = string.Empty });
+        var page = h.AttachChild(
+            tab.TabSessionId,
+            "page-main",
+            "page",
+            new() { ["url"] = "about:blank" }
+        );
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        Assert.That(tabTarget.Url, Is.EqualTo("about:blank"));
+
+        // Chrome does not emit Target.targetInfoChanged for tab targets on normal
+        // navigations; only the primary page target updates.
+        page.Update(new() { ["url"] = "https://example.com/navigated" });
+        await h.FlushAsync();
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/navigated"));
+
+        // A prerender child must not override the primary child's URL.
+        h.AttachChild(
+            tab.TabSessionId,
+            "page-prerender",
+            "page",
+            new() { ["subtype"] = "prerender", ["url"] = "https://example.com/prerender" }
+        );
+        await h.FlushAsync();
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/navigated"));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget",
+            "should fall back to the tab target URL when no primary child has a URL"
+        )
+    ]
+    public async Task ShouldFallBackToTheTabTargetUrlWhenNoPrimaryChildHasAUrl()
+    {
+        using var h = await Harness.CreateAsync();
+        var tab = h.AttachTabWithoutPage("main", new() { ["url"] = "https://example.com/tab" });
+        await h.FlushAsync();
+
+        var tabTarget = h.FindTarget("tab-main");
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/tab"));
+
+        // A tab with only a prerender child still falls back to its own URL.
+        h.AttachChild(
+            tab.TabSessionId,
+            "page-prerender",
+            "page",
+            new() { ["subtype"] = "prerender", ["url"] = "https://example.com/prerender" }
+        );
+        await h.FlushAsync();
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/tab"));
+
+        // A primary child with an empty URL also falls back to the tab's own URL.
+        var page = h.AttachChild(
+            tab.TabSessionId,
+            "page-main",
+            "page",
+            new() { ["url"] = string.Empty }
+        );
+        await h.FlushAsync();
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/tab"));
+
+        page.Update(new() { ["url"] = "https://example.com/live" });
+        await h.FlushAsync();
+        Assert.That(tabTarget.Url, Is.EqualTo("https://example.com/live"));
     }
 
     [
