@@ -46,7 +46,8 @@ namespace PuppeteerSharp
         /// <para>
         /// During normal navigations, <see cref="IBrowser.TargetChanged"/> fires for the <c>"page"</c> target and not
         /// for the <c>"tab"</c> target. Callers that use <see cref="IBrowser.WaitForTargetAsync"/> to wait for a URL
-        /// should therefore match the <c>"page"</c> target.
+        /// should therefore match the <c>"page"</c> target. A predicate
+        /// that only compares the URL can match either target, because both report the same URL.
         /// </para>
         /// </remarks>
         string Url { get; }
