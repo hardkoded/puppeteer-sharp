@@ -52,7 +52,10 @@ public class BidiPage : Page
     private readonly ConcurrentDictionary<string, BidiWebWorker> _workers = new();
     private readonly CdpEmulationManager _cdpEmulationManager;
     private readonly TaskQueue _requestInterceptionQueue = new();
-    private readonly ConcurrentDictionary<TaskCompletionSource<FileChooser>, bool> _fileChooserWaiters = new();
+    private readonly ConcurrentDictionary<
+        TaskCompletionSource<FileChooser>,
+        bool
+    > _fileChooserWaiters = new();
 
     // Track URLs that have fired the RequestServedFromCache event to deduplicate Firefox's duplicate events.
     // Cleared on navigation start.
