@@ -27,6 +27,32 @@ namespace PuppeteerSharp.Tests.PageTests
             );
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.Events.Popup",
+                "should work when the popup is opened from an iframe"
+            )
+        ]
+        public async Task ShouldWorkWhenThePopupIsOpenedFromAnIframe()
+        {
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var frame = await FrameUtils.AttachFrameAsync(Page, "frame1", TestConstants.EmptyPage);
+            var popupTaskSource = new TaskCompletionSource<IPage>();
+            Page.Popup += (_, e) => popupTaskSource.TrySetResult(e.PopupPage);
+
+            await Task.WhenAll(
+                popupTaskSource.Task,
+                frame.EvaluateExpressionAsync("window.open('about:blank')")
+            );
+
+            Assert.That(
+                await popupTaskSource.Task.Result.EvaluateExpressionAsync<bool>("!!window.opener"),
+                Is.True
+            );
+        }
+
         [Test, PuppeteerTest("page.spec", "Page Page.Events.Popup", "should work with noopener")]
         public async Task ShouldWorkWithNoopener()
         {

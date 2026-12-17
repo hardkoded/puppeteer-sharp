@@ -393,16 +393,17 @@ public class BidiBrowserContext : BrowserContext
                 return;
             }
 
+            // The opener can be the top-level context or any of its frames.
             foreach (var context in UserContext.BrowsingContexts)
             {
-                if (context.Id != browsingContext.OriginalOpener)
+                if (
+                    _pages.TryGetValue(context, out var openerPage)
+                    && openerPage.Frames.Any(frame =>
+                        ((BidiFrame)frame).Id == browsingContext.OriginalOpener
+                    )
+                )
                 {
-                    continue;
-                }
-
-                if (_pages.TryGetValue(context, out var originalOpenerPage))
-                {
-                    originalOpenerPage.OnPopup(page);
+                    openerPage.OnPopup(page);
                 }
             }
         };
