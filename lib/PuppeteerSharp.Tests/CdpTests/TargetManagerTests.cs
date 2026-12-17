@@ -170,9 +170,7 @@ public class TargetManagerTests
 
         public bool IsClosed => false;
 
-        public void StopReading()
-        {
-        }
+        public void StopReading() { }
 
         public Task SendAsync(byte[] message)
         {
@@ -216,9 +214,7 @@ public class TargetManagerTests
             return Task.CompletedTask;
         }
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() { }
 
         private void Receive(JsonObject message) =>
             MessageReceived?.Invoke(
