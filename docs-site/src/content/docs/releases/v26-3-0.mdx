@@ -67,11 +67,11 @@ Things to know:
 
 ### Network restrictions also ask Chrome to block peer-to-peer traffic
 
-URL patterns cannot match WebRTC and other peer-to-peer traffic, because it has no URL. When you set [`ConnectOptions.BlockList` or `ConnectOptions.Allowlist`](/api/PuppeteerSharp/ConnectOptions/), Puppeteer Sharp now also sends `blockP2P` to Chrome. This blocks all WebRTC and peer-to-peer traffic, and an allowlist pattern cannot allow it.
+URL patterns cannot match WebRTC and other peer-to-peer traffic, because it has no URL. When you set a blocklist or an allowlist, in [`ConnectOptions`](/api/PuppeteerSharp/ConnectOptions/), `LaunchOptions`, or `IBrowser.RestrictNetworkAsync`, Puppeteer Sharp now also sends `blockP2P` to Chrome. This blocks all WebRTC and peer-to-peer traffic, and an allowlist pattern cannot allow it.
 
 **This needs Chrome 161 or later. The default Chrome 160 does not block this traffic because of this change**, so do not rely on a blocklist to stop WebRTC with the default browser.
 
-**Migration:** if your pages need WebRTC, do not use `BlockList` or `Allowlist` with Chrome 161 or later.
+**Migration:** if your pages need WebRTC, do not set a blocklist or an allowlist, in any of those three places, with Chrome 161 or later.
 
 ### Tab targets report the current URL
 
@@ -81,7 +81,7 @@ URL patterns cannot match WebRTC and other peer-to-peer traffic, because it has 
 
 ### The browser cache checks build IDs
 
-[`IBrowserFetcher`](/api/PuppeteerSharp/IBrowserFetcher/) now throws `PuppeteerException` for a build ID that would point outside the browser's cache folder, such as one that contains a path. It also reads the `.metadata` file in the cache folder, so aliases and executable paths stored there by the Node.js tools are used.
+[`IBrowserFetcher`](/api/PuppeteerSharp/IBrowserFetcher/) now throws `PuppeteerException` for a build ID that would point outside the browser's cache folder, such as one that contains a path.
 
 ## Fixes
 
