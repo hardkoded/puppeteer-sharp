@@ -35,6 +35,32 @@ namespace PuppeteerSharp.Tests.InputTests
             PuppeteerTest(
                 "input.spec",
                 "input tests Page.waitForFileChooser",
+                "should work when file input is in an iframe"
+            )
+        ]
+        public async Task ShouldWorkWhenFileInputIsInAnIframe()
+        {
+            await Page.SetContentAsync("<iframe srcdoc=\"<input type='file' />\"></iframe>");
+            var frame = Page.Frames[1];
+            await frame.WaitForSelectorAsync("input");
+            var waitForTask = Page.WaitForFileChooserAsync();
+
+            await Task.WhenAll(waitForTask, frame.ClickAsync("input"));
+            await waitForTask.Result.AcceptAsync(TestConstants.FileToUpload);
+
+            Assert.That(
+                await frame
+                    .QuerySelectorAsync("input")
+                    .EvaluateFunctionAsync<int>("input => input.files.length"),
+                Is.EqualTo(1)
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "input.spec",
+                "input tests Page.waitForFileChooser",
                 "should work when file input is not attached to DOM"
             )
         ]
