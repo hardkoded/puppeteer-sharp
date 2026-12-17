@@ -1254,6 +1254,11 @@ public class BidiFrame : Frame
             ((Page)Page).OnFrameNavigatedNewDocument(new FrameEventArgs(this));
         };
 
+        BrowsingContext.FileDialogOpened += (sender, args) =>
+        {
+            BidiPage.OnFileDialogOpened(this, args);
+        };
+
         BrowsingContext.UserPrompt += (sender, args) =>
         {
             var dialog = BidiDialog.From(args.UserPrompt);

@@ -52,6 +52,7 @@ public class BidiPage : Page
     private readonly ConcurrentDictionary<string, BidiWebWorker> _workers = new();
     private readonly CdpEmulationManager _cdpEmulationManager;
     private readonly TaskQueue _requestInterceptionQueue = new();
+    private readonly ConcurrentDictionary<TaskCompletionSource<FileChooser>, bool> _fileChooserWaiters = new();
 
     // Track URLs that have fired the RequestServedFromCache event to deduplicate Firefox's duplicate events.
     // Cleared on navigation start.
@@ -356,19 +357,7 @@ public class BidiPage : Page
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
-        void FileDialogOpenedHandler(object sender, FileDialogOpenedEventArgs e)
-        {
-            if (e.Element == null)
-            {
-                return;
-            }
-
-            var element = CreateElementHandleFromSharedReference(e.Element.ToSharedReference());
-            var chooser = new FileChooser(element, e.IsMultiple);
-            fileChooserTcs.TrySetResult(chooser);
-        }
-
-        BidiMainFrame.BrowsingContext.FileDialogOpened += FileDialogOpenedHandler;
+        _fileChooserWaiters.TryAdd(fileChooserTcs, true);
 
         using var registration = cancellationToken.Register(() =>
             fileChooserTcs.TrySetCanceled(cancellationToken)
@@ -391,7 +380,7 @@ public class BidiPage : Page
         }
         finally
         {
-            BidiMainFrame.BrowsingContext.FileDialogOpened -= FileDialogOpenedHandler;
+            _fileChooserWaiters.TryRemove(fileChooserTcs, out _);
         }
     }
 
@@ -984,6 +973,25 @@ public class BidiPage : Page
 
     internal new void OnConsole(ConsoleEventArgs e) => base.OnConsole(e);
 
+    internal void OnFileDialogOpened(BidiFrame frame, FileDialogOpenedEventArgs e)
+    {
+        if (e.Element == null || _fileChooserWaiters.IsEmpty)
+        {
+            return;
+        }
+
+        var element = CreateElementHandleFromSharedReference(frame, e.Element.ToSharedReference());
+        var chooser = new FileChooser(element, e.IsMultiple);
+
+        foreach (var waiter in _fileChooserWaiters.Keys)
+        {
+            if (_fileChooserWaiters.TryRemove(waiter, out _))
+            {
+                waiter.TrySetResult(chooser);
+            }
+        }
+    }
+
     internal bool HasWorkerWithRealm(string realmId) => _workers.ContainsKey(realmId);
 
     internal void OnWorkerCreated(BidiWebWorker worker)
@@ -1525,6 +1533,7 @@ public class BidiPage : Page
     }
 
     private BidiElementHandle CreateElementHandleFromSharedReference(
+        BidiFrame frame,
         SharedReference sharedReference
     )
     {
@@ -1540,7 +1549,7 @@ public class BidiPage : Page
             json,
             WebDriverBiDiJsonSerializerContext.Default.RemoteValue
         );
-        return new BidiElementHandle(remoteValue, (BidiFrameRealm)BidiMainFrame.MainRealm);
+        return new BidiElementHandle(remoteValue, (BidiFrameRealm)frame.MainRealm);
     }
 
     private void Initialize()
