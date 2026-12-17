@@ -1,0 +1,116 @@
+---
+title: v26.2.0
+description: Release notes for Puppeteer Sharp 26.2.0, released December 16, 2026.
+sidebar:
+  label: v26.2.0
+  order: 1
+---
+
+Puppeteer Sharp 26.2.0 was released on December 16, 2026. It adds a text selector that ignores whitespace differences and clean builds for trimmed apps. It also adds an experimental API to load unloaded tabs, which needs a future Chrome version. There are no breaking changes, but a few fixes change behavior, so read **Behavior changes** before upgrading. Target frameworks are unchanged: `netstandard2.0`, `net8.0`, and `net10.0`.
+
+```bash
+dotnet add package PuppeteerSharp --version 26.2.0
+```
+
+The default Chrome download is now Chrome 160.0.8195.19. Firefox stays at 162.0 (`stable_162.0`).
+
+## New features
+
+### Match text that is split over lines
+
+The new `::-p-text-normalized(...)` selector works like `::-p-text(...)`, but it ignores whitespace differences. Before it compares, it turns each run of spaces, tabs, and line breaks into one space. It does this in the element text and in the selector. Use it when the text is split over lines or indented in the HTML source.
+
+```html
+<button>
+  Place
+  order
+</button>
+```
+
+```csharp
+// ::-p-text(Place order) does not match this button, because of the line break.
+await page.ClickAsync("::-p-text-normalized(Place order)");
+```
+
+Non-breaking spaces are not changed, so `Place&nbsp;order` does not match. The selector works everywhere a selector is accepted, including locators and `WaitForSelectorAsync`, and you can combine it with CSS selectors.
+
+### Trimmed apps no longer get warnings from Puppeteer Sharp
+
+Before, an app published with `PublishTrimmed=true` showed trim warnings (IL2026, IL2075, IL2090, and IL2091) from Puppeteer Sharp code. It also showed `Assembly 'Microsoft.IO.RecyclableMemoryStream' produced trim warnings`. Both are gone. The library is now marked as trimmable for `net8.0` and `net10.0`.
+
+Your own types still need care. If you pass your own types to Puppeteer Sharp or read them back, for example with `ExposeFunctionAsync` or `IResponse.JsonAsync<T>`, the trimmer must keep them. Register a source-generated context with [`Puppeteer.ExtraJsonSerializerContext`](/api/PuppeteerSharp/Puppeteer/#PuppeteerSharp_Puppeteer_ExtraJsonSerializerContext). This is the same rule that System.Text.Json has.
+
+```csharp
+[JsonSerializable(typeof(Order))]
+internal partial class AppJsonContext : JsonSerializerContext
+{
+}
+
+// Set it once, before you use any other Puppeteer Sharp API.
+Puppeteer.ExtraJsonSerializerContext = AppJsonContext.Default;
+```
+
+### Load an unloaded tab without focusing it (preview)
+
+[`ITarget.LoadAsync`](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_LoadAsync_PuppeteerSharp_LoadTargetOptions_) loads an unloaded tab and returns its `IPage`. It does not bring the tab to the front. It works with [`ITarget.IsUnloaded`](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_IsUnloaded), which version 26.0.0 added.
+
+This API is ready for a future Chrome version. **It does not work with the default Chrome 160 yet.** Chrome 160 does not report tabs as unloaded yet, so `IsUnloaded` stays `false`. Chrome 160 also does not support the `Target.loadTarget` command, so `LoadAsync` on a tab without a page throws `MessageException`.
+
+```csharp
+var tab = browser.Targets().FirstOrDefault(t => t.Type == TargetType.Tab && t.IsUnloaded);
+if (tab != null)
+{
+    var page = await tab.LoadAsync(new LoadTargetOptions { Timeout = 10_000 });
+}
+```
+
+Things to know:
+
+- The API is experimental. It works only in Chrome with the CDP protocol. With WebDriver BiDi, it throws `NotSupportedException`.
+- If the tab already has a page (it is loaded, or its renderer crashed), `LoadAsync` returns that page and does not reload it.
+- It throws `PuppeteerException` if the target is not a tab, and `TargetClosedException` if the tab is closed. It also fails if the tab closes or the browser disconnects while the tab loads.
+- [`LoadTargetOptions.Timeout`](/api/PuppeteerSharp/LoadTargetOptions/) limits the wait for the tab's page target. The default is 30 seconds, and `0` disables the timeout. `LoadTargetOptions.CancellationToken` cancels the same wait.
+
+## Behavior changes
+
+### Clicks blocked by an overlay on an ancestor now fail
+
+Since 26.0.0, `ClickAsync` fails when another element covers the click point. There was one gap. If the element on top was an ancestor of the clicked element, for example a fixed `::after` overlay on a parent, the click was allowed. Now it fails with `Node is covered by ...` too. The click is still allowed when the clicked element contains the element on top, for example a `<span>` inside a button.
+
+**Migration:** if a click starts to fail after the upgrade, remove the overlay first. If the overlap is expected, set [`ClickOptions.CheckCoverage`](/api/PuppeteerSharp.Input/ClickOptions/) to `false`.
+
+### Locator.Race uses the timeout of the raced locators
+
+[`Locator.Race`](/api/PuppeteerSharp.Locators/Locator/) used to ignore the timeouts of its locators and always use 30 seconds. Now it uses the longest timeout of those locators. If one of them has the timeout disabled (`0`), the race has no timeout.
+
+```csharp
+var locator = Locator.Race(
+    page.Locator("#accept").SetTimeout(5_000),
+    page.Locator("#reject").SetTimeout(10_000));
+
+await locator.ClickAsync(); // waits up to 10 seconds
+```
+
+### WebMCP tools are invoked by ID
+
+Puppeteer Sharp now tracks each [`WebMcpTool`](/api/PuppeteerSharp.Cdp/WebMcpTool/) by the ID that Chrome gives it, not by its name. When a page replaces a tool with a new tool of the same name, `ExecuteAsync` on the old `WebMcpTool` object fails. Before, it ran the new tool by mistake. Use the tool object from the latest `ToolsAdded` event.
+
+## Fixes
+
+- **Scoped accessibility snapshots keep all interesting nodes.** With [`AccessibilitySnapshotOptions.Root`](/api/PuppeteerSharp.PageAccessibility/AccessibilitySnapshotOptions/) and `InterestingOnly`, a snapshot of an uninteresting root returned only its first interesting descendant and dropped the rest. Now, when there are several, the root is kept as a container, and its `Children` hold all of them.
+- **Element screenshots inside iframes.** `ElementHandle.ScreenshotAsync` on an element in an iframe below the fold captured the wrong area, because it used the scroll offset of the iframe. It now uses the scroll offset of the main frame. This also fixes cross-process iframes.
+- **Coverage cleans up after errors.** JS and CSS coverage now remove their event handlers when a start or stop call throws, so the next start works. Responses that arrive after a navigation reset, or after coverage stopped, are ignored. A report no longer includes scripts or style sheets from an earlier page or session.
+- **Firefox custom profiles are left as they were.** When Firefox runs with your own profile (`LaunchOptions.UserDataDir`), Puppeteer Sharp writes a `user.js` file with its preferences. If the profile had no `user.js` before, the file is now deleted on cleanup. Puppeteer Sharp also no longer creates an empty `prefs.js`.
+- **Failed actions release their element handle.** `ClickAsync`, `HoverAsync`, `FocusAsync`, `TapAsync`, `TypeAsync`, and `SelectAsync` with a selector now dispose the element handle when the action throws, for example with `Node is covered by ...`. Before, the handle leaked.
+- **WebDriver BiDi evaluate accepts shared references.** An argument object that uses the same object in two places failed with `Recursive objects are not allowed.` Now only real cycles fail.
+
+## Dependency updates
+
+- `System.Text.Json` is now 10.0.16, which fixes the advisory [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). On `net8.0`, the package now references it directly, so the older version that came through `WebDriverBiDi` is no longer used. On `netstandard2.0`, `Microsoft.Bcl.AsyncInterfaces` and `System.Threading.Channels` are also 10.0.16.
+- `Microsoft.IO.RecyclableMemoryStream` moves from 3.0.1 to 4.0.1.
+
+## Links
+
+- [GitHub release v26.2.0](https://github.com/hardkoded/puppeteer-sharp/releases/tag/v26.2.0)
+- [Compare v26.1.0 with v26.2.0](https://github.com/hardkoded/puppeteer-sharp/compare/v26.1.0...v26.2.0)
+- [PuppeteerSharp on NuGet](https://www.nuget.org/packages/PuppeteerSharp/)
