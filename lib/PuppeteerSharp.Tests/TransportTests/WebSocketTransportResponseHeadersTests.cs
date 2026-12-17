@@ -202,6 +202,26 @@ namespace PuppeteerSharp.Tests.TransportTests
             Assert.ThrowsAsync<ProcessException>(() => Puppeteer.ConnectAsync(options));
             Assert.That(capturedToken, Is.EqualTo("issued-token-123"));
         }
+
+        // Port-only: the routing above must not lose the handshake limit of the driver's own socket.
+        [Test]
+        public void ShouldTimeOutAStalledWebDriverBiDiHandshake()
+        {
+            // The connection is accepted by the OS, but the upgrade request is never answered.
+            using var server = new TcpListener(IPAddress.Loopback, 0);
+            server.Start();
+
+            var options = new ConnectOptions
+            {
+                BrowserWSEndpoint = $"ws://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/",
+                Protocol = ProtocolType.WebdriverBiDi,
+                WsOptions = new WsOptions { OnResponseHeaders = _ => { } },
+            };
+
+            Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.ConnectAsync(options).WithTimeout(20_000)
+            );
+        }
 #endif
 
         private static Task<IConnectionTransport> ConnectAsync(
