@@ -37,7 +37,9 @@ public class PrerenderTests : PuppeteerPageBaseTest
         var prerenderTarget = await prerenderTargetTask.Task.WithTimeout();
 
         Assert.That(prerenderTarget.Type, Is.EqualTo(TargetType.Page));
-        Assert.That(prerenderTarget.Parent, Is.SameAs(initialTarget.Parent));
+        var tabTarget = initialTarget.Parent;
+        Assert.That(prerenderTarget.Parent, Is.SameAs(tabTarget));
+        Assert.That(tabTarget.Url, Is.EqualTo(TestConstants.ServerUrl + "/prerender/index.html"));
         Assert.That(Browser.Targets(), Does.Contain(prerenderTarget));
         Assert.That(await prerenderTarget.PageAsync(), Is.Null);
         var exception = Assert.ThrowsAsync<PuppeteerException>(() => prerenderTarget.AsPageAsync());
@@ -63,6 +65,7 @@ public class PrerenderTests : PuppeteerPageBaseTest
 
         Assert.That(prerenderTarget.Subtype, Is.Null);
         Assert.That(Page.Target, Is.SameAs(prerenderTarget));
+        Assert.That(tabTarget.Url, Is.EqualTo(TestConstants.ServerUrl + "/prerender/target.html"));
         Assert.That(await prerenderTarget.PageAsync(), Is.SameAs(Page));
         Assert.That(await prerenderTarget.Parent.PageAsync(), Is.SameAs(Page));
         Assert.That(Browser.Targets(), Does.Not.Contain(initialTarget));
