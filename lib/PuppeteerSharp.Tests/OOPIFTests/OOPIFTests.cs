@@ -46,6 +46,42 @@ namespace PuppeteerSharp.Tests.OOPIFTests
             }
         }
 
+        [Test]
+        public async Task ShouldNotRaiseUnobservedTaskExceptionForOopIframes()
+        {
+            var unobserved = new System.Collections.Concurrent.ConcurrentBag<AggregateException>();
+
+            void Handler(object sender, UnobservedTaskExceptionEventArgs e) =>
+                unobserved.Add(e.Exception);
+
+            TaskScheduler.UnobservedTaskException += Handler;
+            try
+            {
+                await Page.GoToAsync(TestConstants.EmptyPage);
+                await FrameUtils.AttachFrameAsync(
+                    Page,
+                    "frame1",
+                    TestConstants.CrossProcessHttpPrefix + "/empty.html"
+                );
+                Assert.That(Page.Frames, Has.Length.EqualTo(2));
+
+                for (var i = 0; i < 3; i++)
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                }
+
+                Assert.That(
+                    unobserved.SelectMany(e => e.Flatten().InnerExceptions).Select(e => e.Message),
+                    Has.None.Contains("Execution Context was destroyed")
+                );
+            }
+            finally
+            {
+                TaskScheduler.UnobservedTaskException -= Handler;
+            }
+        }
+
         [
             Test,
             PuppeteerTest(

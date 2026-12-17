@@ -303,6 +303,12 @@ namespace PuppeteerSharp
             _contextResolveTaskWrapper.TrySetException(
                 new PuppeteerException("Execution Context was destroyed")
             );
+
+            // Nobody awaits the pending context task unless a caller is waiting for the context, and a faulted
+            // task nobody awaits raises TaskScheduler.UnobservedTaskException when it is collected. Reading the
+            // exception marks it observed; a caller awaiting the task still gets it.
+            _ = _contextResolveTaskWrapper.Task.Exception;
+
             _contextResolveTaskWrapper = new TaskCompletionSource<ExecutionContext>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
