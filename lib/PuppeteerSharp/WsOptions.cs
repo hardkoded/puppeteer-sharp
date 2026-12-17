@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace PuppeteerSharp
@@ -41,5 +42,20 @@ namespace PuppeteerSharp
         /// the upgrade request waits until the operating system gives up.
         /// </summary>
         public int? HandshakeTimeout { get; set; }
+
+        /// <summary>
+        /// Called with the HTTP response headers from the WebSocket upgrade handshake
+        /// (<c>101 Switching Protocols</c>) before the connection resolves. Header names are
+        /// lowercased. If the callback throws, the socket is closed and the connection
+        /// attempt fails.
+        /// </summary>
+        /// <remarks>
+        /// Requires .NET 8 or later: the <c>netstandard2.0</c> build never calls it. It is
+        /// called by <see cref="Transport.WebSocketTransport.DefaultWebSocketFactory"/>, so a
+        /// custom <see cref="IConnectionOptions.WebSocketFactory"/> or
+        /// <see cref="IConnectionOptions.TransportFactory"/> that doesn't use it never calls
+        /// this callback.
+        /// </remarks>
+        public Action<IReadOnlyDictionary<string, string[]>> OnResponseHeaders { get; set; }
     }
 }
