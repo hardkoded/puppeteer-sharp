@@ -61,27 +61,14 @@ namespace PuppeteerSharp.BrowserData
         /// </summary>
         /// <returns>executable path.</returns>
         /// <exception cref="ArgumentException">For not supported <see cref="Platform"/>.</exception>
-        public string GetExecutablePath()
-        {
-            var installationDir = Cache.GetInstallationDir(Browser, Platform, BuildId);
-            return Path.Combine(installationDir, GetExecutablePath(Browser, Platform, BuildId));
-        }
-
-        private static string GetExecutablePath(
-            SupportedBrowser browser,
-            Platform platform,
-            string buildId
-        ) =>
-            browser switch
-            {
-                SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
-                    platform,
-                    buildId
-                ),
-                SupportedBrowser.Chromium => Chromium.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.Firefox => Firefox.RelativeExecutablePath(platform, buildId),
-                _ => throw new NotSupportedException(),
-            };
+        public string GetExecutablePath() =>
+            Cache.ComputeExecutablePath(
+                new ComputeExecutablePathOptions
+                {
+                    Browser = Browser,
+                    BuildId = BuildId,
+                    Platform = Platform,
+                }
+            );
     }
 }
