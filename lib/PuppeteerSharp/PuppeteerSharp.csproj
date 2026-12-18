@@ -89,7 +89,7 @@
     />
     <!-- Use a unique temp dir per target execution: the same TFM can be built concurrently (e.g. via project references), and sharing a dir races on Windows -->
     <MakeDir Directories="$(_ExtractDir)" />
-    <Exec Command="tar -xzf &quot;$(_TarballPath)&quot; --strip-components=3 -C &quot;$(_ExtractDir)&quot; package/lib/iife/mapperTab.js" />
+    <Exec Command="tar -xzf &quot;$(_TarballPath)&quot; --strip-components=5 -C &quot;$(_ExtractDir)&quot; package/out/Default/gen/src/mapperTab.js" />
     <Copy
       SourceFiles="$(_ExtractDir)/mapperTab.js"
       DestinationFiles="$(MapperTabPath)"
