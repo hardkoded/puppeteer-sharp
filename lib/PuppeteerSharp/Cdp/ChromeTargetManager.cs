@@ -656,6 +656,9 @@ namespace PuppeteerSharp.Cdp
                         || !_discoveredTargetsByTargetId.ContainsKey(targetInfo.TargetId)
                     )
                     {
+                        // The session is kept without a CdpWebWorker, so nothing would consume the
+                        // events that worker sessions buffer. Flush to avoid unbounded growth.
+                        session.FlushEarlyMessages();
                         return;
                     }
 
