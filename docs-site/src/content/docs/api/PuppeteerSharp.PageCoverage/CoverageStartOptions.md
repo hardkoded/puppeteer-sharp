@@ -44,6 +44,29 @@ Whether the result includes raw V8 script coverage entries.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PageCoverage/CoverageStartOptions.cs#L26)
 
+<a id="PuppeteerSharp_PageCoverage_CoverageStartOptions_IncludeScriptSource_"></a>
+<a id="PuppeteerSharp_PageCoverage_CoverageStartOptions_IncludeScriptSource"></a>
+
+### IncludeScriptSource
+
+
+```csharp
+public bool IncludeScriptSource { get; set; }
+```
+
+
+Whether to retrieve the source of each script for the `Text` field of
+the coverage entries. Defaults to `true`.
+
+Retrieving the sources requires one protocol round trip per script. Set
+this to `false` if you only need the URLs and ranges (or the raw V8 coverage) to make
+collecting coverage faster on pages with many scripts.
+The `Text` field of the entries is then an empty string.
+
+**Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PageCoverage/CoverageStartOptions.cs#L44)
+
 <a id="PuppeteerSharp_PageCoverage_CoverageStartOptions_ReportAnonymousScripts_"></a>
 <a id="PuppeteerSharp_PageCoverage_CoverageStartOptions_ReportAnonymousScripts"></a>
 
