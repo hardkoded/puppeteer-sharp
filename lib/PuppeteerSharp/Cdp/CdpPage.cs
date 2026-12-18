@@ -68,7 +68,7 @@ public class CdpPage : Page
         PrimaryTarget = target;
         _targetManager = target.TargetManager;
         Keyboard = new CdpKeyboard(client);
-        Mouse = new CdpMouse(client, Keyboard);
+        Mouse = new CdpMouse(client, Keyboard, () => IsDragInterceptionEnabled);
         Touchscreen = new CdpTouchscreen(client, Keyboard);
         Tracing = new Tracing(client);
         Coverage = new Coverage(client);
