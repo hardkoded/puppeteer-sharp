@@ -254,10 +254,16 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
+            var generation = Volatile.Read(ref _generation);
             if (!_includeScriptSource)
             {
                 lock (_stateLock)
                 {
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
+
                     _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
                     _scriptSources.TryAdd(scriptParseResponse.ScriptId, string.Empty);
                 }
@@ -265,7 +271,6 @@ namespace PuppeteerSharp.PageCoverage
                 return;
             }
 
-            var generation = Volatile.Read(ref _generation);
             try
             {
                 var response = await _client
