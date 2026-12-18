@@ -1193,8 +1193,11 @@ namespace PuppeteerSharp
                     return null;
                 }
                 const root = element.getRootNode();
-                const viewportWidth = document.documentElement.clientWidth;
-                const viewportHeight = document.documentElement.clientHeight;
+                const viewport =
+                    (document.compatMode === 'BackCompat' ? document.body : null) ??
+                    document.documentElement;
+                const viewportWidth = viewport.clientWidth;
+                const viewportHeight = viewport.clientHeight;
                 // Walks the flat tree, i.e. through slots and shadow hosts.
                 const isFlatTreeAncestor = (ancestor, node) => {
                     let current = node;
@@ -1343,9 +1346,12 @@ namespace PuppeteerSharp
             var documentBox = await Frame
                 .IsolatedRealm.EvaluateFunctionAsync<BoundingBox>(
                     @"() => {
+                    const viewport =
+                        (document.compatMode === 'BackCompat' ? document.body : null) ??
+                        document.documentElement;
                     return {
-                        width: document.documentElement.clientWidth,
-                        height: document.documentElement.clientHeight,
+                        width: viewport.clientWidth,
+                        height: viewport.clientHeight,
                     };
                 }"
                 )
