@@ -31,5 +31,17 @@ namespace PuppeteerSharp.PageCoverage
         /// If false, coverage will be collected at the function level.
         /// </summary>
         public bool UseBlockCoverage { get; set; } = true;
+
+        /// <summary>
+        /// Whether to retrieve the source of each script for the <see cref="CoverageEntry.Text"/> field of
+        /// the coverage entries. Defaults to <c>true</c>.
+        /// </summary>
+        /// <remarks>
+        /// Retrieving the sources requires one protocol round trip per script. Set
+        /// this to <c>false</c> if you only need the URLs and ranges (or the raw V8 coverage) to make
+        /// collecting coverage faster on pages with many scripts.
+        /// The <see cref="CoverageEntry.Text"/> field of the entries is then an empty string.
+        /// </remarks>
+        public bool IncludeScriptSource { get; set; } = true;
     }
 }
