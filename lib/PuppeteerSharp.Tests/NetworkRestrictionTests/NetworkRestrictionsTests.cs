@@ -359,6 +359,144 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         PuppeteerTest(
             "network_restrictions.spec",
             "Network Restrictions",
+            "should enforce blocklist on requests from a pre-existing disallowed service worker when connecting to a running browser"
+        )
+    ]
+    public async Task ShouldEnforceBlocklistOnRequestsFromAPreExistingDisallowedServiceWorkerWhenConnectingToARunningBrowser()
+    {
+        await using var originalBrowser = await Puppeteer.LaunchAsync(
+            TestConstants.DefaultBrowserOptions(),
+            TestConstants.LoggerFactory
+        );
+        await using var context = await originalBrowser.CreateBrowserContextAsync();
+        var page = await context.NewPageAsync();
+        var swUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/sw.js";
+        var blockedUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/style.css";
+
+        await page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/fetch/sw.html");
+        var target = await context.WaitForTargetAsync(
+            t => t.Type == TargetType.ServiceWorker,
+            new WaitForOptions { Timeout = 3000 }
+        );
+        var worker = await target.WorkerAsync();
+        await page.GoToAsync(TestConstants.CrossProcessUrl + "/empty.html");
+
+        const string fetchScript =
+            @"async (url) => {
+                try {
+                    await fetch(url);
+                    return null;
+                } catch (e) {
+                    return e.message;
+                }
+            }";
+
+        IBrowser connectedBrowser = null;
+        try
+        {
+            connectedBrowser = await Puppeteer.ConnectAsync(
+                new ConnectOptions
+                {
+                    BrowserWSEndpoint = originalBrowser.WebSocketEndpoint,
+                    BlockList =
+                    [
+                        "*://*:*/serviceworkers/fetch/sw.js",
+                        "*://*:*/serviceworkers/fetch/style.css",
+                    ],
+                }
+            );
+
+            var swTarget = Array.Find(connectedBrowser.Targets(), t => t.Url == swUrl);
+            Assert.That(swTarget, Is.Null);
+
+            var fetchDuring = await worker.EvaluateFunctionAsync<string>(fetchScript, blockedUrl);
+            Assert.That(fetchDuring, Does.Contain("Failed to fetch"));
+
+            await connectedBrowser.RestrictNetworkAsync(null);
+            var fetchAfterClear = await worker.EvaluateFunctionAsync<string>(
+                fetchScript,
+                blockedUrl
+            );
+            Assert.That(fetchAfterClear, Is.Null);
+        }
+        finally
+        {
+            connectedBrowser?.Disconnect();
+        }
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "network_restrictions.spec",
+            "Network Restrictions",
+            "should enforce allowlist on requests from a pre-existing service worker outside the allowlist when connecting to a running browser"
+        )
+    ]
+    public async Task ShouldEnforceAllowlistOnRequestsFromAPreExistingServiceWorkerOutsideTheAllowlistWhenConnectingToARunningBrowser()
+    {
+        await using var originalBrowser = await Puppeteer.LaunchAsync(
+            TestConstants.DefaultBrowserOptions(),
+            TestConstants.LoggerFactory
+        );
+        await using var context = await originalBrowser.CreateBrowserContextAsync();
+        var page = await context.NewPageAsync();
+        var swUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/sw.js";
+        var blockedUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/style.css";
+
+        await page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/fetch/sw.html");
+        var target = await context.WaitForTargetAsync(
+            t => t.Type == TargetType.ServiceWorker,
+            new WaitForOptions { Timeout = 3000 }
+        );
+        var worker = await target.WorkerAsync();
+        await page.GoToAsync(TestConstants.CrossProcessUrl + "/empty.html");
+
+        const string fetchScript =
+            @"async (url) => {
+                try {
+                    await fetch(url);
+                    return null;
+                } catch (e) {
+                    return e.message;
+                }
+            }";
+
+        IBrowser connectedBrowser = null;
+        try
+        {
+            connectedBrowser = await Puppeteer.ConnectAsync(
+                new ConnectOptions
+                {
+                    BrowserWSEndpoint = originalBrowser.WebSocketEndpoint,
+                    Allowlist = ["*://127.0.0.1:*/*"],
+                }
+            );
+
+            var swTarget = Array.Find(connectedBrowser.Targets(), t => t.Url == swUrl);
+            Assert.That(swTarget, Is.Null);
+
+            var fetchDuring = await worker.EvaluateFunctionAsync<string>(fetchScript, blockedUrl);
+            Assert.That(fetchDuring, Does.Contain("Failed to fetch"));
+
+            await connectedBrowser.RestrictNetworkAsync(null);
+            var fetchAfterClear = await worker.EvaluateFunctionAsync<string>(
+                fetchScript,
+                blockedUrl
+            );
+            Assert.That(fetchAfterClear, Is.Null);
+        }
+        finally
+        {
+            connectedBrowser?.Disconnect();
+        }
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "network_restrictions.spec",
+            "Network Restrictions",
             "should block chrome://version/ when it matches blocklist"
         )
     ]
