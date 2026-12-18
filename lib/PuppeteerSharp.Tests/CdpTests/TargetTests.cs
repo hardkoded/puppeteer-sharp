@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -402,6 +403,151 @@ public class TargetTests
         Test,
         PuppeteerTest(
             "Target.test",
+            "CdpTarget initial connect with network restrictions",
+            "should keep disallowed pre-existing service worker sessions attached with network restrictions on connect"
+        )
+    ]
+    public async Task ShouldKeepDisallowedPreExistingServiceWorkerSessionsAttachedWithNetworkRestrictionsOnConnect()
+    {
+        using var h = await Harness.CreateAsync(
+            blockList: ["*://example.com/sw.js", "*://example.com/secret"],
+            onBrowserAutoAttach: transport =>
+            {
+                var swInfo = Harness.MakeTargetInfo(
+                    "sw-1",
+                    "service_worker",
+                    new() { ["url"] = "https://example.com/sw.js" }
+                );
+                transport.EmitEvent(
+                    "Target.targetCreated",
+                    new JsonObject { ["targetInfo"] = swInfo.DeepClone() }
+                );
+                transport.EmitEvent(
+                    "Target.attachedToTarget",
+                    new JsonObject
+                    {
+                        ["sessionId"] = "session-sw-1",
+                        ["targetInfo"] = swInfo.DeepClone(),
+                        ["waitingForDebugger"] = true,
+                    }
+                );
+                Harness.EmitTabWithoutPage(
+                    transport,
+                    "blocked",
+                    new() { ["url"] = "https://example.com/secret" }
+                );
+            }
+        );
+        await h.FlushAsync();
+
+        var swMessages = h
+            .Transport.SentMessages.Where(m => m.SessionId == "session-sw-1")
+            .ToList();
+        Assert.That(swMessages.Any(m => m.Method == "Network.enable"), Is.True);
+        Assert.That(
+            swMessages.Any(m =>
+                m.Method == "Network.emulateNetworkConditionsByRule"
+                && m.Params["offline"]?.GetValue<bool>() == true
+            ),
+            Is.True
+        );
+        Assert.That(swMessages.Any(m => m.Method == "Runtime.runIfWaitingForDebugger"), Is.True);
+
+        var detachedSessionIds = h
+            .Transport.SentMessages.Where(m => m.Method == "Target.detachFromTarget")
+            .Select(m => m.Params["sessionId"].GetValue<string>())
+            .ToList();
+        Assert.That(detachedSessionIds, Does.Not.Contain("session-sw-1"));
+        Assert.That(detachedSessionIds, Does.Contain("session-tab-blocked"));
+
+        Assert.That(h.TargetIds(), Does.Not.Contain("sw-1"));
+        Assert.That(h.TargetIds(), Does.Not.Contain("tab-blocked"));
+
+        await h.Browser.RestrictNetworkAsync(null);
+        var cleared = h.Transport.SentMessages.Any(m =>
+            m.SessionId == "session-sw-1"
+            && m.Method == "Network.emulateNetworkConditionsByRule"
+            && m.Params["offline"]?.GetValue<bool>() == false
+            && m.Params["matchedNetworkConditions"] is JsonArray { Count: 0 }
+        );
+        Assert.That(cleared, Is.True);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget initial connect with network restrictions",
+            "should keep pre-existing service worker sessions outside the allowlist attached with network restrictions on connect"
+        )
+    ]
+    public async Task ShouldKeepPreExistingServiceWorkerSessionsOutsideTheAllowlistAttachedWithNetworkRestrictionsOnConnect()
+    {
+        using var h = await Harness.CreateAsync(
+            allowList: ["*://example.com/app.html"],
+            onBrowserAutoAttach: transport =>
+            {
+                var swInfo = Harness.MakeTargetInfo(
+                    "sw-1",
+                    "service_worker",
+                    new() { ["url"] = "https://example.com/sw.js" }
+                );
+                transport.EmitEvent(
+                    "Target.targetCreated",
+                    new JsonObject { ["targetInfo"] = swInfo.DeepClone() }
+                );
+                transport.EmitEvent(
+                    "Target.attachedToTarget",
+                    new JsonObject
+                    {
+                        ["sessionId"] = "session-sw-1",
+                        ["targetInfo"] = swInfo.DeepClone(),
+                        ["waitingForDebugger"] = true,
+                    }
+                );
+            }
+        );
+        await h.FlushAsync();
+
+        var swMessages = h
+            .Transport.SentMessages.Where(m => m.SessionId == "session-sw-1")
+            .ToList();
+        Assert.That(swMessages.Any(m => m.Method == "Network.enable"), Is.True);
+        Assert.That(
+            swMessages.Any(m =>
+            {
+                if (m.Method != "Network.emulateNetworkConditionsByRule")
+                {
+                    return false;
+                }
+
+                var rules = m.Params["matchedNetworkConditions"] as JsonArray;
+                return m.Params["offline"] is null
+                    && rules != null
+                    && rules.Any(r =>
+                        r["urlPattern"]?.GetValue<string>() == "*://example.com/app.html"
+                        && r["offline"]?.GetValue<bool>() == false
+                    )
+                    && rules.Any(r =>
+                        r["urlPattern"]?.GetValue<string>() == ""
+                        && r["offline"]?.GetValue<bool>() == true
+                    );
+            }),
+            Is.True
+        );
+
+        var detachedSessionIds = h
+            .Transport.SentMessages.Where(m => m.Method == "Target.detachFromTarget")
+            .Select(m => m.Params["sessionId"].GetValue<string>())
+            .ToList();
+        Assert.That(detachedSessionIds, Does.Not.Contain("session-sw-1"));
+        Assert.That(h.TargetIds(), Does.Not.Contain("sw-1"));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
             "CdpTarget",
             "should not give a page that failed to set its viewport to an activated target"
         )
@@ -523,10 +669,18 @@ public class TargetTests
 
         public static async Task<Harness> CreateAsync(
             Func<Target, bool> isPageTarget = null,
-            ViewPortOptions defaultViewport = null
+            ViewPortOptions defaultViewport = null,
+            string[] blockList = null,
+            string[] allowList = null,
+            Action<MockTransport> onBrowserAutoAttach = null
         )
         {
             var transport = new MockTransport { AutoReply = true };
+            if (onBrowserAutoAttach != null)
+            {
+                transport.OnBrowserAutoAttach = () => onBrowserAutoAttach(transport);
+            }
+
             var connection = Connection.CreateFromTransport(transport, new ConnectOptions());
             try
             {
@@ -537,7 +691,9 @@ public class TargetTests
                     false,
                     defaultViewport,
                     null,
-                    isPageTargetCallback: isPageTarget
+                    isPageTargetCallback: isPageTarget,
+                    blockList: blockList,
+                    allowList: allowList
                 );
                 var harness = new Harness(transport, connection, browser);
                 await harness.FlushAsync();
@@ -570,16 +726,20 @@ public class TargetTests
             return tab;
         }
 
-        public AttachedTab AttachTabWithoutPage(string id, JsonObject overrides = null)
+        public static AttachedTab EmitTabWithoutPage(
+            MockTransport transport,
+            string id,
+            JsonObject overrides = null
+        )
         {
             var tabId = $"tab-{id}";
             var tabSessionId = $"session-{tabId}";
             var info = MakeTargetInfo(tabId, "tab", overrides);
-            Transport.EmitEvent(
+            transport.EmitEvent(
                 "Target.targetCreated",
                 new JsonObject { ["targetInfo"] = info.DeepClone() }
             );
-            Transport.EmitEvent(
+            transport.EmitEvent(
                 "Target.attachedToTarget",
                 new JsonObject
                 {
@@ -588,8 +748,11 @@ public class TargetTests
                     ["waitingForDebugger"] = false,
                 }
             );
-            return new AttachedTab(Transport, tabSessionId, info);
+            return new AttachedTab(transport, tabSessionId, info);
         }
+
+        public AttachedTab AttachTabWithoutPage(string id, JsonObject overrides = null) =>
+            EmitTabWithoutPage(Transport, id, overrides);
 
         public AttachedChild AttachChild(
             string parentSessionId,
@@ -649,7 +812,7 @@ public class TargetTests
 
         private static string IdOf(ITarget target) => ((CdpTarget)target).TargetId;
 
-        private static JsonObject MakeTargetInfo(
+        public static JsonObject MakeTargetInfo(
             string targetId,
             string type,
             JsonObject overrides = null
@@ -732,6 +895,8 @@ public class TargetTests
     /// <summary>
     /// Records the commands a connection sends and replies to them in place of the browser.
     /// </summary>
+    private sealed record SentMessage(string Method, string SessionId, JsonObject Params);
+
     private sealed class MockTransport : IConnectionTransport
     {
         public MockTransport() => OnDetach = Accept;
@@ -760,6 +925,14 @@ public class TargetTests
 
         public bool IsClosed { get; private set; }
 
+        public ConcurrentQueue<SentMessage> SentMessages { get; } = new();
+
+        /// <summary>
+        /// Gets or sets a callback that runs before the response to the browser-level
+        /// <c>Target.setAutoAttach</c>. The browser attaches its existing targets at this time.
+        /// </summary>
+        public Action OnBrowserAutoAttach { get; set; }
+
         public void StopReading() { }
 
         public Task SendAsync(byte[] message)
@@ -771,6 +944,20 @@ public class TargetTests
             var sessionId = doc.RootElement.TryGetProperty("sessionId", out var sid)
                 ? sid.GetString()
                 : null;
+
+            SentMessages.Enqueue(
+                new SentMessage(
+                    method,
+                    sessionId,
+                    parameters.ValueKind == JsonValueKind.Object
+                        ? JsonNode.Parse(parameters.GetRawText())?.AsObject()
+                        : null
+                )
+            );
+            if (method == "Target.setAutoAttach" && sessionId == null)
+            {
+                OnBrowserAutoAttach?.Invoke();
+            }
 
             var error = AutoReply ? ErrorFor?.Invoke(method, sessionId) : null;
             if (error != null)

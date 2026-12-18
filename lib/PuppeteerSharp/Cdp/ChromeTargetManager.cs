@@ -580,8 +580,15 @@ namespace PuppeteerSharp.Cdp
             }
 
             // If we connect to a browser that is already open,
-            // immediately detach from any tab that is on the blocklist.
-            if (!_initialAttachDone && !IsUrlAllowed(targetInfo.Url))
+            // immediately detach from any non-service-worker target that violates
+            // the blocklist/allowlist. Service workers are handled below so that
+            // network restrictions stay attached for requests they issue or forward
+            // on behalf of controlled pages without exposing disallowed worker targets.
+            if (
+                !_initialAttachDone
+                && targetInfo.Type != TargetType.ServiceWorker
+                && !IsUrlAllowed(targetInfo.Url)
+            )
             {
                 await SilentDetachAsync(session, parentConnection).ConfigureAwait(false);
                 return;
@@ -589,13 +596,18 @@ namespace PuppeteerSharp.Cdp
 
             if (targetInfo.Type == TargetType.ServiceWorker)
             {
-                // An already exposed worker target proceeds to AttachServiceWorkerTarget even when its
-                // script URL is now disallowed, so the target receives the kept session.
+                // A disallowed worker keeps its session when it already exists: it is either an
+                // already exposed target or, while connecting, a pre-existing worker. Network
+                // restrictions stay attached for requests it issues or forwards on behalf of
+                // controlled pages. A disallowed worker registered later is blocked.
                 if (
                     !IsUrlAllowed(targetInfo.Url)
                     && !(
                         HasNetworkRules()
-                        && _attachedTargetsByTargetId.ContainsKey(targetInfo.TargetId)
+                        && (
+                            !_initialAttachDone
+                            || _attachedTargetsByTargetId.ContainsKey(targetInfo.TargetId)
+                        )
                     )
                 )
                 {
@@ -631,8 +643,16 @@ namespace PuppeteerSharp.Cdp
                     }
 
                     await networkConditionsSetUp.ConfigureAwait(false);
+
+                    // An already exposed WorkerTarget proceeds to AttachServiceWorkerTarget even
+                    // when its script URL is now disallowed, so the target receives the kept
+                    // session. A disallowed pre-existing worker is not exposed.
                     if (
-                        _ignoredTargets.Contains(targetInfo.TargetId)
+                        (
+                            !IsUrlAllowed(targetInfo.Url)
+                            && !_attachedTargetsByTargetId.ContainsKey(targetInfo.TargetId)
+                        )
+                        || _ignoredTargets.Contains(targetInfo.TargetId)
                         || !_discoveredTargetsByTargetId.ContainsKey(targetInfo.TargetId)
                     )
                     {
