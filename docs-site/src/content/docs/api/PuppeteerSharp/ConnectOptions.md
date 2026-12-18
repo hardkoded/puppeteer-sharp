@@ -91,17 +91,11 @@ Currently only supported for CDP connections.
 
 
 
-The allowlist does not apply to WebTransport and to TURN over TCP at
-this time. The browser opens WebTransport connections to URLs that do
-not match a pattern in the allowlist. The browser also opens TCP
-connections to TURN servers that are not in the allowlist.
-
-
-
-
-The allowlist blocks all WebRTC traffic over UDP. WebRTC peers do not
-connect and the browser does not send UDP requests to STUN and TURN
-servers. A pattern in the allowlist cannot allow this traffic.
+URL patterns do not apply to WebRTC and other P2P traffic because this
+traffic has no URL. When you set an allowlist, Puppeteer sets `blockP2P`
+(requires Chrome 161+). This blocks all WebRTC and P2P traffic, including
+peer connections and STUN/TURN requests over UDP and TCP. An allowlist
+pattern cannot allow this traffic.
 
 
 
@@ -154,11 +148,10 @@ Currently only supported for CDP connections.
 
 
 
-The blocklist does not apply to WebTransport and WebRTC at this time.
-The browser opens WebTransport connections to URLs that match a blocked
-pattern. The browser also connects WebRTC peers and sends requests to
-STUN and TURN servers (over UDP and TCP) on blocked hosts. Patterns such
-as `stun:*` and `turn:*` do not block these requests.
+URL patterns do not apply to WebRTC and other P2P traffic because this
+traffic has no URL. When you set a blocklist, Puppeteer sets `blockP2P`
+(requires Chrome 161+). This blocks all WebRTC and P2P traffic, including
+peer connections and STUN/TURN requests over UDP and TCP.
 
 
 

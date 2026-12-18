@@ -38,6 +38,18 @@ namespace PuppeteerSharp
         /// Gets the URL.
         /// </summary>
         /// <value>The URL.</value>
+        /// <remarks>
+        /// <para>
+        /// For a <c>"tab"</c> target with CDP, this is the URL of its primary child target. It falls back to the tab
+        /// target's own URL when no primary child has a URL (for example, when the tab is unloaded).
+        /// </para>
+        /// <para>
+        /// During normal navigations, <see cref="IBrowser.TargetChanged"/> fires for the <c>"page"</c> target and not
+        /// for the <c>"tab"</c> target. Callers that use <see cref="IBrowser.WaitForTargetAsync"/> to wait for a URL
+        /// should therefore match the <c>"page"</c> target. A predicate
+        /// that only compares the URL can match either target, because both report the same URL.
+        /// </para>
+        /// </remarks>
         string Url { get; }
 
         /// <summary>

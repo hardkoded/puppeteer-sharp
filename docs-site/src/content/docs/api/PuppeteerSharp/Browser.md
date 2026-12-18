@@ -1095,7 +1095,7 @@ targets are detached on the initial attach.
 
 
 
-The restrictions have the same WebTransport and WebRTC limitations as
+The restrictions have the same WebRTC/P2P limitations as
 [BlockList](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_BlockList) and [Allowlist](/api/PuppeteerSharp/ConnectOptions/#PuppeteerSharp_ConnectOptions_Allowlist).
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Browser.cs#L158)

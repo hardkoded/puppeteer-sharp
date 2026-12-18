@@ -9,6 +9,8 @@ namespace PuppeteerSharp.Tests.LocatorTests
 {
     public class LocatorClickTests : PuppeteerPageBaseTest
     {
+        private const string CoveredMessage = "Node is covered by <div#overlay> at the click point";
+
         [Test, PuppeteerTest("locator.spec", "Locator Locator.click", "should work")]
         public async Task ShouldWork()
         {
@@ -236,6 +238,53 @@ namespace PuppeteerSharp.Tests.LocatorTests
             Assert.That(exception, Is.InstanceOf<OperationCanceledException>());
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click when the element is covered",
+                "should include the error of the last attempt when timing out"
+            )
+        ]
+        public async Task ShouldIncludeTheErrorOfTheLastAttemptWhenTimingOut()
+        {
+            await SetCoveredButtonContentAsync();
+
+            var exception = Assert.ThrowsAsync<TimeoutException>(() =>
+                Page.Locator("button").SetTimeout(5000).ClickAsync()
+            );
+
+            Assert.That(exception.Message, Is.EqualTo("Timed out after waiting 5000ms"));
+            Assert.That(exception.InnerException?.Message, Is.EqualTo(CoveredMessage));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click when the element is covered",
+                "should include the error of the last attempt when aborted"
+            )
+        ]
+        public async Task ShouldIncludeTheErrorOfTheLastAttemptWhenAborted()
+        {
+            await SetCoveredButtonContentAsync();
+
+            using var cts = new CancellationTokenSource();
+            var locator = Page.Locator("button");
+            var retried = WaitForSecondAttemptAsync(locator);
+            var resultTask = locator.ClickAsync(
+                new LocatorClickOptions { CancellationToken = cts.Token }
+            );
+
+            await retried;
+            cts.Cancel();
+
+            var exception = Assert.CatchAsync<OperationCanceledException>(() => resultTask);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
+            Assert.That(exception.InnerException?.Message, Is.EqualTo(CoveredMessage));
+        }
+
         [Test, PuppeteerTest("locator.spec", "Locator Locator.click", "should work with a OOPIF")]
         public async Task ShouldWorkWithAOOPIF()
         {
@@ -251,6 +300,33 @@ namespace PuppeteerSharp.Tests.LocatorTests
             var button = await frame.QuerySelectorAsync("button");
             var text = await button.EvaluateFunctionAsync<string>("el => el.innerText");
             Assert.That(text, Is.EqualTo("clicked"));
+        }
+
+        // The locator emits an action event before every attempt, so the second
+        // one means that a covered attempt failed and was retried.
+        private static Task WaitForSecondAttemptAsync(Locator locator)
+        {
+            var secondAttempt = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var attempts = 0;
+            locator.Action += (_, _) =>
+            {
+                if (++attempts == 2)
+                {
+                    secondAttempt.TrySetResult(true);
+                }
+            };
+
+            return secondAttempt.Task;
+        }
+
+        private async Task SetCoveredButtonContentAsync()
+        {
+            await Page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await Page.SetContentAsync(
+                "<button onclick=\"this.innerText = 'clicked';\">test</button><div id=\"overlay\" style=\"position: fixed; inset: 0;\"></div>"
+            );
         }
     }
 }

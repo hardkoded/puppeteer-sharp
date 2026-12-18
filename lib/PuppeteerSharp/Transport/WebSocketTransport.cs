@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
@@ -158,6 +159,11 @@ namespace PuppeteerSharp.Transport
                 handshakeCts.CancelAfter(handshakeTimeout);
             }
 
+#if NET8_0_OR_GREATER
+            var onResponseHeaders = options.WsOptions?.OnResponseHeaders;
+            result.Options.CollectHttpResponseDetails = onResponseHeaders != null;
+#endif
+
             try
             {
                 await result.ConnectAsync(url, handshakeCts.Token).ConfigureAwait(false);
@@ -169,6 +175,27 @@ namespace PuppeteerSharp.Transport
                     $"WebSocket opening handshake timed out after {options.WsOptions.HandshakeTimeout}ms."
                 );
             }
+
+#if NET8_0_OR_GREATER
+            if (onResponseHeaders != null)
+            {
+                try
+                {
+                    onResponseHeaders(
+                        result.HttpResponseHeaders.ToDictionary(
+                            header => header.Key.ToLowerInvariant(),
+                            header => header.Value.ToArray(),
+                            StringComparer.OrdinalIgnoreCase
+                        )
+                    );
+                }
+                catch
+                {
+                    result.Dispose();
+                    throw;
+                }
+            }
+#endif
 
             return result;
         }

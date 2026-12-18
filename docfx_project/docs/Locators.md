@@ -43,6 +43,8 @@ Locators use a fluent API for configuration. All setter methods return the locat
 
 Sets the timeout in milliseconds. Default is 30000 (30 seconds).
 
+If the action times out or is canceled, the error of the last failed attempt, if any (for example, another element covering the click point), is available as the `InnerException` of the thrown exception.
+
 ```cs
 await page.Locator("button.submit")
     .SetTimeout(5000)

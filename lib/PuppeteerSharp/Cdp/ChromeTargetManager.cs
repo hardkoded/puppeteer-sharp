@@ -469,7 +469,7 @@ namespace PuppeteerSharp.Cdp
                 return;
             }
 
-            var previousURL = target.Url;
+            var previousURL = target.TargetInfo.Url;
             var previousSubtype = target.Subtype;
             var wasInitialized = target.IsInitialized;
 
@@ -481,7 +481,10 @@ namespace PuppeteerSharp.Cdp
 
             target.TargetInfoChanged(e.TargetInfo);
 
-            if (wasInitialized && (previousURL != target.Url || previousSubtype != target.Subtype))
+            if (
+                wasInitialized
+                && (previousURL != target.TargetInfo.Url || previousSubtype != target.Subtype)
+            )
             {
                 TargetChanged?.Invoke(
                     this,
@@ -1049,6 +1052,9 @@ namespace PuppeteerSharp.Cdp
                         // No rules: false, to clear any previously applied global offline state.
                         Offline = hasBlockList ? true : (hasAllowList ? null : false),
                         MatchedNetworkConditions = matchedNetworkConditions.ToArray(),
+
+                        // URL patterns cannot match WebRTC and other P2P traffic (Chrome 161+).
+                        BlockP2P = hasBlockList || hasAllowList,
                     }
                 )
             );

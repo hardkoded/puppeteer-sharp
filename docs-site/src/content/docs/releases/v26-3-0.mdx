@@ -1,0 +1,97 @@
+---
+title: v26.3.0
+description: Release notes for Puppeteer Sharp 26.3.0, released December 17, 2026.
+sidebar:
+  label: v26.3.0
+  order: 1
+---
+
+Puppeteer Sharp 26.3.0 was released on December 17, 2026. Locator timeouts now tell you why the last attempt failed, you can read the response headers of the WebSocket connection, and several WebDriver BiDi problems are fixed. There are no breaking API changes, but read **Behavior changes** before upgrading. Target frameworks are unchanged: `netstandard2.0`, `net8.0`, and `net10.0`.
+
+```bash
+dotnet add package PuppeteerSharp --version 26.3.0
+```
+
+The default browsers are unchanged: Chrome 160.0.8195.19 and Firefox 162.0 (`stable_162.0`).
+
+## New features
+
+### Locator errors say why the last attempt failed
+
+A [locator](/api/PuppeteerSharp.Locators/Locator/) retries an action until it works or time runs out. Before, the `TimeoutException` only told you how long it waited. Now the error of the last failed attempt is its `InnerException`, for example that another element covers the button. The same applies to the `OperationCanceledException` you get when you cancel a locator action.
+
+```csharp
+try
+{
+    await page.Locator("button").ClickAsync();
+}
+catch (TimeoutException ex)
+{
+    Console.WriteLine(ex.Message);                  // Timed out after waiting 30000ms
+    Console.WriteLine(ex.InnerException?.Message);  // why the last attempt failed
+}
+```
+
+`InnerException` is `null` when no attempt failed before the locator gave up.
+
+### Read the WebSocket response headers
+
+The new [`WsOptions.OnResponseHeaders`](/api/PuppeteerSharp/WsOptions/) callback receives the HTTP headers that come back when the WebSocket connection opens. Some browser providers send a session ID or a token there.
+
+```csharp
+var browser = await Puppeteer.ConnectAsync(new ConnectOptions
+{
+    BrowserWSEndpoint = endpoint,
+    WsOptions = new WsOptions
+    {
+        OnResponseHeaders = headers =>
+        {
+            if (headers.TryGetValue("x-session-id", out var values))
+            {
+                Console.WriteLine(values[0]);
+            }
+        },
+    },
+});
+```
+
+Things to know:
+
+- Header names are lowercase, and lookups ignore case. Each header has an array of values.
+- If the callback throws, the connection attempt fails.
+- It needs .NET 8 or later. The `netstandard2.0` build never calls it.
+- A custom `WebSocketFactory` or `TransportFactory` calls it only if it uses the default WebSocket factory.
+- On a WebDriver BiDi connection, setting the callback makes Puppeteer Sharp use its own WebSocket transport. That transport also sends `WsOptions.Headers` and applies `WsOptions.KeepAlive`, which the default BiDi connection does not.
+
+## Behavior changes
+
+### Network restrictions also ask Chrome to block peer-to-peer traffic
+
+URL patterns cannot match WebRTC and other peer-to-peer traffic, because it has no URL. When you set a blocklist or an allowlist, in [`ConnectOptions`](/api/PuppeteerSharp/ConnectOptions/), `LaunchOptions`, or `IBrowser.RestrictNetworkAsync`, Puppeteer Sharp now also sends `blockP2P` to Chrome. This blocks all WebRTC and peer-to-peer traffic, and an allowlist pattern cannot allow it.
+
+**This needs Chrome 161 or later. The default Chrome 160 does not block this traffic because of this change**, so do not rely on a blocklist to stop WebRTC with the default browser.
+
+**Migration:** if your pages need WebRTC, do not set a blocklist or an allowlist, in any of those three places, with Chrome 161 or later.
+
+### Tab targets report the current URL
+
+[`ITarget.Url`](/api/PuppeteerSharp/ITarget/#PuppeteerSharp_ITarget_Url) on a `"tab"` target now follows the page inside the tab. Before, it could stay empty or show the first address. Because a tab and its page now report the same URL, a `WaitForTargetAsync` predicate that only compares the URL can match either one.
+
+**Migration:** if you want the page, also check the type: `target.Type == TargetType.Page && target.Url == url`.
+
+### The browser cache checks build IDs
+
+[`IBrowserFetcher`](/api/PuppeteerSharp/IBrowserFetcher/) now throws `PuppeteerException` for a build ID that would point outside the browser's cache folder, such as one that contains a path.
+
+## Fixes
+
+- **Popups from iframes over WebDriver BiDi.** The `Popup` event now fires when an iframe opens a window.
+- **File choosers in iframes over WebDriver BiDi.** `WaitForFileChooserAsync` now resolves for a file input inside an iframe.
+- **Disconnect over WebDriver BiDi.** `Disconnect()` could throw a `WebSocketException` when the browser closed the connection first. It now completes.
+- **No more unobserved task exceptions.** A navigation or a closed frame could raise `TaskScheduler.UnobservedTaskException` with `Execution Context was destroyed`.
+
+## Links
+
+- [GitHub release v26.3.0](https://github.com/hardkoded/puppeteer-sharp/releases/tag/v26.3.0)
+- [Compare v26.2.0 with v26.3.0](https://github.com/hardkoded/puppeteer-sharp/compare/v26.2.0...v26.3.0)
+- [PuppeteerSharp on NuGet](https://www.nuget.org/packages/PuppeteerSharp/)

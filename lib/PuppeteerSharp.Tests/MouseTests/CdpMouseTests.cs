@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -102,7 +101,7 @@ namespace PuppeteerSharp.Tests.MouseTests
         [
             Test,
             PuppeteerTest(
-                "Input.test.ts",
+                "puppeteer-sharp",
                 "CdpMouse",
                 "rejects drag() when drag interception is not enabled"
             )
@@ -115,14 +114,14 @@ namespace PuppeteerSharp.Tests.MouseTests
             var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
                 mouse.DragAsync(0, 0, 10, 10)
             );
-            Assert.That(exception.Message, Does.Contain("Drag Interception is not enabled!"));
+            Assert.That(exception!.Message, Does.Contain("Drag Interception is not enabled!"));
             Assert.That(_requests, Is.Empty);
         }
 
         [
             Test,
             PuppeteerTest(
-                "Input.test.ts",
+                "puppeteer-sharp",
                 "CdpMouse",
                 "rejects dragAndDrop() when drag interception is not enabled"
             )
@@ -135,34 +134,37 @@ namespace PuppeteerSharp.Tests.MouseTests
             var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
                 mouse.DragAndDropAsync(0, 0, 10, 10)
             );
-            Assert.That(exception.Message, Does.Contain("Drag Interception is not enabled!"));
+            Assert.That(exception!.Message, Does.Contain("Drag Interception is not enabled!"));
             Assert.That(_requests, Is.Empty);
         }
 
         [
             Test,
             PuppeteerTest(
-                "Input.test.ts",
+                "puppeteer-sharp",
                 "CdpMouse",
                 "resolves drag() when drag interception is enabled"
             )
         ]
         public async Task ResolvesDragWhenDragInterceptionIsEnabled()
         {
-            var client = new FakeCdpSession();
+            var data = JsonDocument
+                .Parse("{\"data\":{\"items\":[],\"dragOperationsMask\":1}}")
+                .RootElement.Clone();
+            var client = new DragInterceptingSession(data);
             using var mouse = new CdpMouse(client, new CdpKeyboard(client), () => true);
 
             var result = await mouse.DragAsync(1, 2, 10, 20);
 
             Assert.That(result.DragOperationsMask, Is.EqualTo(DragOperation.Copy));
             Assert.That(
-                client.Sent,
+                client.Types,
                 Is.EqualTo(
                     new[]
                     {
-                        "Input.dispatchMouseEvent:mouseMoved",
-                        "Input.dispatchMouseEvent:mousePressed",
-                        "Input.dispatchMouseEvent:mouseMoved",
+                        MouseEventType.MouseMoved,
+                        MouseEventType.MousePressed,
+                        MouseEventType.MouseMoved,
                     }
                 )
             );
@@ -196,13 +198,13 @@ namespace PuppeteerSharp.Tests.MouseTests
             return client;
         }
 
-        private sealed class FakeCdpSession : CDPSession
+        private sealed class DragInterceptingSession(JsonElement data) : CDPSession
         {
-            public List<string> Sent { get; } = [];
+            public List<MouseEventType> Types { get; } = [];
 
             public override bool Detached => false;
 
-            internal override CDPSession ParentSession => this;
+            internal override CDPSession ParentSession => null;
 
             public override Task<JsonElement?> SendAsync(
                 string method,
@@ -211,26 +213,15 @@ namespace PuppeteerSharp.Tests.MouseTests
                 CommandOptions options = null
             )
             {
-                var type = (args as InputDispatchMouseEventRequest)?.Type.ToString();
-                Sent.Add(
-                    $"{method}:{(type == null ? string.Empty : char.ToLowerInvariant(type[0]) + type.Substring(1))}"
-                );
-                if (Sent.Count == 3)
+                Assert.That(method, Is.EqualTo("Input.dispatchMouseEvent"));
+                Types.Add(((InputDispatchMouseEventRequest)args).Type);
+                if (Types.Count == 3)
                 {
                     OnMessageReceived(
                         new MessageEventArgs
                         {
                             MessageID = "Input.dragIntercepted",
-                            MessageData = JsonSerializer.SerializeToElement(
-                                new
-                                {
-                                    data = new
-                                    {
-                                        items = Array.Empty<object>(),
-                                        dragOperationsMask = 1,
-                                    },
-                                }
-                            ),
+                            MessageData = data,
                         }
                     );
                 }

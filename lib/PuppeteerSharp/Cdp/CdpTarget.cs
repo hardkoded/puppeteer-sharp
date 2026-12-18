@@ -64,7 +64,19 @@ public class CdpTarget : Target
     }
 
     /// <inheritdoc/>
-    public override string Url => TargetInfo.Url;
+    public override string Url
+    {
+        get
+        {
+            // Chrome doesn't report URL changes of tab targets on navigations, so read the URL of the content.
+            if (Type == TargetType.Tab && PrimaryChildTarget()?.Url is { Length: > 0 } url)
+            {
+                return url;
+            }
+
+            return TargetInfo.Url;
+        }
+    }
 
     /// <inheritdoc/>
     public override TargetType Type => TargetInfo.Type;

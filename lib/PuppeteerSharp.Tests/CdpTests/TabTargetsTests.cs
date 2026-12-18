@@ -97,4 +97,78 @@ public class TabTargetsTests : PuppeteerPageBaseTest
         Assert.That(destroyedTargets, Does.Contain(pageTarget));
         Assert.That(destroyedTargets, Does.Contain(tabTarget));
     }
+
+    [
+        Test,
+        PuppeteerTest(
+            "tabTargets.spec",
+            "Tab targets",
+            "should update tabTarget.url() when the page navigates"
+        )
+    ]
+    [System.Obsolete]
+    public async Task ShouldUpdateTabTargetUrlWhenThePageNavigates()
+    {
+        var tabTarget = Page.Target.Parent;
+
+        Assert.That(tabTarget.Url, Is.EqualTo(Page.Url));
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        Assert.That(tabTarget.Url, Is.EqualTo(TestConstants.EmptyPage));
+        Assert.That(tabTarget.Url, Is.EqualTo(Page.Url));
+
+        var crossProcessUrl = TestConstants.CrossProcessUrl + "/empty.html";
+        await Page.GoToAsync(crossProcessUrl);
+        Assert.That(tabTarget.Url, Is.EqualTo(crossProcessUrl));
+        Assert.That(tabTarget.Url, Is.EqualTo(Page.Url));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "tabTargets.spec",
+            "Tab targets",
+            "should return the live URL from tabTarget.url() for a new tab and popup"
+        )
+    ]
+    [System.Obsolete]
+    public async Task ShouldReturnTheLiveUrlFromTabTargetUrlForANewTabAndPopup()
+    {
+        var newPage = await Browser.NewPageAsync();
+        try
+        {
+            var newTabTarget = newPage.Target.Parent;
+            Assert.That(newTabTarget.Url, Is.EqualTo(TestConstants.AboutBlank));
+
+            await newPage.GoToAsync(TestConstants.EmptyPage);
+            Assert.That(newTabTarget.Url, Is.EqualTo(TestConstants.EmptyPage));
+        }
+        finally
+        {
+            await newPage.CloseAsync();
+        }
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        var popupUrl = TestConstants.CrossProcessUrl + "/empty.html";
+        var popupTargetTask = Browser.WaitForTargetAsync(target =>
+            target.Type == TargetType.Page && target.Url == popupUrl
+        );
+        await Task.WhenAll(
+            popupTargetTask,
+            Page.EvaluateFunctionAsync("url => { window.open(url); }", popupUrl)
+        );
+        var popupTarget = await popupTargetTask;
+        var popupPage = await popupTarget.PageAsync();
+        try
+        {
+            var popupTabTarget = popupTarget.Parent;
+            Assert.That(popupTabTarget.Type, Is.EqualTo(TargetType.Tab));
+            Assert.That(popupTabTarget.Url, Is.EqualTo(popupUrl));
+            Assert.That(popupTabTarget.Url, Is.EqualTo(popupPage.Url));
+        }
+        finally
+        {
+            await popupPage.CloseAsync();
+        }
+    }
 }

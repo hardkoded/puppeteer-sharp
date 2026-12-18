@@ -14,6 +14,8 @@ namespace PuppeteerSharp.Locators
     /// them. If the action fails because the element is not ready for the action,
     /// the whole operation is retried. Various preconditions for a successful action
     /// are checked automatically.
+    /// If the operation times out or is canceled, the error of the last failed
+    /// attempt, if any, is available as the inner exception of the thrown exception.
     /// </summary>
     public abstract class Locator
     {
@@ -583,11 +585,28 @@ namespace PuppeteerSharp.Locators
             );
 
             var linkedToken = linkedCts.Token;
+            Exception lastError = null;
+
+            // The timeout and cancellation exceptions only tell when the locator gave up,
+            // so keep why the last attempt failed. Attempts that fail because the locator
+            // already gave up are not recorded.
+            async Task<IJSHandle> AttemptAsync()
+            {
+                try
+                {
+                    return await operation(linkedToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!linkedToken.IsCancellationRequested)
+                {
+                    lastError = ex;
+                    throw;
+                }
+            }
 
             try
             {
                 return await Observable
-                    .Defer(() => Observable.From(operation(linkedToken)))
+                    .Defer(() => Observable.From(AttemptAsync()))
                     .RetryAndRaceWithSignalAndTimer(
                         Timeout > 0 ? TimeSpan.FromMilliseconds(Timeout) : TimeSpan.Zero,
                         causeFactory: null,
@@ -598,7 +617,7 @@ namespace PuppeteerSharp.Locators
             }
             catch (TimeoutException)
             {
-                throw new TimeoutException($"Timed out after waiting {Timeout}ms");
+                throw new TimeoutException($"Timed out after waiting {Timeout}ms", lastError);
             }
             catch (OperationCanceledException)
             {
@@ -607,7 +626,11 @@ namespace PuppeteerSharp.Locators
                 // reaching here can only have come from the combinator's cancellationToken race branch,
                 // i.e. genuine caller cancellation. Rethrow with the caller's token attached, matching what
                 // callers of the pre-ReactiveExtensionsSharp implementation could already rely on.
-                throw new OperationCanceledException(cancellationToken);
+                throw new OperationCanceledException(
+                    "The operation was canceled.",
+                    lastError,
+                    cancellationToken
+                );
             }
         }
 

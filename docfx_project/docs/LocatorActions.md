@@ -4,7 +4,7 @@ This guide covers the action methods available on locators and their option clas
 
 ## ClickAsync
 
-Clicks the located element. The locator waits for the element to pass all configured preconditions before clicking.
+Clicks the located element. The locator waits for the element to pass all configured preconditions before clicking. The click is retried if another element covers the click point.
 
 ```cs
 await page.Locator("button.submit").ClickAsync();

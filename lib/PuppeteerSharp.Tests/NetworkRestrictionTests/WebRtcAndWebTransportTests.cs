@@ -78,6 +78,26 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
         Test,
         PuppeteerTest(
             "network_restrictions.spec",
+            "Network Restrictions WebRTC and WebTransport blocklist",
+            "should not connect WebRTC peers"
+        )
+    ]
+    public async Task ShouldNotConnectWebRtcPeersWithBlocklist()
+    {
+        var options = TestConstants.DefaultBrowserOptions();
+        options.BlockList = ["*://127.0.0.1:*/*", "stun:*", "turn:*"];
+
+        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var page = await browser.NewPageAsync();
+        await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
+
+        Assert.That(await ConnectWebRtcPeersAsync(page, NoTrafficTimeout), Is.False);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "network_restrictions.spec",
             "Network Restrictions WebRTC and WebTransport allowlist",
             "should not send WebTransport packets to hosts not in the allowlist"
         )
@@ -195,6 +215,34 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
+        Assert.That(await ConnectWebRtcPeersAsync(page, 30_000), Is.True);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "network_restrictions.spec",
+            "Network Restrictions WebRTC and WebTransport dynamic restrictions",
+            "applies and clears WebRTC restrictions via restrictNetwork"
+        )
+    ]
+    public async Task ShouldApplyAndClearWebRtcRestrictionsViaRestrictNetwork()
+    {
+        await using var browser = await Puppeteer.LaunchAsync(
+            TestConstants.DefaultBrowserOptions(),
+            TestConstants.LoggerFactory
+        );
+        await using var page = await browser.NewPageAsync();
+        await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
+
+        Assert.That(await ConnectWebRtcPeersAsync(page, 30_000), Is.True);
+
+        await browser.RestrictNetworkAsync(
+            new NetworkRestrictions { BlockList = ["*://127.0.0.1:*/*"] }
+        );
+        Assert.That(await ConnectWebRtcPeersAsync(page, NoTrafficTimeout), Is.False);
+
+        await browser.RestrictNetworkAsync();
         Assert.That(await ConnectWebRtcPeersAsync(page, 30_000), Is.True);
     }
 

@@ -155,7 +155,9 @@ public class BidiBrowser : Browser
         }
         finally
         {
-            Driver.StopAsync().GetAwaiter().GetResult();
+            // The browser can close the socket as soon as the session ends, which makes
+            // stopping the driver throw. Disconnecting still has to complete.
+            StopDriverAsync().GetAwaiter().GetResult();
 
             // No-op unless the session could not be ended and the driver is still closing.
             BrowserCore.Session.Dispose("Browser disconnected.");

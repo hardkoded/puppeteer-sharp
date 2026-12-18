@@ -28,6 +28,7 @@ namespace PuppeteerSharp.PageCoverage
         private bool _reportAnonymousScripts;
         private bool _includeRawScriptCoverage;
         private bool _useBlockCoverage;
+        private bool _includeScriptSource = true;
 
         public JSCoverage(CDPSession client)
         {
@@ -55,6 +56,7 @@ namespace PuppeteerSharp.PageCoverage
                 _reportAnonymousScripts = options.ReportAnonymousScripts;
                 _includeRawScriptCoverage = options.IncludeRawScriptCoverage;
                 _useBlockCoverage = options.UseBlockCoverage;
+                _includeScriptSource = options.IncludeScriptSource;
                 _enabled = true;
                 Interlocked.Increment(ref _generation);
                 _scriptURLs.Clear();
@@ -253,6 +255,22 @@ namespace PuppeteerSharp.PageCoverage
             }
 
             var generation = Volatile.Read(ref _generation);
+            if (!_includeScriptSource)
+            {
+                lock (_stateLock)
+                {
+                    if (generation != Volatile.Read(ref _generation))
+                    {
+                        return;
+                    }
+
+                    _scriptURLs.TryAdd(scriptParseResponse.ScriptId, scriptParseResponse.Url);
+                    _scriptSources.TryAdd(scriptParseResponse.ScriptId, string.Empty);
+                }
+
+                return;
+            }
+
             try
             {
                 var response = await _client
