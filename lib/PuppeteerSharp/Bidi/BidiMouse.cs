@@ -80,23 +80,22 @@ internal class BidiMouse(BidiPage page) : Mouse
             var from = _state.Position;
             var to = new Point { X = Math.Round(x), Y = Math.Round(y) };
 
-            var steps = options?.Steps ?? 0;
+            var steps = Math.Max(1, options?.Steps ?? 1);
 
             // Each step is sent on its own. The browser stops at the first action it rejects, and
             // the tracked position has to be the one of the last step that reached it.
-            for (var i = 0; i < steps; ++i)
+            for (var i = 1; i <= steps; ++i)
             {
-                await MovePointerAsync(
-                        new Point
+                var point =
+                    i == steps
+                        ? to
+                        : new Point
                         {
                             X = (long)(from.X + ((to.X - from.X) * (i / (decimal)steps))),
                             Y = (long)(from.Y + ((to.Y - from.Y) * (i / (decimal)steps))),
-                        }
-                    )
-                    .ConfigureAwait(false);
+                        };
+                await MovePointerAsync(point).ConfigureAwait(false);
             }
-
-            await MovePointerAsync(to).ConfigureAwait(false);
         });
     }
 
