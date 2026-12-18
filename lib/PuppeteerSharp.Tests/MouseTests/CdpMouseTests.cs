@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -98,6 +99,75 @@ namespace PuppeteerSharp.Tests.MouseTests
             Assert.That(await GetPressedButtonsAsync(mouse), Is.EqualTo(MouseButton.None));
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "Input.test.ts",
+                "CdpMouse",
+                "rejects drag() when drag interception is not enabled"
+            )
+        ]
+        public void RejectsDragWhenDragInterceptionIsNotEnabled()
+        {
+            var client = CreateClient();
+            using var mouse = new CdpMouse(client, new CdpKeyboard(client), () => false);
+
+            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+                mouse.DragAsync(0, 0, 10, 10)
+            );
+            Assert.That(exception.Message, Does.Contain("Drag Interception is not enabled!"));
+            Assert.That(_requests, Is.Empty);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "Input.test.ts",
+                "CdpMouse",
+                "rejects dragAndDrop() when drag interception is not enabled"
+            )
+        ]
+        public void RejectsDragAndDropWhenDragInterceptionIsNotEnabled()
+        {
+            var client = CreateClient();
+            using var mouse = new CdpMouse(client, new CdpKeyboard(client), () => false);
+
+            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+                mouse.DragAndDropAsync(0, 0, 10, 10)
+            );
+            Assert.That(exception.Message, Does.Contain("Drag Interception is not enabled!"));
+            Assert.That(_requests, Is.Empty);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "Input.test.ts",
+                "CdpMouse",
+                "resolves drag() when drag interception is enabled"
+            )
+        ]
+        public async Task ResolvesDragWhenDragInterceptionIsEnabled()
+        {
+            var client = new FakeCdpSession();
+            using var mouse = new CdpMouse(client, new CdpKeyboard(client), () => true);
+
+            var result = await mouse.DragAsync(1, 2, 10, 20);
+
+            Assert.That(result.DragOperationsMask, Is.EqualTo(DragOperation.Copy));
+            Assert.That(
+                client.Sent,
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Input.dispatchMouseEvent:mouseMoved",
+                        "Input.dispatchMouseEvent:mousePressed",
+                        "Input.dispatchMouseEvent:mouseMoved",
+                    }
+                )
+            );
+        }
+
         private async Task<MouseButton> GetPressedButtonsAsync(CdpMouse mouse)
         {
             var move = mouse.MoveAsync(1, 1);
@@ -124,6 +194,53 @@ namespace PuppeteerSharp.Tests.MouseTests
                     return response.Task;
                 });
             return client;
+        }
+
+        private sealed class FakeCdpSession : CDPSession
+        {
+            public List<string> Sent { get; } = [];
+
+            public override bool Detached => false;
+
+            internal override CDPSession ParentSession => this;
+
+            public override Task<JsonElement?> SendAsync(
+                string method,
+                object args = null,
+                bool waitForCallback = true,
+                CommandOptions options = null
+            )
+            {
+                var type = (args as InputDispatchMouseEventRequest)?.Type.ToString();
+                Sent.Add(
+                    $"{method}:{(type == null ? string.Empty : char.ToLowerInvariant(type[0]) + type.Substring(1))}"
+                );
+                if (Sent.Count == 3)
+                {
+                    OnMessageReceived(
+                        new MessageEventArgs
+                        {
+                            MessageID = "Input.dragIntercepted",
+                            MessageData = JsonSerializer.SerializeToElement(
+                                new
+                                {
+                                    data = new
+                                    {
+                                        items = Array.Empty<object>(),
+                                        dragOperationsMask = 1,
+                                    },
+                                }
+                            ),
+                        }
+                    );
+                }
+
+                return Task.FromResult<JsonElement?>(null);
+            }
+
+            public override Task DetachAsync() => Task.CompletedTask;
+
+            public override void Close(string closeReason) { }
         }
     }
 }

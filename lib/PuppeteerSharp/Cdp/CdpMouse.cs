@@ -36,13 +36,19 @@ public class CdpMouse : Mouse
     private readonly Keyboard _keyboard;
     private readonly MouseStateTracker _state = new();
     private readonly TaskQueue _multipleActionsQueue = new();
+    private readonly Func<bool> _isDragInterceptionEnabled;
     private CDPSession _client;
 
     /// <inheritdoc cref="Mouse"/>
-    internal CdpMouse(CDPSession client, Keyboard keyboard)
+    internal CdpMouse(
+        CDPSession client,
+        Keyboard keyboard,
+        Func<bool> isDragInterceptionEnabled = null
+    )
     {
         _client = client;
         _keyboard = keyboard;
+        _isDragInterceptionEnabled = isDragInterceptionEnabled ?? (() => true);
     }
 
     /// <inheritdoc/>
@@ -205,6 +211,11 @@ public class CdpMouse : Mouse
     {
         return _multipleActionsQueue.Enqueue(async () =>
         {
+            if (!_isDragInterceptionEnabled())
+            {
+                throw new PuppeteerException("Drag Interception is not enabled!");
+            }
+
             var result = new TaskCompletionSource<DragData>();
 
             void DragIntercepted(object sender, MessageEventArgs e)
