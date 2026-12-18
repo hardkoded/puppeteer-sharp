@@ -8,6 +8,68 @@ namespace PuppeteerSharp.Tests.ClickTests
 {
     public class ClickTests : PuppeteerPageBaseTest
     {
+        [
+            Test,
+            PuppeteerTest("click.spec", "Page.click", "should click a fixed element in quirks mode")
+        ]
+        public async Task ShouldClickAFixedElementInQuirksMode()
+        {
+            await Page.SetContentAsync(
+                @"
+      <p>text</p>
+      <button
+        style=""position: fixed; bottom: 10px; right: 10px""
+        onclick=""globalThis.result = 'Clicked'""
+      >
+        Click
+      </button>
+    "
+            );
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>("() => document.compatMode"),
+                Is.EqualTo("BackCompat")
+            );
+            await Page.ClickAsync("button");
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>("() => globalThis.result"),
+                Is.EqualTo("Clicked")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "click.spec",
+                "Page.click",
+                "should click an element in a fixed iframe of a quirks mode page"
+            )
+        ]
+        public async Task ShouldClickAnElementInAFixedIframeOfAQuirksModePage()
+        {
+            await Page.SetContentAsync(
+                @"
+      <style>
+        iframe {
+          position: fixed;
+          bottom: 10px;
+          left: 10px;
+        }
+      </style>
+      <p>text</p>
+    "
+            );
+            var frame = await FrameUtils.AttachFrameAsync(
+                Page,
+                "frame1",
+                TestConstants.ServerUrl + "/input/button.html"
+            );
+            await frame.ClickAsync("button");
+            Assert.That(
+                await frame.EvaluateFunctionAsync<string>("() => globalThis.result"),
+                Is.EqualTo("Clicked")
+            );
+        }
+
         [Test, PuppeteerTest("click.spec", "Page.click", "should click the button")]
         public async Task ShouldClickTheButton()
         {
