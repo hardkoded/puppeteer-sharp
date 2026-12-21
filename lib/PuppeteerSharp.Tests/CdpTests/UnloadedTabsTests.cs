@@ -590,7 +590,7 @@ public class UnloadedTabsTests
         );
         h.ChildGate.Set();
         await h.FlushAsync();
-        await h.FindTarget("page-main").PageAsync().WithTimeout(TestTimeout);
+        await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
         Assert.That(dclTask.IsCompleted, Is.False);
         Assert.That(idleTask.IsCompleted, Is.False);
 
@@ -894,6 +894,22 @@ public class UnloadedTabsTests
         public ITarget FindTarget(string id) =>
             _browser.Targets().FirstOrDefault(t => ((CdpTarget)t).TargetId == id)
             ?? throw new InvalidOperationException($"Missing target {id}");
+
+        public async Task<ITarget> WaitForTargetAsync(string id)
+        {
+            var deadline = DateTime.UtcNow.AddMilliseconds(TestTimeout);
+            while (!TargetIds().Contains(id))
+            {
+                if (DateTime.UtcNow > deadline)
+                {
+                    throw new TimeoutException($"Target {id} did not appear");
+                }
+
+                await Task.Delay(20);
+            }
+
+            return FindTarget(id);
+        }
 
         public List<string> RecordTargetEvents()
         {
