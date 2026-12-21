@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -83,7 +84,7 @@ namespace PuppeteerSharp.Locators
             {
                 await handle.DisposeAsync().ConfigureAwait(false);
             }
-            catch (PuppeteerException)
+            catch (Exception)
             {
                 // Mirrors upstream's `handle.dispose().catch(log)`: do not mask the original error.
             }
