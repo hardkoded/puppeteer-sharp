@@ -46,6 +46,29 @@ Gets the merged headers including extra HTTP headers.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L56)
 
+<a id="PuppeteerSharp_Bidi_BidiHttpRequest_InitiatorRequest_"></a>
+<a id="PuppeteerSharp_Bidi_BidiHttpRequest_InitiatorRequest"></a>
+
+### InitiatorRequest
+
+
+```csharp
+public override IRequest InitiatorRequest { get; }
+```
+
+
+Not supported in WebDriver BiDi. Unlike the CDP implementation, this getter always throws.
+
+**Value:** [IRequest](/api/PuppeteerSharp/IRequest/)
+
+**Exceptions**
+
+| Type | Condition |
+| --- | --- |
+| [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) | Always thrown. Initiator requests are not available in WebDriver BiDi. |
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L99)
+
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_InterceptResolutionState_"></a>
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_InterceptResolutionState"></a>
 
@@ -101,7 +124,7 @@ Not supported in WebDriver BiDi. Unlike the CDP implementation, which returns th
 | --- | --- |
 | [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) | Always thrown. Worker requests are not available in WebDriver BiDi. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L99)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L106)
 
 ## Methods
 
@@ -120,7 +143,7 @@ Determines whether this request can be intercepted.
 
 **Returns:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean) — `true` if the request can be intercepted; otherwise, `false`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L354)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L361)
 
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_ContentAsync_"></a>
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_ContentAsync"></a>
@@ -137,7 +160,7 @@ Fetches the unmodified POST data bytes for the request from the browser.
 
 **Returns:** [Task&lt;byte\[\]&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the request's raw POST data, or `null` when there is none or fetching it fails.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L130)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L137)
 
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_FetchPostDataAsync_"></a>
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_FetchPostDataAsync"></a>
@@ -154,7 +177,7 @@ Fetches the POST data for the request from the browser.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the request's POST data.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L127)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L134)
 
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_VerifyInterception_"></a>
 <a id="PuppeteerSharp_Bidi_BidiHttpRequest_VerifyInterception"></a>
@@ -175,4 +198,4 @@ Verifies that request interception is enabled and the request has not been handl
 | --- | --- |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | Thrown when interception is not enabled or request is already handled. |
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L340)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Bidi/BidiHttpRequest.cs#L347)

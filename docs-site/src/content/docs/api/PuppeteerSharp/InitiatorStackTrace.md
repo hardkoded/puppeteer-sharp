@@ -43,3 +43,20 @@ Gets or sets the call frames in the stack trace.
 **Value:** `CallFrame[]`
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/InitiatorStackTrace.cs#L33)
+
+<a id="PuppeteerSharp_InitiatorStackTrace_Parent_"></a>
+<a id="PuppeteerSharp_InitiatorStackTrace_Parent"></a>
+
+### Parent
+
+
+```csharp
+public InitiatorStackTrace Parent { get; set; }
+```
+
+
+Gets or sets the asynchronous JavaScript stack trace that preceded this stack, if available.
+
+**Value:** [InitiatorStackTrace](./)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/InitiatorStackTrace.cs#L38)

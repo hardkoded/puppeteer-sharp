@@ -895,6 +895,14 @@ namespace PuppeteerSharp.Cdp
                 "We either navigate top level or have old version of the navigated frame"
             );
 
+            // The frame has committed a new document.
+            NetworkManager.FrameNavigated(
+                framePayload.Id,
+                framePayload.LoaderId,
+                framePayload.Url,
+                isMainFrame
+            );
+
             // Detach all child frames first.
             if (frame != null)
             {
@@ -965,6 +973,7 @@ namespace PuppeteerSharp.Cdp
             }
 
             FrameTree.RemoveFrame(frame);
+            NetworkManager.FrameDetached(frame.Id);
             FrameDetached?.Invoke(this, new FrameEventArgs(frame));
 
             // Needs to be last to ensure events are dispatched before

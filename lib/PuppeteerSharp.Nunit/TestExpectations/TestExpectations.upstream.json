@@ -664,6 +664,21 @@
     "comment": "Not supported in WebDriver BiDi yet - https://github.com/w3c/webdriver-bidi/issues/958"
   },
   {
+    "testIdPattern": "[network.spec] network Request.initiatorRequest *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "HTTPRequest.initiatorRequest is not available in WebDriver BiDi yet"
+  },
+  {
     "testIdPattern": "[network.spec] network Response.remoteAddress *",
     "platforms": [
       "darwin",

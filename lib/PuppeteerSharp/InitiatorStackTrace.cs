@@ -31,4 +31,9 @@ public class InitiatorStackTrace
     /// Gets or sets the call frames in the stack trace.
     /// </summary>
     public CallFrame[] CallFrames { get; set; }
+
+    /// <summary>
+    /// Gets or sets the asynchronous JavaScript stack trace that preceded this stack, if available.
+    /// </summary>
+    public InitiatorStackTrace Parent { get; set; }
 }

@@ -123,6 +123,49 @@ namespace PuppeteerSharp
         public Initiator Initiator { get; }
 
         /// <summary>
+        /// The earlier request that loaded the resource which started this request.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The resource is the one named by the <see cref="Initiator"/>: the script on top of the initiator stack for script initiated requests,
+        /// the document or stylesheet for parser initiated requests. It is matched to a request by URL, the same way the Initiator tab of the
+        /// Chrome DevTools Network panel does, taking the first document, script or stylesheet request for that URL in the current document of
+        /// the request's frame, then in the current documents of its parent frames, then in the current documents of the other frames of the page.
+        /// The initiator can be in another frame, for example when a script creates an iframe, calls <c>fetch</c> of a child frame or navigates <c>top</c>.
+        /// </para>
+        /// <para>
+        /// Returns <c>null</c> when the initiator has no URL, or when no request for it is known, for example for an inline script in a document that
+        /// was loaded before PuppeteerSharp attached. Requests made by workers have no initiator request.
+        /// </para>
+        /// <para>
+        /// To keep memory bounded, when a frame navigates away from a document or is detached, the request for that document no longer links to its
+        /// initiator, and <see cref="InitiatorRequest"/> returns <c>null</c> for it from then on. The requests made by the document keep their links.
+        /// </para>
+        /// <para>
+        /// The initiator request is always an earlier request, so following <see cref="InitiatorRequest"/> repeatedly ends.
+        /// </para>
+        /// </remarks>
+        /// <example>
+        /// If a page loads <c>a.js</c>, <c>a.js</c> adds <c>b.js</c> and <c>b.js</c> calls <c>fetch('/api')</c>:
+        /// <code>
+        /// page.Request += (_, e) =>
+        /// {
+        ///     if (e.Request.Url.EndsWith("/api"))
+        ///     {
+        ///         var chain = new List&lt;string&gt;();
+        ///         for (var initiator = e.Request.InitiatorRequest; initiator != null; initiator = initiator.InitiatorRequest)
+        ///         {
+        ///             chain.Add(initiator.Url);
+        ///         }
+        ///         // ["https://example.com/b.js", "https://example.com/a.js", "https://example.com/"]
+        ///     }
+        /// };
+        /// </code>
+        /// </example>
+        /// <value>The initiator request, or <c>null</c>.</value>
+        IRequest InitiatorRequest { get; }
+
+        /// <summary>
         /// True when the request has POST data. Note that <see cref="PostData"/> might still be null when this flag is true
         /// when the data is too long or not readily available in the decoded form.
         /// In that case, use <see cref="FetchPostDataAsync"/>.

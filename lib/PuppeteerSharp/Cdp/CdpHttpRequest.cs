@@ -76,6 +76,9 @@ public class CdpHttpRequest : Request<CdpHttpResponse>
     public override CdpHttpResponse Response { get; internal set; }
 
     /// <inheritdoc/>
+    public override IRequest InitiatorRequest => InternalInitiatorRequest;
+
+    /// <inheritdoc/>
     public override InterceptResolutionState InterceptResolutionState
     {
         get

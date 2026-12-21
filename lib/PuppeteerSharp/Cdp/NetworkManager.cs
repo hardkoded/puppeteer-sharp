@@ -21,6 +21,21 @@ namespace PuppeteerSharp.Cdp
         private readonly ILoggerFactory _loggerFactory;
         private readonly bool _networkEnabled;
 
+        // Document, script and stylesheet requests of the current document of each frame, by frame id and then
+        // by URL without fragment. The first request for a URL wins, as in the DevTools Network panel. Used to
+        // find a request's initiator. A frame's entry is replaced when the frame commits a navigation and
+        // dropped when the frame detaches.
+        private readonly Dictionary<
+            string,
+            Dictionary<string, CdpHttpRequest>
+        > _initiatorCandidates = [];
+
+        // The navigation request of each frame that has not committed yet, with its redirect hops, by frame id.
+        // A navigation that never commits, such as a download, a 204 response or an aborted request, leaves the
+        // frame's current document and its candidates in place.
+        private readonly Dictionary<string, List<CdpHttpRequest>> _pendingNavigations = [];
+        private readonly object _initiatorLock = new();
+
         private InternalNetworkConditions _emulatedNetworkConditions;
         private Dictionary<string, string> _extraHTTPHeaders;
         private Credentials _credentials;
@@ -212,10 +227,110 @@ namespace PuppeteerSharp.Cdp
             return ApplyToAllClientsAsync(ApplyNetworkConditionsAsync);
         }
 
+        /// <summary>
+        /// Replaces the candidates of a frame when it commits a navigation: the requests of the previous document
+        /// are dropped, and the committed navigation request, with its redirect hops, becomes the first candidate
+        /// of the new document. A main frame navigation also drops the candidates of every other frame.
+        /// </summary>
+        /// <param name="frameId">The frame id.</param>
+        /// <param name="loaderId">The loader id of the committed document.</param>
+        /// <param name="url">The URL of the committed document.</param>
+        /// <param name="isMainFrame">Whether the frame is the main frame.</param>
+        internal void FrameNavigated(string frameId, string loaderId, string url, bool isMainFrame)
+        {
+            lock (_initiatorLock)
+            {
+                _pendingNavigations.TryGetValue(frameId, out var pending);
+                if (isMainFrame)
+                {
+                    foreach (var id in _initiatorCandidates.Keys.ToList())
+                    {
+                        DropInitiatorCandidates(id);
+                    }
+
+                    _pendingNavigations.Clear();
+                }
+                else
+                {
+                    DropInitiatorCandidates(frameId);
+                    _pendingNavigations.Remove(frameId);
+                }
+
+                if (
+                    pending != null
+                    && (
+                        pending[0].Id == loaderId
+                        || WithoutFragment(pending[^1].Url) == WithoutFragment(url)
+                    )
+                )
+                {
+                    foreach (var request in pending)
+                    {
+                        AddInitiatorCandidate(frameId, request);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Forgets the requests of a detached frame.
+        /// </summary>
+        /// <param name="frameId">The frame id.</param>
+        internal void FrameDetached(string frameId)
+        {
+            lock (_initiatorLock)
+            {
+                DropInitiatorCandidates(frameId);
+                _pendingNavigations.Remove(frameId);
+            }
+        }
+
         private static bool CanIgnoreError(Exception error) =>
             error is TargetClosedException
             || error.Message.Contains("Not supported")
             || error.Message.Contains("wasn't found");
+
+        // The URL of the resource that started a request, picked as in the DevTools Network panel: the top frame
+        // of the initiator stack for script initiators, otherwise the initiator URL.
+        private static string InitiatorUrlOf(Initiator initiator)
+        {
+            if (initiator == null)
+            {
+                return null;
+            }
+
+            switch (initiator.Type)
+            {
+                case InitiatorType.Script:
+                    for (var stack = initiator.Stack; stack != null; stack = stack.Parent)
+                    {
+                        if (stack.CallFrames is { Length: > 0 })
+                        {
+                            var topFrame = stack.CallFrames[0];
+                            return string.IsNullOrEmpty(topFrame.Url)
+                                ? null
+                                : WithoutFragment(topFrame.Url);
+                        }
+                    }
+
+                    return string.IsNullOrEmpty(initiator.Url)
+                        ? null
+                        : WithoutFragment(initiator.Url);
+                case InitiatorType.Parser:
+                case InitiatorType.SignedExchange:
+                    return string.IsNullOrEmpty(initiator.Url)
+                        ? null
+                        : WithoutFragment(initiator.Url);
+                default:
+                    return null;
+            }
+        }
+
+        private static string WithoutFragment(string url)
+        {
+            var index = url.IndexOf('#');
+            return index == -1 ? url : url.Substring(0, index);
+        }
 
         private void Client_Disconnected(object sender, EventArgs e)
         {
@@ -321,6 +436,154 @@ namespace PuppeteerSharp.Cdp
                     (client as CDPSession)?.Close(message);
                     return Task.CompletedTask;
                 });
+            }
+        }
+
+        private void TrackInitiator(
+            CdpHttpRequest request,
+            RequestWillBeSentResponse e,
+            IFrame frame,
+            List<IRequest> redirectChain
+        )
+        {
+            var frameId = e.FrameId;
+            if (string.IsNullOrEmpty(frameId))
+            {
+                return;
+            }
+
+            lock (_initiatorLock)
+            {
+                var previousHop =
+                    e.RedirectResponse != null && redirectChain.Count > 0
+                        ? redirectChain[^1] as CdpHttpRequest
+                        : null;
+                if (previousHop != null)
+                {
+                    // A redirect hop continues the same request, so it keeps the initiator of the first hop.
+                    // Looking it up again could fail: the document whose script started a navigation may
+                    // already be gone.
+                    request.InternalInitiatorRequest = previousHop.InternalInitiatorRequest;
+                }
+                else
+                {
+                    var initiatorUrl = InitiatorUrlOf(e.Initiator);
+                    if (!string.IsNullOrEmpty(initiatorUrl))
+                    {
+                        request.InternalInitiatorRequest = FindInitiatorRequest(
+                            frameId,
+                            frame,
+                            initiatorUrl
+                        );
+                    }
+                }
+
+                if (request.IsNavigationRequest)
+                {
+                    // The frame keeps its current document until the navigation commits, see FrameNavigated().
+                    if (
+                        previousHop != null
+                        && _pendingNavigations.TryGetValue(frameId, out var pending)
+                        && pending[^1] == previousHop
+                    )
+                    {
+                        pending.Add(request);
+                    }
+                    else
+                    {
+                        _pendingNavigations[frameId] = [request];
+                    }
+
+                    return;
+                }
+
+                if (
+                    e.Type == ResourceType.Document
+                    || e.Type == ResourceType.Script
+                    || e.Type == ResourceType.StyleSheet
+                )
+                {
+                    AddInitiatorCandidate(frameId, request);
+                }
+            }
+        }
+
+        private void AddInitiatorCandidate(string frameId, CdpHttpRequest request)
+        {
+            if (!_initiatorCandidates.TryGetValue(frameId, out var candidates))
+            {
+                candidates = [];
+                _initiatorCandidates[frameId] = candidates;
+            }
+
+            var url = WithoutFragment(request.Url);
+            if (!candidates.ContainsKey(url))
+            {
+                candidates[url] = request;
+            }
+        }
+
+        // Looks for a request for the URL in the frame, then in its parent frames, then in the other frames of
+        // the page. A script of a parent frame can start a request in a child frame (creating an iframe, calling
+        // the child's fetch) and a script of a child frame can start one in a parent frame (navigating top,
+        // calling parent.fetch).
+        private CdpHttpRequest FindInitiatorRequest(string frameId, IFrame frame, string url)
+        {
+            var searched = new HashSet<string>();
+            CdpHttpRequest Search(string id)
+            {
+                searched.Add(id);
+                return
+                    _initiatorCandidates.TryGetValue(id, out var candidates)
+                    && candidates.TryGetValue(url, out var found)
+                    ? found
+                    : null;
+            }
+
+            var request = Search(frameId);
+            for (
+                var parent = frame?.ParentFrame;
+                request == null && parent != null;
+                parent = parent.ParentFrame
+            )
+            {
+                request = Search(parent.Id);
+            }
+
+            foreach (var id in _initiatorCandidates.Keys.ToList())
+            {
+                if (request != null)
+                {
+                    break;
+                }
+
+                if (!searched.Contains(id))
+                {
+                    request = Search(id);
+                }
+            }
+
+            return request;
+        }
+
+        // Forgets the requests of the current document of a frame. The request for that document also forgets
+        // its own initiator: the next document is often started by a script of this one, so without this a
+        // frame that navigates itself repeatedly would keep every earlier document, and their scripts and
+        // responses, reachable through the initiator links.
+        private void DropInitiatorCandidates(string frameId)
+        {
+            if (!_initiatorCandidates.TryGetValue(frameId, out var candidates))
+            {
+                return;
+            }
+
+            _initiatorCandidates.Remove(frameId);
+            foreach (var request in candidates.Values)
+            {
+                if (request.ResourceType == ResourceType.Document)
+                {
+                    request.InternalInitiatorRequest = null;
+                }
             }
         }
 
@@ -747,6 +1010,7 @@ namespace PuppeteerSharp.Cdp
                 request.UpdateHeaders(extraInfoForRequest.Headers);
             }
 
+            TrackInitiator(request, e, frame, redirectChain);
             _networkEventManager.StoreRequest(e.RequestId, request);
 
             Request?.Invoke(this, new RequestEventArgs(request));
