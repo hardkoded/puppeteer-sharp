@@ -260,7 +260,7 @@ namespace PuppeteerSharp.Cdp
                     pending != null
                     && (
                         pending[0].Id == loaderId
-                        || WithoutFragment(pending[^1].Url) == WithoutFragment(url)
+                        || WithoutFragment(pending[pending.Count - 1].Url) == WithoutFragment(url)
                     )
                 )
                 {
@@ -456,7 +456,7 @@ namespace PuppeteerSharp.Cdp
             {
                 var previousHop =
                     e.RedirectResponse != null && redirectChain.Count > 0
-                        ? redirectChain[^1] as CdpHttpRequest
+                        ? redirectChain[redirectChain.Count - 1] as CdpHttpRequest
                         : null;
                 if (previousHop != null)
                 {
@@ -484,7 +484,7 @@ namespace PuppeteerSharp.Cdp
                     if (
                         previousHop != null
                         && _pendingNavigations.TryGetValue(frameId, out var pending)
-                        && pending[^1] == previousHop
+                        && pending[pending.Count - 1] == previousHop
                     )
                     {
                         pending.Add(request);
