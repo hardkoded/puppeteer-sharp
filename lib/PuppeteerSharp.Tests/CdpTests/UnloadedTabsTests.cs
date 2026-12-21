@@ -590,6 +590,7 @@ public class UnloadedTabsTests
         );
         h.ChildGate.Set();
         await h.FlushAsync();
+        await h.FindTarget("page-main").PageAsync().WithTimeout(TestTimeout);
         Assert.That(dclTask.IsCompleted, Is.False);
         Assert.That(idleTask.IsCompleted, Is.False);
 
@@ -617,9 +618,10 @@ public class UnloadedTabsTests
             await using var h = await Harness.CreateAsync();
             h.Transport.InitialLifecycleEvents = ["init"];
             var tabTarget = await SetupDeferredLoadAsync(h);
-            Assert.ThrowsAsync<TimeoutException>(() =>
+            var ex = Assert.ThrowsAsync<TimeoutException>(() =>
                 tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 200 })
             );
+            Assert.That(ex!.Message, Does.Contain("Navigation timeout"));
         }
 
         {
