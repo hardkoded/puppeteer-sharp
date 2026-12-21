@@ -41,6 +41,7 @@ namespace PuppeteerSharp.Locators
                     throw new PuppeteerException("HandleFilteredLocator: predicate did not match.");
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 handled = true;
                 return handle;
             }
@@ -48,7 +49,14 @@ namespace PuppeteerSharp.Locators
             {
                 if (!handled)
                 {
-                    await handle.DisposeAsync().ConfigureAwait(false);
+                    try
+                    {
+                        await handle.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (PuppeteerException)
+                    {
+                        // Mirrors upstream's `handle.dispose().catch(log)`: do not mask the original error.
+                    }
                 }
             }
         }

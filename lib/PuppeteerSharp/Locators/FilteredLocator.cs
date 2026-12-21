@@ -39,14 +39,19 @@ namespace PuppeteerSharp.Locators
             {
                 if (handle is not IElementHandle elementHandle)
                 {
+                    // Upstream coerces the predicate result with Boolean(...).
                     var result = await handle
-                        .EvaluateFunctionAsync<bool>(_predicate, _args)
+                        .EvaluateFunctionAsync<bool>(
+                            $"async (...args) => Boolean(await ({_predicate})(...args))",
+                            _args
+                        )
                         .ConfigureAwait(false);
                     if (!result)
                     {
                         throw new PuppeteerException("FilteredLocator: predicate did not match.");
                     }
 
+                    cancellationToken.ThrowIfCancellationRequested();
                     handled = true;
                     return handle;
                 }
@@ -59,6 +64,7 @@ namespace PuppeteerSharp.Locators
                     )
                     .ConfigureAwait(false);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 handled = true;
                 return handle;
             }
@@ -66,8 +72,20 @@ namespace PuppeteerSharp.Locators
             {
                 if (!handled)
                 {
-                    await handle.DisposeAsync().ConfigureAwait(false);
+                    await DisposeQuietlyAsync(handle).ConfigureAwait(false);
                 }
+            }
+        }
+
+        private static async Task DisposeQuietlyAsync(IJSHandle handle)
+        {
+            try
+            {
+                await handle.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (PuppeteerException)
+            {
+                // Mirrors upstream's `handle.dispose().catch(log)`: do not mask the original error.
             }
         }
     }
