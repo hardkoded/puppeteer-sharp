@@ -399,6 +399,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
         Action<Action> onHold = null
     )
     {
+        var gate = new object();
         var count = 0;
         var released = false;
         Action release = null;
@@ -411,25 +412,40 @@ public class DiscardedTabsTests : PuppeteerBaseTest
                 await context.Response.WriteAsync(body);
             }
 
-            if (System.Threading.Interlocked.Increment(ref count) == 1 || released)
+            bool sendNow;
+            TaskCompletionSource<bool> done = null;
+            Action currentRelease = null;
+            lock (gate)
+            {
+                sendNow = ++count == 1 || released;
+                if (!sendNow)
+                {
+                    done = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously
+                    );
+                    release = () => done.TrySetResult(true);
+                    currentRelease = release;
+                }
+            }
+
+            if (sendNow)
             {
                 await SendAsync();
                 return;
             }
 
-            var done = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-            release = () => done.TrySetResult(true);
-            onHold?.Invoke(release);
+            onHold?.Invoke(currentRelease);
             await done.Task;
             await SendAsync();
         });
         return () =>
         {
-            released = true;
-            release?.Invoke();
-            release = null;
+            lock (gate)
+            {
+                released = true;
+                release?.Invoke();
+                release = null;
+            }
         };
     }
 

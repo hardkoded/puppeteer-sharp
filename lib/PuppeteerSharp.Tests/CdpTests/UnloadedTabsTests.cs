@@ -574,6 +574,7 @@ public class UnloadedTabsTests
         h.Transport.InitialLifecycleEvents = ["init"];
         var tabTarget = await SetupDeferredLoadAsync(h);
 
+        h.ChildGate.Reset();
         var dclTask = tabTarget.LoadAsync(
             new LoadTargetOptions { WaitUntil = [WaitUntilNavigation.DOMContentLoaded] }
         );
@@ -587,6 +588,7 @@ public class UnloadedTabsTests
                 ],
             }
         );
+        h.ChildGate.Set();
         await h.FlushAsync();
         Assert.That(dclTask.IsCompleted, Is.False);
         Assert.That(idleTask.IsCompleted, Is.False);
@@ -666,6 +668,11 @@ public class UnloadedTabsTests
         h.Transport.OnCommand = method =>
         {
             // The mock handles commands concurrently, but the browser creates the child once.
+            if (method == "Target.loadTarget")
+            {
+                h.ChildGate.Wait();
+            }
+
             lock (gate)
             {
                 if (method != "Target.loadTarget" || h.Child != null)
@@ -782,6 +789,9 @@ public class UnloadedTabsTests
         public TabHandle Tab { get; set; }
 
         public TargetHandle Child { get; set; }
+
+        // Holds the attachment of the child target while it is not set.
+        public ManualResetEventSlim ChildGate { get; } = new(true);
 
         public CdpBrowser Browser => _browser;
 
