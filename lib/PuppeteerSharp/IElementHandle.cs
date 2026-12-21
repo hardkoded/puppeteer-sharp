@@ -40,11 +40,12 @@ namespace PuppeteerSharp
         /// <summary>
         /// Scrolls element into view if needed, and then uses <see cref="PuppeteerSharp.IPage.Mouse"/> to click in the center of the element.
         /// If another element covers the click point, the element is scrolled to the center of the viewport,
-        /// and the method throws an error if the click point is still covered. The covered check does not run
+        /// and the method throws an <see cref="ElementCoveredException"/> if the click point is still covered. The covered check does not run
         /// for elements in child frames and can be turned off with <see cref="ClickOptions.CheckCoverage"/>.
         /// </summary>
         /// <param name="options">click options.</param>
         /// <exception cref="PuppeteerException">if the element is detached from DOM.</exception>
+        /// <exception cref="ElementCoveredException">if another element covers the click point.</exception>
         /// <returns>Task which resolves when the element is successfully clicked.</returns>
         Task ClickAsync(ClickOptions options = null);
 

@@ -530,12 +530,12 @@ namespace PuppeteerSharp.Tests.ClickTests
                 </script>
                 """
             );
-            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+            var exception = Assert.ThrowsAsync<ElementCoveredException>(() =>
                 Page.ClickAsync("#target")
             );
             Assert.That(
                 exception!.Message,
-                Does.Contain("Node is covered by <div#overlay> at the click point")
+                Is.EqualTo("Node is covered by <div#overlay> at the click point")
             );
             Assert.That(
                 await Page.EvaluateFunctionAsync<string[]>("() => window.clicked"),
@@ -584,7 +584,7 @@ namespace PuppeteerSharp.Tests.ClickTests
             );
 
             var initialTitle = await Page.GetTitleAsync();
-            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+            var exception = Assert.ThrowsAsync<ElementCoveredException>(() =>
                 Page.ClickAsync("#target")
             );
             Assert.That(await Page.GetTitleAsync(), Is.EqualTo(initialTitle));
@@ -666,10 +666,10 @@ namespace PuppeteerSharp.Tests.ClickTests
                 await Page.EvaluateFunctionAsync<string[]>("() => window.clicked"),
                 Is.EqualTo(new[] { "target" })
             );
-            var exception = Assert.ThrowsAsync<PuppeteerException>(() => handle.ClickAsync());
+            var exception = Assert.ThrowsAsync<ElementCoveredException>(() => handle.ClickAsync());
             Assert.That(
                 exception!.Message,
-                Does.Contain("Node is covered by <div#overlay> at the click point")
+                Is.EqualTo("Node is covered by <div#overlay> at the click point")
             );
         }
 

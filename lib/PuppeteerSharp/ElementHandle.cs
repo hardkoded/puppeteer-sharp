@@ -197,7 +197,7 @@ namespace PuppeteerSharp
                         .ConfigureAwait(false);
                     if (coveredBy != null)
                     {
-                        throw new PuppeteerException(
+                        throw new ElementCoveredException(
                             $"Node is covered by {coveredBy} at the click point"
                         );
                     }
