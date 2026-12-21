@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
@@ -188,6 +189,264 @@ public class DiscardedTabsTests : PuppeteerBaseTest
             await newPage.EvaluateFunctionAsync<string>("() => document.visibilityState"),
             Is.EqualTo("hidden")
         );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should wait for the restored navigation to finish before resolving load()"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldWaitForTheRestoredNavigationToFinishBeforeResolvingLoad()
+    {
+        HoldSecondRequest(
+            "/slow-restore.html",
+            "<title>Restored</title><script>window.__restored = true;</script><img src=\"/slow-restore.png\">",
+            "text/html",
+            release => _ = Task.Delay(150).ContinueWith(_ => release())
+        );
+        HoldSecondRequest("/slow-restore.png", string.Empty, "image/png", release =>
+            _ = Task.Delay(100).ContinueWith(_ => release())
+        );
+
+        var url = $"{TestConstants.ServerUrl}/slow-restore.html";
+        var (_, _, tabTarget) = await OpenBackgroundTabAsync(url);
+        await DiscardAsync(tabTarget, url);
+
+        var newPage = await tabTarget.LoadAsync();
+        _openPages.Add(newPage);
+
+        Assert.That(newPage.Url, Is.EqualTo(url));
+        var state = await newPage.EvaluateFunctionAsync<System.Text.Json.JsonElement>(
+            "() => ({ title: document.title, restored: window.__restored, readyState: document.readyState })"
+        );
+        Assert.That(state.GetProperty("title").GetString(), Is.EqualTo("Restored"));
+        Assert.That(state.GetProperty("restored").GetBoolean(), Is.True);
+        Assert.That(state.GetProperty("readyState").GetString(), Is.EqualTo("complete"));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should not hang when loading a fast cached discarded tab"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldNotHangWhenLoadingAFastCachedDiscardedTab()
+    {
+        Server.SetRoute("/cached-restore.html", async context =>
+        {
+            context.Response.ContentType = "text/html";
+            context.Response.Headers["Cache-Control"] = "public, max-age=3600";
+            await context.Response.WriteAsync("<title>Cached</title>");
+        });
+
+        var url = $"{TestConstants.ServerUrl}/cached-restore.html";
+        var (_, _, tabTarget) = await OpenBackgroundTabAsync(url);
+        await DiscardAsync(tabTarget, url);
+
+        var newPage = await tabTarget.LoadAsync();
+        _openPages.Add(newPage);
+
+        Assert.That(newPage.Url, Is.EqualTo(url));
+        Assert.That(
+            await newPage.EvaluateFunctionAsync<string>("() => document.title"),
+            Is.EqualTo("Cached")
+        );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should resolve load() immediately for an already-loaded tab"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldResolveLoadImmediatelyForAnAlreadyLoadedTab()
+    {
+        var page = await NewPageAsync(TestConstants.EmptyPage);
+        var tabTarget = page.Target.Parent;
+
+        var loadedPage = await tabTarget.LoadAsync();
+        Assert.That(loadedPage, Is.SameAs(page));
+        Assert.That(loadedPage.Url, Is.EqualTo(TestConstants.EmptyPage));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should respect waitUntil option in load()"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldRespectWaitUntilOptionInLoad()
+    {
+        Server.SetRoute("/wait-until-restore.html", async context =>
+        {
+            context.Response.ContentType = "text/html";
+            context.Response.Headers["Cache-Control"] = "no-store";
+            await context.Response.WriteAsync(
+                "<title>DCL</title><img src=\"/wait-until-restore.png\">"
+            );
+        });
+        var releaseImg = HoldSecondRequest("/wait-until-restore.png", string.Empty, "image/png");
+
+        var url = $"{TestConstants.ServerUrl}/wait-until-restore.html";
+        var (_, _, tabTarget) = await OpenBackgroundTabAsync(url);
+        await DiscardAsync(tabTarget, url);
+
+        try
+        {
+            var newPage = await tabTarget.LoadAsync(
+                new LoadTargetOptions { WaitUntil = [WaitUntilNavigation.DOMContentLoaded] }
+            );
+            _openPages.Add(newPage);
+
+            Assert.That(newPage.Url, Is.EqualTo(url));
+            Assert.That(
+                await newPage.EvaluateFunctionAsync<string>("() => document.title"),
+                Is.EqualTo("DCL")
+            );
+        }
+        finally
+        {
+            releaseImg();
+        }
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "discardedTabs.test",
+            "Discarded tabs",
+            "should respect timeout and signal options in load()"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldRespectTimeoutAndSignalOptionsInLoad()
+    {
+        var held = false;
+        var releaseTimeout = HoldSecondRequest(
+            "/timeout-restore.html",
+            "<title>Timeout</title>",
+            "text/html",
+            _ => held = true
+        );
+        var timeoutUrl = $"{TestConstants.ServerUrl}/timeout-restore.html";
+        var (_, _, timeoutTab) = await OpenBackgroundTabAsync(timeoutUrl);
+        await DiscardAsync(timeoutTab, timeoutUrl);
+
+        try
+        {
+            Assert.ThrowsAsync<TimeoutException>(() =>
+                timeoutTab.LoadAsync(new LoadTargetOptions { Timeout = 500 })
+            );
+            Assert.That(held, Is.True);
+        }
+        finally
+        {
+            releaseTimeout();
+            var page = await timeoutTab.PageAsync();
+            if (page != null)
+            {
+                _openPages.Add(page);
+            }
+        }
+
+        using var cts = new System.Threading.CancellationTokenSource();
+        var releaseAbort = HoldSecondRequest(
+            "/abort-restore.html",
+            "<title>Abort</title>",
+            "text/html",
+            _ => cts.Cancel()
+        );
+        var abortUrl = $"{TestConstants.ServerUrl}/abort-restore.html";
+        var (_, _, abortTab) = await OpenBackgroundTabAsync(abortUrl);
+        await DiscardAsync(abortTab, abortUrl);
+
+        try
+        {
+            Assert.CatchAsync<OperationCanceledException>(() =>
+                abortTab.LoadAsync(new LoadTargetOptions { CancellationToken = cts.Token })
+            );
+        }
+        finally
+        {
+            releaseAbort();
+            var page = await abortTab.PageAsync();
+            if (page != null)
+            {
+                _openPages.Add(page);
+            }
+        }
+    }
+
+    // Serves the first request to the route right away and holds the following ones until the
+    // returned action is called. `onHold` is called with the action that releases the request.
+    private Action HoldSecondRequest(
+        string route,
+        string body,
+        string contentType = "text/html",
+        Action<Action> onHold = null
+    )
+    {
+        var gate = new object();
+        var count = 0;
+        var released = false;
+        Action release = null;
+        Server.SetRoute(route, async context =>
+        {
+            async Task SendAsync()
+            {
+                context.Response.ContentType = contentType;
+                context.Response.Headers["Cache-Control"] = "no-store";
+                await context.Response.WriteAsync(body);
+            }
+
+            bool sendNow;
+            TaskCompletionSource<bool> done = null;
+            Action currentRelease = null;
+            lock (gate)
+            {
+                sendNow = ++count == 1 || released;
+                if (!sendNow)
+                {
+                    done = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously
+                    );
+                    release = () => done.TrySetResult(true);
+                    currentRelease = release;
+                }
+            }
+
+            if (sendNow)
+            {
+                await SendAsync();
+                return;
+            }
+
+            onHold?.Invoke(currentRelease);
+            await done.Task;
+            await SendAsync();
+        });
+        return () =>
+        {
+            lock (gate)
+            {
+                released = true;
+                release?.Invoke();
+                release = null;
+            }
+        };
     }
 
     private static Task WaitForCloseAsync(IPage page)

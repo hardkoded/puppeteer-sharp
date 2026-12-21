@@ -501,6 +501,218 @@ public class UnloadedTabsTests
         Assert.That(pages[0].Target, Is.SameAs(h.FindTarget("page-main")));
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should wait for the restored navigation from the initial empty document"
+        )
+    ]
+    public async Task ShouldWaitForTheRestoredNavigationFromTheInitialEmptyDocument()
+    {
+        // Chrome emits commit/DOMContentLoaded/load without 'init' on the
+        // initial empty document while the restored URL is still in flight.
+        await using var h = await Harness.CreateAsync();
+        h.Transport.Frame = MockTransport.FrameJson("", "https://example.com/restored");
+        h.Transport.FrameLoaderId = "";
+        h.Transport.InitialLifecycleEvents =
+        [
+            "commit",
+            "DOMContentLoaded",
+            "load",
+            "networkAlmostIdle",
+            "networkIdle",
+        ];
+        var tabTarget = await SetupDeferredLoadAsync(h, "https://example.com/restored");
+
+        var loadTask = tabTarget.LoadAsync();
+        await h.FlushAsync();
+        Assert.That(loadTask.IsCompleted, Is.False);
+
+        h.Transport.EmitEvent(
+            "Page.frameNavigated",
+            new
+            {
+                frame = new
+                {
+                    id = "main-frame",
+                    loaderId = "loader-restored",
+                    url = "https://example.com/restored",
+                    domainAndRegistry = "example.com",
+                    securityOrigin = "https://example.com",
+                    mimeType = "text/html",
+                    secureContextType = "Secure",
+                    crossOriginIsolatedContextType = "NotIsolated",
+                    gatedAPIFeatures = Array.Empty<string>(),
+                },
+                type = "Navigation",
+            },
+            "session-page-main"
+        );
+        EmitLifecycle(h, "loader-restored", "init", "DOMContentLoaded");
+        await h.FlushAsync();
+        Assert.That(loadTask.IsCompleted, Is.False);
+
+        EmitLifecycle(h, "loader-restored", "load");
+        var page = await loadTask;
+        Assert.That(page.Url, Is.EqualTo("https://example.com/restored"));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should respect waitUntil options when loading an unloaded tab"
+        )
+    ]
+    [Obsolete]
+    public async Task ShouldRespectWaitUntilOptionsWhenLoadingAnUnloadedTab()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.Transport.InitialLifecycleEvents = ["init"];
+        var tabTarget = await SetupDeferredLoadAsync(h);
+
+        h.ChildGate.Reset();
+        var dclTask = tabTarget.LoadAsync(
+            new LoadTargetOptions { WaitUntil = [WaitUntilNavigation.DOMContentLoaded] }
+        );
+        var idleTask = tabTarget.LoadAsync(
+            new LoadTargetOptions
+            {
+                WaitUntil =
+                [
+                    WaitUntilNavigation.DOMContentLoaded,
+                    WaitUntilNavigation.Networkidle0,
+                ],
+            }
+        );
+        h.ChildGate.Set();
+        await h.FlushAsync();
+        await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
+        Assert.That(dclTask.IsCompleted, Is.False);
+        Assert.That(idleTask.IsCompleted, Is.False);
+
+        EmitLifecycle(h, "loader-1", "DOMContentLoaded");
+        await dclTask;
+        await h.FlushAsync();
+        Assert.That(idleTask.IsCompleted, Is.False);
+
+        EmitLifecycle(h, "loader-1", "networkIdle");
+        var page = await idleTask;
+        Assert.That(page.Target, Is.SameAs(h.FindTarget("page-main")));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "Target.test",
+            "CdpTarget unloaded tabs",
+            "should reject load() on timeout, abort, target close, or browser disconnect while waiting for lifecycle"
+        )
+    ]
+    public async Task ShouldRejectLoadOnTimeoutAbortTargetCloseOrBrowserDisconnectWhileWaitingForLifecycle()
+    {
+        {
+            await using var h = await Harness.CreateAsync();
+            h.Transport.InitialLifecycleEvents = ["init"];
+            var tabTarget = await SetupDeferredLoadAsync(h);
+            var ex = Assert.ThrowsAsync<TimeoutException>(() =>
+                tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 1_500 })
+            );
+            Assert.That(ex!.Message, Does.Contain("Navigation timeout"));
+        }
+
+        {
+            await using var h = await Harness.CreateAsync();
+            h.Transport.InitialLifecycleEvents = ["init"];
+            var tabTarget = await SetupDeferredLoadAsync(h);
+            using var cts = new CancellationTokenSource();
+            var loadTask = tabTarget.LoadAsync(
+                new LoadTargetOptions { CancellationToken = cts.Token }
+            );
+            await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
+            cts.Cancel();
+            Assert.CatchAsync<OperationCanceledException>(() => loadTask);
+        }
+
+        {
+            await using var h = await Harness.CreateAsync();
+            h.Transport.InitialLifecycleEvents = ["init"];
+            var tabTarget = await SetupDeferredLoadAsync(h);
+            var loadTask = tabTarget.LoadAsync();
+            await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
+            h.Child.Detach();
+            h.Tab.Close();
+            Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
+        }
+
+        {
+            await using var h = await Harness.CreateAsync();
+            h.Transport.InitialLifecycleEvents = ["init"];
+            var tabTarget = await SetupDeferredLoadAsync(h);
+            var loadTask = tabTarget.LoadAsync();
+            await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
+            h.Browser.Disconnect();
+            Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
+        }
+    }
+
+    private static async Task<ITarget> SetupDeferredLoadAsync(Harness h, string url = null)
+    {
+        h.Tab =
+            url == null
+                ? h.AttachTabWithoutPage("main", subtype: "unloaded")
+                : h.AttachTabWithoutPage("main", subtype: "unloaded", url: url);
+        await h.FlushAsync();
+        var gate = new object();
+        h.Transport.OnCommand = method =>
+        {
+            // The mock handles commands concurrently, but the browser creates the child once.
+            if (method == "Target.loadTarget")
+            {
+                h.ChildGate.Wait();
+            }
+
+            lock (gate)
+            {
+                if (method != "Target.loadTarget" || h.Child != null)
+                {
+                    return;
+                }
+
+                h.Child =
+                    url == null
+                        ? h.AttachChild(h.Tab.TabSessionId, "page-main", "page")
+                        : h.AttachChild(h.Tab.TabSessionId, "page-main", "page", url);
+                h.Tab.Update(subtype: null);
+            }
+        };
+        return h.FindTarget("tab-main");
+    }
+
+    private static void EmitLifecycle(Harness h, string loaderId, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            h.Transport.EmitEvent(
+                "Page.lifecycleEvent",
+                new
+                {
+                    frameId = "main-frame",
+                    loaderId,
+                    name,
+                    timestamp = 2,
+                },
+                "session-page-main"
+            );
+        }
+    }
+
     private sealed class TargetHandle(
         Harness harness,
         string sessionId,
@@ -577,6 +789,14 @@ public class UnloadedTabsTests
         }
 
         public MockTransport Transport { get; }
+
+        // Set by `SetupDeferredLoadAsync`.
+        public TabHandle Tab { get; set; }
+
+        public TargetHandle Child { get; set; }
+
+        // Holds the attachment of the child target while it is not set.
+        public ManualResetEventSlim ChildGate { get; } = new(true);
 
         public CdpBrowser Browser => _browser;
 
@@ -678,6 +898,22 @@ public class UnloadedTabsTests
             _browser.Targets().FirstOrDefault(t => ((CdpTarget)t).TargetId == id)
             ?? throw new InvalidOperationException($"Missing target {id}");
 
+        public async Task<ITarget> WaitForTargetAsync(string id)
+        {
+            var deadline = DateTime.UtcNow.AddMilliseconds(TestTimeout);
+            while (!TargetIds().Contains(id))
+            {
+                if (DateTime.UtcNow > deadline)
+                {
+                    throw new TimeoutException($"Target {id} did not appear");
+                }
+
+                await Task.Delay(20);
+            }
+
+            return FindTarget(id);
+        }
+
         public List<string> RecordTargetEvents()
         {
             var events = new List<string>();
@@ -724,14 +960,28 @@ public class UnloadedTabsTests
 
     private sealed class MockTransport : IConnectionTransport
     {
-        private static readonly string _frame =
-            """{"id":"main-frame","loaderId":"loader-1","url":"https://example.com/","domainAndRegistry":"example.com","securityOrigin":"https://example.com","mimeType":"text/html","secureContextType":"Secure","crossOriginIsolatedContextType":"NotIsolated","gatedAPIFeatures":[]}""";
+        private static readonly string _defaultFrame = FrameJson(
+            "loader-1",
+            "https://example.com/"
+        );
 
         private readonly List<string> _sentMethods = [];
 
         public event EventHandler<TransportClosedEventArgs> Closed;
 
+        public static string FrameJson(string loaderId, string url) =>
+            $$"""{"id":"main-frame","loaderId":"{{loaderId}}","url":"{{url}}","domainAndRegistry":"example.com","securityOrigin":"https://example.com","mimeType":"text/html","secureContextType":"Secure","crossOriginIsolatedContextType":"NotIsolated","gatedAPIFeatures":[]}""";
+
         public event EventHandler<MessageReceivedEventArgs> MessageReceived;
+
+        // Frame returned by `Page.getFrameTree`, as JSON.
+        public string Frame { get; set; } = _defaultFrame;
+
+        // Loader id of `Frame`, used by the lifecycle events.
+        public string FrameLoaderId { get; set; } = "loader-1";
+
+        // Lifecycle events emitted when `Page.setLifecycleEventsEnabled` is called.
+        public string[] InitialLifecycleEvents { get; set; } = ["init", "DOMContentLoaded", "load"];
 
         public Action OnBrowserAutoAttach { get; set; }
 
@@ -767,6 +1017,11 @@ public class UnloadedTabsTests
             var id = root.GetProperty("id").GetInt32();
             var method = root.GetProperty("method").GetString();
             var sessionId = root.TryGetProperty("sessionId", out var s) ? s.GetString() : null;
+            var lifecycleEnabled =
+                method == "Page.setLifecycleEventsEnabled"
+                && root.TryGetProperty("params", out var p)
+                && p.TryGetProperty("enabled", out var enabled)
+                && enabled.ValueKind == JsonValueKind.True;
 
             lock (_sentMethods)
             {
@@ -804,11 +1059,28 @@ public class UnloadedTabsTests
 
                 var result = method switch
                 {
-                    "Page.getFrameTree" => $$$"""{"frameTree":{"frame":{{{_frame}}}}}""",
+                    "Page.getFrameTree" => $$$"""{"frameTree":{"frame":{{{Frame}}}}}""",
                     "Runtime.createIsolatedWorld" => """{"executionContextId":1}""",
                     _ => "{}",
                 };
                 Receive($$$"""{"id":{{{id}}}{{{session}}},"result":{{{result}}}}""");
+                if (lifecycleEnabled)
+                {
+                    foreach (var name in InitialLifecycleEvents)
+                    {
+                        EmitEvent(
+                            "Page.lifecycleEvent",
+                            new
+                            {
+                                frameId = "main-frame",
+                                loaderId = FrameLoaderId,
+                                name,
+                                timestamp = 1,
+                            },
+                            sessionId
+                        );
+                    }
+                }
             });
             return Task.CompletedTask;
         }
