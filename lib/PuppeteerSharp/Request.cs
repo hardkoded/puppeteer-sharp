@@ -65,6 +65,9 @@ namespace PuppeteerSharp
         public Initiator Initiator { get; internal init; }
 
         /// <inheritdoc />
+        public abstract IRequest InitiatorRequest { get; }
+
+        /// <inheritdoc />
         public bool HasPostData { get; internal init; }
 
         /// <inheritdoc />
@@ -74,6 +77,8 @@ namespace PuppeteerSharp
         public abstract InterceptResolutionState InterceptResolutionState { get; }
 
         internal List<IRequest> RedirectChainList { get; init; }
+
+        internal IRequest InternalInitiatorRequest { get; set; }
 
         internal Payload ContinueRequestOverrides => _continueRequestOverrides;
 

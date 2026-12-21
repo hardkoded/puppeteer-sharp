@@ -93,6 +93,13 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     public override bool IsInterceptResolutionHandled { get; protected set; }
 
     /// <summary>
+    /// Not supported in WebDriver BiDi. Unlike the CDP implementation, this getter always throws.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Always thrown. Initiator requests are not available in WebDriver BiDi.</exception>
+    public override IRequest InitiatorRequest =>
+        throw new NotSupportedException("InitiatorRequest is not supported in WebDriver BiDi.");
+
+    /// <summary>
     /// Not supported in WebDriver BiDi. Unlike the CDP implementation, which returns the worker that issued the request or <c>null</c>, this getter always throws.
     /// </summary>
     /// <exception cref="NotSupportedException">Always thrown. Worker requests are not available in WebDriver BiDi.</exception>

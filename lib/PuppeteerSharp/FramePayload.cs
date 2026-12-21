@@ -6,6 +6,8 @@ namespace PuppeteerSharp
 
         public string ParentId { get; set; }
 
+        public string LoaderId { get; set; }
+
         public string Name { get; set; }
 
         public string Url { get; set; }

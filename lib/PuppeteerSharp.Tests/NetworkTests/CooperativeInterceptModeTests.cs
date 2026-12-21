@@ -124,6 +124,8 @@ public class CooperativeInterceptModeTests
 
     private sealed class TestRequest : Request<IResponse>
     {
+        public override IRequest InitiatorRequest => null;
+
         public override bool IsInterceptResolutionHandled { get; protected set; }
 
         public override InterceptResolutionState InterceptResolutionState =>
