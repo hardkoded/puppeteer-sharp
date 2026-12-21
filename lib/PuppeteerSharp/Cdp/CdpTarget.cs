@@ -22,6 +22,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -263,6 +264,7 @@ public class CdpTarget : Target
         var timeout = options?.Timeout ?? 30_000;
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
+        var startTime = Stopwatch.StartNew();
 
         var childTarget = new TaskCompletionSource<CdpTarget>(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -338,8 +340,20 @@ public class CdpTarget : Target
                     );
             }
 
-            return await GetPageOfLoadedChildAsync(await childTarget.Task.ConfigureAwait(false))
+            var loadedChild = await childTarget.Task.ConfigureAwait(false);
+            var page =
+                await loadedChild.PageAsync().ConfigureAwait(false) as CdpPage
+                ?? throw new PuppeteerException("Failed to create a page for the tab target.");
+
+            await WaitForInitialNavigationAsync(
+                    loadedChild,
+                    page,
+                    options?.WaitUntil,
+                    timeout == 0 ? 0 : Math.Max(1, timeout - (int)startTime.ElapsedMilliseconds),
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
+            return page;
         }
         finally
         {
@@ -449,6 +463,77 @@ public class CdpTarget : Target
     private static async Task<IPage> GetPageOfLoadedChildAsync(CdpTarget child) =>
         await child.PageAsync().ConfigureAwait(false)
         ?? throw new PuppeteerException("Failed to create a page for the tab target.");
+
+    private async Task WaitForInitialNavigationAsync(
+        CdpTarget child,
+        CdpPage page,
+        WaitUntilNavigation[] waitUntil,
+        int timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        bool IsClosed() =>
+            CloseTask.IsCompleted
+            || child.CloseTask.IsCompleted
+            || !CdpBrowser.IsConnected
+            || page.IsClosed;
+
+        if (IsClosed())
+        {
+            throw new TargetClosedException("Target closed");
+        }
+
+        var mainFrame = (CdpFrame)page.MainFrame;
+        using var watcher = new LifecycleWatcher(
+            mainFrame.FrameManager.NetworkManager,
+            mainFrame,
+            waitUntil,
+            timeout,
+            cancellationToken
+        );
+
+        var closed = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        void OnDisconnected(object sender, EventArgs e) => closed.TrySetResult(true);
+
+        _ = CloseTask.ContinueWith(
+            _ => closed.TrySetResult(true),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
+        var navigationTask = string.IsNullOrEmpty(mainFrame.LoaderId)
+            ? watcher.NewDocumentNavigationTask
+            : watcher.LifecycleTask;
+
+        CdpBrowser.Disconnected += OnDisconnected;
+        try
+        {
+            if (!CdpBrowser.IsConnected)
+            {
+                closed.TrySetResult(true);
+            }
+
+            var task = await Task.WhenAny(watcher.TerminationTask, closed.Task, navigationTask)
+                .ConfigureAwait(false);
+            if (task == closed.Task)
+            {
+                throw new TargetClosedException("Target closed");
+            }
+
+            await task.ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not TargetClosedException && IsClosed())
+        {
+            throw new TargetClosedException("Target closed");
+        }
+        finally
+        {
+            CdpBrowser.Disconnected -= OnDisconnected;
+        }
+    }
 
     private async Task CloseInternalAsync(TaskCompletionSource<bool> operation)
     {
