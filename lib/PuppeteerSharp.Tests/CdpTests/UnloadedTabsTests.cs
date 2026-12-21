@@ -619,7 +619,7 @@ public class UnloadedTabsTests
             h.Transport.InitialLifecycleEvents = ["init"];
             var tabTarget = await SetupDeferredLoadAsync(h);
             var ex = Assert.ThrowsAsync<TimeoutException>(() =>
-                tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 200 })
+                tabTarget.LoadAsync(new LoadTargetOptions { Timeout = 1_500 })
             );
             Assert.That(ex!.Message, Does.Contain("Navigation timeout"));
         }
@@ -633,6 +633,7 @@ public class UnloadedTabsTests
                 new LoadTargetOptions { CancellationToken = cts.Token }
             );
             await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
             cts.Cancel();
             Assert.CatchAsync<OperationCanceledException>(() => loadTask);
         }
@@ -643,6 +644,7 @@ public class UnloadedTabsTests
             var tabTarget = await SetupDeferredLoadAsync(h);
             var loadTask = tabTarget.LoadAsync();
             await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
             h.Child.Detach();
             h.Tab.Close();
             Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
@@ -654,6 +656,7 @@ public class UnloadedTabsTests
             var tabTarget = await SetupDeferredLoadAsync(h);
             var loadTask = tabTarget.LoadAsync();
             await h.FlushAsync();
+            await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
             h.Browser.Disconnect();
             Assert.ThrowsAsync<TargetClosedException>(() => loadTask);
         }
