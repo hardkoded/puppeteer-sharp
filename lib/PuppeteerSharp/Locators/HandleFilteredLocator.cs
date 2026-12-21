@@ -31,15 +31,26 @@ namespace PuppeteerSharp.Locators
                 .WaitHandleCoreAsync(options, cancellationToken)
                 .ConfigureAwait(false);
 
-            var matches = await _predicate(handle).ConfigureAwait(false);
-
-            if (!matches)
+            var handled = false;
+            try
             {
-                await handle.DisposeAsync().ConfigureAwait(false);
-                throw new PuppeteerException("HandleFilteredLocator: predicate did not match.");
-            }
+                var matches = await _predicate(handle).ConfigureAwait(false);
 
-            return handle;
+                if (!matches)
+                {
+                    throw new PuppeteerException("HandleFilteredLocator: predicate did not match.");
+                }
+
+                handled = true;
+                return handle;
+            }
+            finally
+            {
+                if (!handled)
+                {
+                    await handle.DisposeAsync().ConfigureAwait(false);
+                }
+            }
         }
     }
 }

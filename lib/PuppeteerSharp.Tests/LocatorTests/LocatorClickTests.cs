@@ -153,6 +153,46 @@ namespace PuppeteerSharp.Tests.LocatorTests
             PuppeteerTest(
                 "locator.spec",
                 "Locator Locator.click",
+                "should wait for a disabled fieldset to enable the element"
+            )
+        ]
+        public async Task ShouldWaitForADisabledFieldsetToEnableTheElement()
+        {
+            await Page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await Page.SetContentAsync(
+                @"<fieldset disabled>
+                    <legend>
+                        <button onclick=""this.innerText = 'clicked';"">legend</button>
+                    </legend>
+                    <button onclick=""this.innerText = 'clicked';"">body</button>
+                </fieldset>"
+            );
+
+            // A control in the first legend of a disabled fieldset stays enabled.
+            await Page.Locator("legend button").ClickAsync();
+            var exception = Assert.ThrowsAsync<TimeoutException>(async () =>
+            {
+                await Page.Locator("legend + button").SetTimeout(500).ClickAsync();
+            });
+            Assert.That(exception.Message, Does.Contain("Timed out after waiting 500ms"));
+
+            await Page.EvaluateFunctionAsync(
+                "() => { document.querySelector('fieldset').disabled = false; }"
+            );
+            await Page.Locator("legend + button").ClickAsync();
+
+            var texts = await Page.QuerySelectorAllHandleAsync("button")
+                .EvaluateFunctionAsync<string[]>(
+                    "buttons => buttons.map(button => button.innerText)"
+                );
+            Assert.That(texts, Is.EqualTo(new[] { "clicked", "clicked" }));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click",
                 "should work if multiple conditions are satisfied later"
             )
         ]

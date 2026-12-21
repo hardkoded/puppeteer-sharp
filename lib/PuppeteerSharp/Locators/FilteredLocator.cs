@@ -34,23 +34,41 @@ namespace PuppeteerSharp.Locators
                 .WaitHandleCoreAsync(options, cancellationToken)
                 .ConfigureAwait(false);
 
-            var elementHandle = handle as IElementHandle;
-            if (elementHandle == null)
+            var handled = false;
+            try
             {
-                await handle.DisposeAsync().ConfigureAwait(false);
-                throw new PuppeteerException("FilteredLocator: handle is not an element.");
+                if (handle is not IElementHandle elementHandle)
+                {
+                    var result = await handle
+                        .EvaluateFunctionAsync<bool>(_predicate, _args)
+                        .ConfigureAwait(false);
+                    if (!result)
+                    {
+                        throw new PuppeteerException("FilteredLocator: predicate did not match.");
+                    }
+
+                    handled = true;
+                    return handle;
+                }
+
+                await elementHandle
+                    .Frame.WaitForFunctionAsync(
+                        _predicate,
+                        new WaitForFunctionOptions { Timeout = Timeout },
+                        [handle, .. _args]
+                    )
+                    .ConfigureAwait(false);
+
+                handled = true;
+                return handle;
             }
-
-            var frame = elementHandle.Frame;
-            await frame
-                .WaitForFunctionAsync(
-                    _predicate,
-                    new WaitForFunctionOptions { Timeout = Timeout },
-                    [handle, .. _args]
-                )
-                .ConfigureAwait(false);
-
-            return handle;
+            finally
+            {
+                if (!handled)
+                {
+                    await handle.DisposeAsync().ConfigureAwait(false);
+                }
+            }
         }
     }
 }

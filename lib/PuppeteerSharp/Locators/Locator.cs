@@ -639,10 +639,19 @@ namespace PuppeteerSharp.Locators
             var isEnabled = await handle
                 .EvaluateFunctionAsync<bool>(
                     @"(element) => {
-                    if ('disabled' in element && typeof element.disabled === 'boolean') {
-                        return !element.disabled;
+                    if (!(element instanceof HTMLElement)) {
+                        return true;
                     }
-                    return true;
+                    const isNativeFormControl = [
+                        'BUTTON',
+                        'INPUT',
+                        'SELECT',
+                        'TEXTAREA',
+                        'OPTION',
+                        'OPTGROUP',
+                    ].includes(element.nodeName);
+                    // `:disabled` also covers controls in a disabled <fieldset>.
+                    return !isNativeFormControl || !element.matches(':disabled');
                 }"
                 )
                 .ConfigureAwait(false);
