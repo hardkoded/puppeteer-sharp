@@ -9,8 +9,6 @@ namespace PuppeteerSharp.Tests.LocatorTests
 {
     public class LocatorClickTests : PuppeteerPageBaseTest
     {
-        private const string CoveredMessage = "Node is covered by <div#overlay> at the click point";
-
         [Test, PuppeteerTest("locator.spec", "Locator Locator.click", "should work")]
         public async Task ShouldWork()
         {
@@ -255,7 +253,7 @@ namespace PuppeteerSharp.Tests.LocatorTests
             );
 
             Assert.That(exception.Message, Is.EqualTo("Timed out after waiting 5000ms"));
-            Assert.That(exception.InnerException?.Message, Is.EqualTo(CoveredMessage));
+            Assert.That(exception.InnerException, Is.InstanceOf<ElementCoveredException>());
         }
 
         [
@@ -282,7 +280,35 @@ namespace PuppeteerSharp.Tests.LocatorTests
 
             var exception = Assert.CatchAsync<OperationCanceledException>(() => resultTask);
             Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
-            Assert.That(exception.InnerException?.Message, Is.EqualTo(CoveredMessage));
+            Assert.That(exception.InnerException, Is.InstanceOf<ElementCoveredException>());
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click when the element is covered",
+                "should retry the click until the element is no longer covered"
+            )
+        ]
+        public async Task ShouldRetryTheClickUntilTheElementIsNoLongerCovered()
+        {
+            await SetCoveredButtonContentAsync();
+
+            var locator = Page.Locator("button");
+            var retried = WaitForSecondAttemptAsync(locator);
+            var resultTask = locator.ClickAsync();
+
+            await retried;
+            await Page.EvaluateFunctionAsync("() => document.querySelector('#overlay').remove()");
+            await resultTask;
+
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>(
+                    "() => document.querySelector('button').innerText"
+                ),
+                Is.EqualTo("clicked")
+            );
         }
 
         [Test, PuppeteerTest("locator.spec", "Locator Locator.click", "should work with a OOPIF")]
