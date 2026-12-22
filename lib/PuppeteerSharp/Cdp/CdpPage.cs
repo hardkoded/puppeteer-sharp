@@ -943,6 +943,9 @@ public class CdpPage : Page
     {
         Debug.Assert(options != null, nameof(options) + " != null");
 
+        // Parse first, so invalid options fail before the page state changes.
+        var printRequest = ParsePDFOptions(options);
+
         if (options.OmitBackground)
         {
             await _emulationManager.SetTransparentBackgroundColorAsync().ConfigureAwait(false);
@@ -962,7 +965,7 @@ public class CdpPage : Page
             }
 
             result = await PrimaryTargetClient
-                .SendAsync<PagePrintToPDFResponse>("Page.printToPDF", ParsePDFOptions(options))
+                .SendAsync<PagePrintToPDFResponse>("Page.printToPDF", printRequest)
                 .WithTimeout(timeout)
                 .ConfigureAwait(false);
         }
