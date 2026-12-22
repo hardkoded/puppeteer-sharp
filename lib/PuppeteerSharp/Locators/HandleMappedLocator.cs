@@ -31,13 +31,20 @@ namespace PuppeteerSharp.Locators
                 .WaitHandleCoreAsync(options, cancellationToken)
                 .ConfigureAwait(false);
 
+            IJSHandle result = null;
+
             try
             {
-                return await _mapper(handle).ConfigureAwait(false);
+                result = await _mapper(handle).ConfigureAwait(false);
+                return result;
             }
             finally
             {
-                await handle.DisposeAsync().ConfigureAwait(false);
+                // A mapper may hand back its input, which must then stay alive.
+                if (!ReferenceEquals(result, handle) && !IsCallerHandle(handle))
+                {
+                    await handle.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
     }

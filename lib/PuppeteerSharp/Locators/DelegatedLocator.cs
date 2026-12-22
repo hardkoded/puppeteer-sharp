@@ -60,5 +60,7 @@ namespace PuppeteerSharp.Locators
             locator._delegate = _delegate.SetWaitForStableBoundingBox(value);
             return locator;
         }
+
+        internal override bool IsCallerHandle(IJSHandle handle) => _delegate.IsCallerHandle(handle);
     }
 }

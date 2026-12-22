@@ -27,5 +27,7 @@ namespace PuppeteerSharp.Locators
         {
             return Task.FromResult<IJSHandle>(_handle);
         }
+
+        internal override bool IsCallerHandle(IJSHandle handle) => ReferenceEquals(handle, _handle);
     }
 }
