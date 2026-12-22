@@ -74,18 +74,35 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             await Page.SetContentAsync("<div>test</div><button>test</button>");
             var button = await Page.QuerySelectorAsync("button");
-            var release = new TaskCompletionSource<bool>(
+            var entered = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
 
+            // Continuations run inline on purpose: completing this task also completes
+            // the losing branch, so there is nothing left to wait for afterwards.
+            var release = new TaskCompletionSource<bool>();
+
             await Locator
-                .Race(Page.Locator("div"), button.AsLocator().FilterHandle(_ => release.Task))
+                .Race(
+                    Page.Locator("div")
+                        .FilterHandle(async _ =>
+                        {
+                            await entered.Task;
+                            return true;
+                        }),
+                    button
+                        .AsLocator()
+                        .FilterHandle(_ =>
+                        {
+                            entered.TrySetResult(true);
+                            return release.Task;
+                        })
+                )
                 .WaitAsync();
 
-            release.SetResult(true);
+            // A thread pool thread has no synchronization context to defer the continuations.
+            await Task.Run(() => release.SetResult(true));
 
-            // The losing attempt finishes in the background.
-            await Task.Delay(500);
             Assert.That(((JSHandle)button).Disposed, Is.False);
         }
     }
