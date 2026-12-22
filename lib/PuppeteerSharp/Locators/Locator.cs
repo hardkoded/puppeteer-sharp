@@ -447,6 +447,14 @@ namespace PuppeteerSharp.Locators
             CancellationToken cancellationToken
         );
 
+        /// <summary>
+        /// Whether the handle is one the caller passed in through <see cref="IElementHandle.AsLocator"/>.
+        /// As upstream, only a failed action or filter may dispose such a handle.
+        /// </summary>
+        /// <param name="handle">A handle returned by <see cref="WaitHandleCoreAsync"/>.</param>
+        /// <returns>Whether the caller owns the handle.</returns>
+        internal virtual bool IsCallerHandle(IJSHandle handle) => false;
+
         private static async Task WaitForStableBoundingBoxAsync(IElementHandle handle)
         {
             var result = await handle
@@ -522,6 +530,8 @@ namespace PuppeteerSharp.Locators
                             throw new PuppeteerException("Locator did not resolve to an element.");
                         }
 
+                        var actionStarted = false;
+
                         try
                         {
                             if (EnsureElementIsInTheViewport)
@@ -548,12 +558,18 @@ namespace PuppeteerSharp.Locators
 
                             Action?.Invoke(this, EventArgs.Empty);
 
+                            actionStarted = true;
                             await action(elementHandle, ct).ConfigureAwait(false);
                             return handle;
                         }
                         catch
                         {
-                            await handle.DisposeAsync().ConfigureAwait(false);
+                            // A failed precondition must leave the caller's handle usable for the retry.
+                            if (actionStarted || !IsCallerHandle(handle))
+                            {
+                                await handle.DisposeAsync().ConfigureAwait(false);
+                            }
+
                             throw;
                         }
                     },
