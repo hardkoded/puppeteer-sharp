@@ -249,7 +249,7 @@ public virtual Task<IPage> LoadAsync(LoadTargetOptions options = null)
 ```
 
 
-Loads an unloaded `"tab"` target without focusing the tab, and returns its [IPage](/api/PuppeteerSharp/IPage/). This API is experimental.
+Loads an unloaded `"tab"` target without focusing the tab, waits for its initial navigation to finish, and returns its [IPage](/api/PuppeteerSharp/IPage/). This API is experimental.
 
 **Parameters**
 
@@ -260,14 +260,14 @@ Loads an unloaded `"tab"` target without focusing the tab, and returns its [IPag
 **Returns:** [Task&lt;IPage&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task that returns the [IPage](/api/PuppeteerSharp/IPage/) of the loaded tab.
 
 If the tab already has a primary page target (for example, it is already loaded or crashed), returns its
-[IPage](/api/PuppeteerSharp/IPage/) without reloading, even when the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is already canceled.
+[IPage](/api/PuppeteerSharp/IPage/) without reloading or waiting for a navigation, even when the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is already canceled.
 
 
 
 
 Throws if the target is not of type `"tab"` or is already closed. Rejects if the tab closes or the browser
 disconnects while loading, if the load times out, or if the [CancellationToken](/api/PuppeteerSharp/LoadTargetOptions/#PuppeteerSharp_LoadTargetOptions_CancellationToken) is canceled
-while waiting for the tab's primary child target. Cancellation does not interrupt the page initialization that follows that wait.
+while waiting for the tab's primary child target or its initial navigation.
 
 
 
