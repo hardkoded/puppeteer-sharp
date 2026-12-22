@@ -28,5 +28,18 @@ namespace PuppeteerSharp.Tests.UtilTests
             Assert.That(parsed.HeaderTemplate, Is.Not.EqualTo(string.Empty));
             Assert.That(parsed.FooterTemplate, Is.Not.EqualTo(string.Empty));
         }
+
+        // .NET only: null is how an unset template looks here, upstream uses undefined.
+        [Test]
+        public void SendsEmptyTemplatesWhenTheyAreNotSet()
+        {
+            var options = new PdfOptions { DisplayHeaderFooter = true };
+            var parsed = CdpPage.ParsePDFOptions(options);
+
+            Assert.That(options.HeaderTemplate, Is.Null);
+            Assert.That(options.FooterTemplate, Is.Null);
+            Assert.That(parsed.HeaderTemplate, Is.EqualTo(string.Empty));
+            Assert.That(parsed.FooterTemplate, Is.EqualTo(string.Empty));
+        }
     }
 }
