@@ -15,7 +15,6 @@ namespace PuppeteerSharp.Tests.LocatorTests
                 "<button disabled onclick=\"this.innerText = 'clicked';\">test</button>"
             );
             var button = await Page.QuerySelectorAsync("button");
-            var locator = button.AsLocator();
             var thirdAttempt = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
