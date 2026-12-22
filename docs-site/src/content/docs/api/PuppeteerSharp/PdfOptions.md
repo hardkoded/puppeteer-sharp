@@ -83,7 +83,9 @@ HTML template for the print footer. Should be valid HTML markup with following c
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L45)
+Defaults to `null`, which uses the browser's default footer. Set it to an empty string to leave the footer blank.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L51)
 
 <a id="PuppeteerSharp_PdfOptions_Format_"></a>
 <a id="PuppeteerSharp_PdfOptions_Format"></a>
@@ -100,7 +102,7 @@ Paper format. If set, takes priority over [Width](#PuppeteerSharp_PdfOptions_Wid
 
 **Value:** [PaperFormat](/api/PuppeteerSharp.Media/PaperFormat/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L65)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L71)
 
 <a id="PuppeteerSharp_PdfOptions_HeaderTemplate_"></a>
 <a id="PuppeteerSharp_PdfOptions_HeaderTemplate"></a>
@@ -122,7 +124,9 @@ HTML template for the print header. Should be valid HTML markup with following c
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L35)
+Defaults to `null`, which uses the browser's default header. Set it to an empty string to leave the header blank.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L38)
 
 <a id="PuppeteerSharp_PdfOptions_Height_"></a>
 <a id="PuppeteerSharp_PdfOptions_Height"></a>
@@ -140,7 +144,7 @@ Paper height, accepts values labeled with units.
 
 **Value:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L76)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L82)
 
 <a id="PuppeteerSharp_PdfOptions_Landscape_"></a>
 <a id="PuppeteerSharp_PdfOptions_Landscape"></a>
@@ -157,7 +161,7 @@ Paper orientation.. Defaults to `false`.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L55)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L61)
 
 <a id="PuppeteerSharp_PdfOptions_MarginOptions_"></a>
 <a id="PuppeteerSharp_PdfOptions_MarginOptions"></a>
@@ -174,7 +178,7 @@ Paper margins, defaults to none.
 
 **Value:** [MarginOptions](/api/PuppeteerSharp.Media/MarginOptions/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L82)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L88)
 
 <a id="PuppeteerSharp_PdfOptions_OmitBackground_"></a>
 <a id="PuppeteerSharp_PdfOptions_OmitBackground"></a>
@@ -191,7 +195,7 @@ Hides default white background and allows generating pdfs with transparency.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L93)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L99)
 
 <a id="PuppeteerSharp_PdfOptions_Outline_"></a>
 <a id="PuppeteerSharp_PdfOptions_Outline"></a>
@@ -211,7 +215,7 @@ Generate document outline.
 If this is enabled the PDF will also be tagged (accessible)
 Currently only works in old Headless (headless = true).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L107)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L113)
 
 <a id="PuppeteerSharp_PdfOptions_PageRanges_"></a>
 <a id="PuppeteerSharp_PdfOptions_PageRanges"></a>
@@ -228,7 +232,7 @@ Paper ranges to print, e.g., `1-5, 8, 11-13`. Defaults to the empty string, whic
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L60)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L66)
 
 <a id="PuppeteerSharp_PdfOptions_PreferCSSPageSize_"></a>
 <a id="PuppeteerSharp_PdfOptions_PreferCSSPageSize"></a>
@@ -246,7 +250,7 @@ Defaults to `false`, which will scale the content to fit the paper size.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L88)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L94)
 
 <a id="PuppeteerSharp_PdfOptions_PrintBackground_"></a>
 <a id="PuppeteerSharp_PdfOptions_PrintBackground"></a>
@@ -263,7 +267,7 @@ Print background graphics. Defaults to `false`.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L50)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L56)
 
 <a id="PuppeteerSharp_PdfOptions_Scale_"></a>
 <a id="PuppeteerSharp_PdfOptions_Scale"></a>
@@ -297,7 +301,7 @@ Generate tagged (accessible) PDF.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L98)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L104)
 
 <a id="PuppeteerSharp_PdfOptions_Timeout_"></a>
 <a id="PuppeteerSharp_PdfOptions_Timeout"></a>
@@ -317,7 +321,7 @@ Timeout in milliseconds. Pass `0` to disable timeout.
 
 The default value can be changed by using the [DefaultTimeout](/api/PuppeteerSharp/IPage/#PuppeteerSharp_IPage_DefaultTimeout) property.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L123)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L129)
 
 <a id="PuppeteerSharp_PdfOptions_WaitForFonts_"></a>
 <a id="PuppeteerSharp_PdfOptions_WaitForFonts"></a>
@@ -338,7 +342,7 @@ background.
 
 Defaults to `true`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L115)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L121)
 
 <a id="PuppeteerSharp_PdfOptions_Width_"></a>
 <a id="PuppeteerSharp_PdfOptions_Width"></a>
@@ -356,4 +360,4 @@ Paper width, accepts values labeled with units.
 
 **Value:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L70)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/PdfOptions.cs#L76)

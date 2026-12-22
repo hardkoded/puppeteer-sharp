@@ -32,7 +32,10 @@ namespace PuppeteerSharp
         ///   <c>pageNumber</c> - current page number
         ///   <c>totalPages</c> - total pages in the document.
         /// </summary>
-        public string HeaderTemplate { get; set; } = string.Empty;
+        /// <remarks>
+        /// Defaults to <c>null</c>, which uses the browser's default header. Set it to an empty string to leave the header blank.
+        /// </remarks>
+        public string HeaderTemplate { get; set; }
 
         /// <summary>
         /// HTML template for the print footer. Should be valid HTML markup with following classes used to inject printing values into them:
@@ -42,7 +45,10 @@ namespace PuppeteerSharp
         ///   <c>pageNumber</c> - current page number
         ///   <c>totalPages</c> - total pages in the document.
         /// </summary>
-        public string FooterTemplate { get; set; } = string.Empty;
+        /// <remarks>
+        /// Defaults to <c>null</c>, which uses the browser's default footer. Set it to an empty string to leave the footer blank.
+        /// </remarks>
+        public string FooterTemplate { get; set; }
 
         /// <summary>
         /// Print background graphics. Defaults to <c>false</c>.

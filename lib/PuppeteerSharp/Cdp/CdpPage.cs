@@ -800,6 +800,59 @@ public class CdpPage : Page
         }
     }
 
+    internal static PagePrintToPDFRequest ParsePDFOptions(PdfOptions options)
+    {
+        var paperWidth = PaperFormat.Letter.Width;
+        var paperHeight = PaperFormat.Letter.Height;
+
+        if (options.Format != null)
+        {
+            paperWidth = options.Format.Width;
+            paperHeight = options.Format.Height;
+        }
+        else
+        {
+            if (options.Width != null)
+            {
+                paperWidth = ConvertPrintParameterToInches(options.Width);
+            }
+
+            if (options.Height != null)
+            {
+                paperHeight = ConvertPrintParameterToInches(options.Height);
+            }
+        }
+
+        var marginTop = ConvertPrintParameterToInches(options.MarginOptions.Top);
+        var marginLeft = ConvertPrintParameterToInches(options.MarginOptions.Left);
+        var marginBottom = ConvertPrintParameterToInches(options.MarginOptions.Bottom);
+        var marginRight = ConvertPrintParameterToInches(options.MarginOptions.Right);
+
+        // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
+        var tagged = options.Outline || options.Tagged;
+
+        return new PagePrintToPDFRequest
+        {
+            TransferMode = "ReturnAsStream",
+            Landscape = options.Landscape,
+            DisplayHeaderFooter = options.DisplayHeaderFooter,
+            HeaderTemplate = ParsePDFTemplate(options.HeaderTemplate),
+            FooterTemplate = ParsePDFTemplate(options.FooterTemplate),
+            PrintBackground = options.PrintBackground,
+            Scale = options.Scale,
+            PaperWidth = paperWidth,
+            PaperHeight = paperHeight,
+            MarginTop = marginTop,
+            MarginBottom = marginBottom,
+            MarginLeft = marginLeft,
+            MarginRight = marginRight,
+            PageRanges = options.PageRanges,
+            PreferCSSPageSize = options.PreferCSSPageSize,
+            GenerateTaggedPDF = tagged,
+            GenerateDocumentOutline = options.Outline,
+        };
+    }
+
     internal static decimal ConvertPrintParameterToInches(object parameter)
     {
         if (parameter == null)
@@ -888,36 +941,10 @@ public class CdpPage : Page
     /// <inheritdoc/>
     protected override async Task PdfInternalAsync(Stream outputStream, PdfOptions options)
     {
-        var paperWidth = PaperFormat.Letter.Width;
-        var paperHeight = PaperFormat.Letter.Height;
-
         Debug.Assert(options != null, nameof(options) + " != null");
 
-        if (options.Format != null)
-        {
-            paperWidth = options.Format.Width;
-            paperHeight = options.Format.Height;
-        }
-        else
-        {
-            if (options.Width != null)
-            {
-                paperWidth = ConvertPrintParameterToInches(options.Width);
-            }
-
-            if (options.Height != null)
-            {
-                paperHeight = ConvertPrintParameterToInches(options.Height);
-            }
-        }
-
-        var marginTop = ConvertPrintParameterToInches(options.MarginOptions.Top);
-        var marginLeft = ConvertPrintParameterToInches(options.MarginOptions.Left);
-        var marginBottom = ConvertPrintParameterToInches(options.MarginOptions.Bottom);
-        var marginRight = ConvertPrintParameterToInches(options.MarginOptions.Right);
-
-        // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
-        var tagged = options.Outline || options.Tagged;
+        // Parse first, so invalid options fail before the page state changes.
+        var printRequest = ParsePDFOptions(options);
 
         if (options.OmitBackground)
         {
@@ -938,29 +965,7 @@ public class CdpPage : Page
             }
 
             result = await PrimaryTargetClient
-                .SendAsync<PagePrintToPDFResponse>(
-                    "Page.printToPDF",
-                    new PagePrintToPDFRequest
-                    {
-                        TransferMode = "ReturnAsStream",
-                        Landscape = options.Landscape,
-                        DisplayHeaderFooter = options.DisplayHeaderFooter,
-                        HeaderTemplate = options.HeaderTemplate,
-                        FooterTemplate = options.FooterTemplate,
-                        PrintBackground = options.PrintBackground,
-                        Scale = options.Scale,
-                        PaperWidth = paperWidth,
-                        PaperHeight = paperHeight,
-                        MarginTop = marginTop,
-                        MarginBottom = marginBottom,
-                        MarginLeft = marginLeft,
-                        MarginRight = marginRight,
-                        PageRanges = options.PageRanges,
-                        PreferCSSPageSize = options.PreferCSSPageSize,
-                        GenerateTaggedPDF = tagged,
-                        GenerateDocumentOutline = options.Outline,
-                    }
-                )
+                .SendAsync<PagePrintToPDFResponse>("Page.printToPDF", printRequest)
                 .WithTimeout(timeout)
                 .ConfigureAwait(false);
         }
@@ -1054,6 +1059,15 @@ public class CdpPage : Page
             return result.Data;
         }
     }
+
+    // Chrome uses its default template when an empty one is passed.
+    private static string ParsePDFTemplate(string template) =>
+        template switch
+        {
+            null => string.Empty,
+            "" => "<span></span>",
+            _ => template,
+        };
 
     private static decimal? GetPixels(string unit) =>
         unit switch
