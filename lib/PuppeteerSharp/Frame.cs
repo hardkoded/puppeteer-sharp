@@ -276,43 +276,60 @@ namespace PuppeteerSharp
 
             var handle = await IsolatedRealm
                 .EvaluateFunctionHandleAsync(
-                    @"async (puppeteerUtil, url, id, type, content) => {
-                      const createDeferredPromise = puppeteerUtil.createDeferredPromise;
-                      const promise = createDeferredPromise();
-                      const script = document.createElement('script');
-                      script.type = type;
-                      script.text = content;
-                      if (url) {
-                        script.src = url;
-                        script.addEventListener(
-                          'load',
-                          () => {
-                            return promise.resolve();
-                          },
-                          {once: true}
-                        );
+                    @"async (url, id, type, content) => {
+                      return await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.type = type;
+                        script.text = content;
                         script.addEventListener(
                           'error',
                           event => {
-                            promise.reject(
-                              new Error(event.message ?? 'Could not load script')
-                            );
+                            reject(new Error(event.message ?? 'Could not load script'));
                           },
                           {once: true}
                         );
-                      } else {
-                        promise.resolve();
-                      }
-                      if (id) {
-                        script.id = id;
-                      }
-                      document.head.appendChild(script);
-                      await promise;
-                      return script;
+                        if (id) {
+                          script.id = id;
+                        }
+                        if (url) {
+                          script.src = url;
+                          script.addEventListener(
+                            'load',
+                            () => {
+                              resolve(script);
+                            },
+                            {once: true}
+                          );
+                          document.head.appendChild(script);
+                        } else {
+                          const abortController = new AbortController();
+                          const onViolation = event => {
+                            if (event.disposition !== 'enforce') {
+                              return;
+                            }
+                            abortController.abort();
+                            reject(
+                              new Error(
+                                `Could not add script tag: the Content Security Policy blocked it (${event.effectiveDirective})`
+                              )
+                            );
+                          };
+                          script.addEventListener('securitypolicyviolation', onViolation, {
+                            signal: abortController.signal
+                          });
+                          document.head.appendChild(script);
+                          // A posted message runs after the CSP violation task in Chrome
+                          // and Firefox; timers may not run when JavaScript is disabled.
+                          const {port1, port2} = new MessageChannel();
+                          port1.onmessage = () => {
+                            port1.close();
+                            abortController.abort();
+                            resolve(script);
+                          };
+                          port2.postMessage(undefined);
+                        }
+                      });
                     }",
-                    new LazyArg(async context =>
-                        await context.GetPuppeteerUtilAsync().ConfigureAwait(false)
-                    ),
                     options.Url,
                     options.Id,
                     options.Type,
