@@ -381,14 +381,24 @@ namespace PuppeteerSharp.Locators
                                     .EvaluateFunctionAsync<string>(
                                         @"(input, newValue) => {
                                         const currentValue = input.isContentEditable ? input.innerText : input.value;
-                                        if (newValue.length <= currentValue.length || !newValue.startsWith(currentValue)) {
+
+                                        if (currentValue === newValue) {
+                                            return '';
+                                        }
+
+                                        // Clear the input if the current value does not match the filled
+                                        // out value. Setting innerText does not move the caret to the
+                                        // end, so contenteditable elements are always typed out in full.
+                                        if (input.isContentEditable || !newValue.startsWith(currentValue) || !currentValue) {
                                             if (input.isContentEditable) { input.innerText = ''; } else { input.value = ''; }
                                             return newValue;
                                         }
-                                        const originalValue = input.isContentEditable ? input.innerText : input.value;
-                                        if (input.isContentEditable) { input.innerText = ''; input.innerText = originalValue; }
-                                        else { input.value = ''; input.value = originalValue; }
-                                        return newValue.substring(originalValue.length);
+
+                                        // If the value is partially filled out, only type the rest. Move
+                                        // cursor to the end of the common prefix.
+                                        input.value = '';
+                                        input.value = currentValue;
+                                        return newValue.substring(currentValue.length);
                                     }",
                                         value
                                     )
