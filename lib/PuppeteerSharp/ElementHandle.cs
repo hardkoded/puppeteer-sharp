@@ -1370,7 +1370,7 @@ namespace PuppeteerSharp
             box.Y = Math.Max(box.Y, 0);
         }
 
-        private sealed class FrameOwnerBox
+        internal sealed class FrameOwnerBox
         {
             public decimal Left { get; set; }
 
