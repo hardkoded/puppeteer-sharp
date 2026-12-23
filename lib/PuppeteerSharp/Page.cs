@@ -48,7 +48,9 @@ namespace PuppeteerSharp
         };
 
         private static readonly RecyclableMemoryStreamManager _memoryStreamManager = new();
-        private readonly ConcurrentSet<Func<IRequest, Task>> _requestInterceptionTask = [];
+
+        // A list, not a set: interceptors are awaited in the order they were added, as upstream does.
+        private readonly List<Func<IRequest, Task>> _requestInterceptionTask = [];
 
         // Tracks in-flight requests for the page's whole lifetime, not just while something is waiting on
         // it - mirrors upstream's own #inflight$, which is wired up once in Page.ts's constructor for the
@@ -1241,12 +1243,25 @@ namespace PuppeteerSharp
         }
 
         /// <inheritdoc />
-        public void AddRequestInterceptor(Func<IRequest, Task> interceptionTask) =>
-            _requestInterceptionTask.Add(interceptionTask);
+        public void AddRequestInterceptor(Func<IRequest, Task> interceptionTask)
+        {
+            lock (_requestInterceptionTask)
+            {
+                if (!_requestInterceptionTask.Contains(interceptionTask))
+                {
+                    _requestInterceptionTask.Add(interceptionTask);
+                }
+            }
+        }
 
         /// <inheritdoc />
-        public void RemoveRequestInterceptor(Func<IRequest, Task> interceptionTask) =>
-            _requestInterceptionTask.Remove(interceptionTask);
+        public void RemoveRequestInterceptor(Func<IRequest, Task> interceptionTask)
+        {
+            lock (_requestInterceptionTask)
+            {
+                _requestInterceptionTask.Remove(interceptionTask);
+            }
+        }
 
         /// <inheritdoc />
         public Task<ICDPSession> CreateCDPSessionAsync() => Target.CreateCDPSessionAsync();
@@ -1379,9 +1394,12 @@ namespace PuppeteerSharp
 
             if (request is IInterceptableRequest interceptableRequest)
             {
-                foreach (var subscriber in _requestInterceptionTask)
+                lock (_requestInterceptionTask)
                 {
-                    interceptableRequest.EnqueueInterceptionAction(subscriber);
+                    foreach (var subscriber in _requestInterceptionTask)
+                    {
+                        interceptableRequest.EnqueueInterceptionAction(subscriber);
+                    }
                 }
             }
         }

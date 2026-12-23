@@ -69,12 +69,20 @@
     "label": "Advanced",
     "items": [
       {
+        "label": "Request interception",
+        "slug": "docs/NetworkInterception"
+      },
+      {
         "label": "How to log CDP communication",
         "slug": "docs/LogCDPCommunication"
       },
       {
         "label": "Connect to Moli browser",
         "slug": "docs/ConnectToMoli"
+      },
+      {
+        "label": "Disconnect from a remote Chrome browser",
+        "slug": "docs/DisconnectFromRemoteChrome"
       }
     ]
   },

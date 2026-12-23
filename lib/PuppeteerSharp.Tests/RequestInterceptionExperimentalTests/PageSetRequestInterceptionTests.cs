@@ -56,8 +56,10 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         {
             if (request.Url.EndsWith(".css"))
             {
-                var headers = request.Headers;
-                headers["xaction"] = "continue";
+                var headers = new Dictionary<string, string>(request.Headers)
+                {
+                    ["xaction"] = "continue",
+                };
                 return request.ContinueAsync(
                     new Payload() { Headers = headers },
                     expectedAction == "continue" ? 1 : 0
@@ -71,15 +73,11 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         {
             if (request.Url.EndsWith(".css"))
             {
-                Dictionary<string, object> headers = [];
-                foreach (var kvp in request.Headers)
-                {
-                    headers.Add(kvp.Key, kvp.Value);
-                }
-
-                headers["xaction"] = "respond";
                 return request.RespondAsync(
-                    new ResponseData() { Headers = headers },
+                    new ResponseData()
+                    {
+                        Headers = new Dictionary<string, object> { ["xaction"] = "respond" },
+                    },
                     expectedAction == "respond" ? 1 : 0
                 );
             }
@@ -91,8 +89,6 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         {
             if (request.Url.EndsWith(".css"))
             {
-                var headers = request.Headers;
-                headers["xaction"] = "abort";
                 return request.AbortAsync(
                     RequestAbortErrorCode.Aborted,
                     expectedAction == "abort" ? 1 : 0
@@ -1090,5 +1086,26 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         );
         await Page.GoToAsync(TestConstants.ServerUrl + "/cached/one-style-font.html");
         await waitTask;
+    }
+
+    [Test]
+    public async Task ShouldAwaitInterceptorsInTheOrderTheyWereAdded()
+    {
+        var calls = new List<int>();
+        await Page.SetRequestInterceptionAsync(true);
+
+        foreach (var index in Enumerable.Range(0, 10))
+        {
+            Page.AddRequestInterceptor(async request =>
+            {
+                await Task.Yield();
+                calls.Add(index);
+                await request.ContinueAsync(priority: 0);
+            });
+        }
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+
+        Assert.That(calls, Is.EqualTo(Enumerable.Range(0, 10)));
     }
 }
