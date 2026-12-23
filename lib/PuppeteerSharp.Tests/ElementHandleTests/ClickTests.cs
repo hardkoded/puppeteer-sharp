@@ -101,7 +101,9 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             );
             Assert.That(
                 exception.Message,
-                Is.EqualTo("Node is either not clickable or not an Element")
+                Does.Contain(
+                    "Node is either not clickable or not an Element: the element has no layout box"
+                )
             );
         }
 
@@ -126,7 +128,57 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             );
             Assert.That(
                 exception.Message,
-                Is.EqualTo("Node is either not clickable or not an Element")
+                Does.Contain("Node is either not clickable or not an Element")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.click",
+                "should throw for zero-size elements"
+            )
+        ]
+        public async Task ShouldThrowForZeroSizeElements()
+        {
+            await Page.SetContentAsync(
+                @"<button style=""width: 0; height: 0; padding: 0; border: 0""></button>"
+            );
+            var button = await Page.QuerySelectorAsync("button");
+            var exception = Assert.ThrowsAsync<PuppeteerException>(async () =>
+                await button.ClickAsync()
+            );
+            Assert.That(
+                exception.Message,
+                Does.Contain(
+                    "Node is either not clickable or not an Element: the element has a dimension smaller than 1px (0x0)"
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.click",
+                "should throw for elements outside the viewport"
+            )
+        ]
+        public async Task ShouldThrowForElementsOutsideTheViewport()
+        {
+            await Page.SetContentAsync(
+                @"<button style=""position: fixed; left: -500px; top: 0"">button</button>"
+            );
+            var button = await Page.QuerySelectorAsync("button");
+            var exception = Assert.ThrowsAsync<PuppeteerException>(async () =>
+                await button.ClickAsync()
+            );
+            Assert.That(
+                exception.Message,
+                Does.Contain(
+                    "Node is either not clickable or not an Element: the element is outside the viewport"
+                )
             );
         }
 
@@ -147,7 +199,7 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             );
             Assert.That(
                 exception.Message,
-                Is.EqualTo("Node is either not clickable or not an Element")
+                Does.Contain("Node is either not clickable or not an Element")
             );
         }
 

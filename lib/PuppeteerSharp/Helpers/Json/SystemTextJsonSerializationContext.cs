@@ -58,6 +58,7 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(BoundingBox[]))]
 [JsonSerializable(typeof(BoundingBox))]
 [JsonSerializable(typeof(CertificateErrorResponse))]
+[JsonSerializable(typeof(ElementHandle.ClickableBoxResult))]
 [JsonSerializable(typeof(ConnectionError))]
 [JsonSerializable(typeof(ConnectionRequest))]
 [JsonSerializable(typeof(ConnectionResponse))]

@@ -1164,8 +1164,7 @@ namespace PuppeteerSharp
             bool checkCovered
         )
         {
-            var box = await ClickableBoxAsync(offset, checkCovered).ConfigureAwait(false)
-                ?? throw new PuppeteerException("Node is either not clickable or not an Element");
+            var box = await ClickableBoxAsync(offset, checkCovered).ConfigureAwait(false);
 
             if (offset != null)
             {
@@ -1183,14 +1182,34 @@ namespace PuppeteerSharp
 
         private async Task<ClickableBox> ClickableBoxAsync(Offset? offset, bool checkCovered)
         {
+            static PuppeteerException NotClickable(string reason) =>
+                new($"Node is either not clickable or not an Element: {reason}");
+
             // The covered check is only reliable when the click point is computed in
             // the frame of the element itself. For elements in child frames the point
             // is also clipped by the parent frames, which is not known here.
             var shouldCheckCovered = checkCovered && Frame.ParentFrame == null;
-            var boxes = await EvaluateFunctionAsync<ClickableBox[]>(
+            var result = await EvaluateFunctionAsync<ClickableBoxResult>(
                     @"(element, offset, checkCovered) => {
                 if (!(element instanceof Element)) {
-                    return null;
+                    return {reason: 'the node is not an Element'};
+                }
+                const rects = [...element.getClientRects()];
+                if (rects.length === 0) {
+                    return {
+                        reason:
+                          'the element has no layout box (for example, display: none)',
+                    };
+                }
+                if (
+                    rects.every(rect => {
+                        return rect.width < 1 || rect.height < 1;
+                    })
+                ) {
+                    const {width, height} = rects[0];
+                    return {
+                        reason: `the element has a dimension smaller than 1px (${width}x${height})`,
+                    };
                 }
                 const root = element.getRootNode();
                 const viewport =
@@ -1224,7 +1243,7 @@ namespace PuppeteerSharp
                     return false;
                 };
                 const boxes = [];
-                for (const rect of element.getClientRects()) {
+                for (const rect of rects) {
                     // Clip the rect to the viewport of the frame of the element. The
                     // click point and the covered check are computed from this box.
                     const x = Math.max(rect.x, 0);
@@ -1278,16 +1297,22 @@ namespace PuppeteerSharp
                     const id = topElement.id ? `#${topElement.id}` : '';
                     box.coveredBy = `<${topElement.localName}${id}>`;
                 }
-                return boxes;
+                return {boxes};
             }",
                     offset == null ? null : new { x = offset.Value.X, y = offset.Value.Y },
                     shouldCheckCovered
                 )
                 .ConfigureAwait(false);
 
-            if (boxes == null || boxes.Length == 0)
+            if (result.Reason != null)
             {
-                return null;
+                throw NotClickable(result.Reason);
+            }
+
+            var boxes = result.Boxes;
+            if (!boxes.Any(box => box.Width >= 1 && box.Height >= 1))
+            {
+                throw NotClickable("the element is outside the viewport");
             }
 
             var frame = Frame;
@@ -1322,7 +1347,7 @@ namespace PuppeteerSharp
 
                 if (parentBox == null)
                 {
-                    return null;
+                    throw NotClickable("a frame element has no layout box");
                 }
 
                 foreach (var box in boxes)
@@ -1336,9 +1361,8 @@ namespace PuppeteerSharp
                 parentFrame = frame.ParentFrame;
             }
 
-            var resultBox = boxes.FirstOrDefault(box => box.Width >= 1 && box.Height >= 1);
-
-            return resultBox;
+            return boxes.FirstOrDefault(box => box.Width >= 1 && box.Height >= 1)
+                ?? throw NotClickable("the element is outside the viewport of a parent frame");
         }
 
         private async Task IntersectBoundingBoxesWithFrameAsync(BoundingBox[] boxes)
@@ -1381,9 +1405,16 @@ namespace PuppeteerSharp
             box.Y = Math.Max(box.Y, 0);
         }
 
-        private sealed class ClickableBox : BoundingBox
+        internal sealed class ClickableBox : BoundingBox
         {
             public string CoveredBy { get; set; }
+        }
+
+        internal sealed class ClickableBoxResult
+        {
+            public string Reason { get; set; }
+
+            public ClickableBox[] Boxes { get; set; }
         }
     }
 }
