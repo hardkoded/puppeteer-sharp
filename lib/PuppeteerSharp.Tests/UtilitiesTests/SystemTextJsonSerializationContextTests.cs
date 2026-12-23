@@ -190,5 +190,90 @@ namespace PuppeteerSharp.Tests.UtilitiesTests
                     + string.Join(Environment.NewLine, problems)
             );
         }
+
+        [Test]
+        public void AllTypesReadFromPageEvaluationsShouldBeRegisteredInTheSourceGenerationContext()
+        {
+            var assembly = typeof(JsonHelper).Assembly;
+            var bclTypes = new Dictionary<string, Type>(StringComparer.Ordinal)
+            {
+                ["bool"] = typeof(bool),
+                ["decimal"] = typeof(decimal),
+                ["int"] = typeof(int),
+                ["object"] = typeof(object),
+                ["string"] = typeof(string),
+                ["JsonElement"] = typeof(JsonElement),
+            };
+
+            var matches = Directory
+                .EnumerateFiles(
+                    GetPuppeteerSharpSourceDirectory(),
+                    "*.cs",
+                    SearchOption.AllDirectories
+                )
+                .Where(path =>
+                    !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                    && !path.Contains(
+                        $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"
+                    )
+                )
+                .SelectMany(path =>
+                    Regex.Matches(
+                        File.ReadAllText(path),
+                        @"\bEvaluate(?:Function|Expression)Async<\s*([A-Za-z_][A-Za-z0-9_]*)(\[\])?\??\s*>"
+                    )
+                )
+                .Select(match => (Name: match.Groups[1].Value, IsArray: match.Groups[2].Success))
+                .Where(match => match.Name != "T")
+                .Distinct()
+                .ToList();
+
+            Assert.That(
+                matches,
+                Is.Not.Empty,
+                "Expected to find at least one EvaluateFunctionAsync<T>() call site in the PuppeteerSharp source tree."
+            );
+
+            var options = new JsonSerializerOptions
+            {
+                TypeInfoResolver = SystemTextJsonSerializationContext.Default,
+            };
+            var problems = new List<string>();
+
+            foreach (var (name, isArray) in matches)
+            {
+                if (!bclTypes.TryGetValue(name, out var type))
+                {
+                    type = FindTypeByName(assembly, name, problems);
+                }
+
+                if (type == null)
+                {
+                    continue;
+                }
+
+                if (isArray)
+                {
+                    type = type.MakeArrayType();
+                }
+
+                var typeInfo = (
+                    (IJsonTypeInfoResolver)SystemTextJsonSerializationContext.Default
+                ).GetTypeInfo(type, options);
+
+                if (typeInfo == null)
+                {
+                    problems.Add(type.FullName);
+                }
+            }
+
+            Assert.That(
+                problems,
+                Is.Empty,
+                "These page evaluation result types have no metadata in SystemTextJsonSerializationContext, "
+                    + "so they throw when reflection-based serialization is disabled: "
+                    + string.Join(", ", problems)
+            );
+        }
     }
 }
