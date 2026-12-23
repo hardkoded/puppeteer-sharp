@@ -92,7 +92,8 @@ namespace PuppeteerSharp
         /// besides the usual errors for invalid options, an unreadable <c>Path</c> or a
         /// failed <c>Url</c> load. If JavaScript is disabled in the page, the call still
         /// succeeds. Use <see cref="IPage.SetBypassCSPAsync(bool)"/> with <c>true</c> to
-        /// bypass the page's CSP.
+        /// bypass the page's CSP. This is not supported with
+        /// WebDriver BiDi, where <c>SetBypassCSPAsync</c> throws.
         /// </remarks>
         /// <seealso cref="IPage.AddScriptTagAsync(AddTagOptions)"/>
         /// <seealso cref="IPage.AddScriptTagAsync(string)"/>
