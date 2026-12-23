@@ -1130,5 +1130,33 @@ namespace PuppeteerSharp.Tests.ClickTests
                 Is.EqualTo("Clicked")
             );
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "click.spec",
+                "Page.click",
+                "should click the button inside a scaled iframe"
+            )
+        ]
+        public async Task ShouldClickTheButtonInsideAScaledIframe()
+        {
+            const string srcdoc =
+                "<button style='position: absolute; left: 100px; top: 100px; width: 50px; height: 50px' onclick='window.result = 1'></button>";
+
+            foreach (var style in new[] { "zoom: 2", "transform: scale(1.5)" })
+            {
+                await Page.SetContentAsync(
+                    $@"<iframe style=""{style}; width: 300px; height: 300px"" srcdoc=""{srcdoc}""></iframe>"
+                );
+                var frame = Page.Frames[1];
+                await using var button = await frame.QuerySelectorAsync("button");
+                await button.ClickAsync();
+                Assert.That(
+                    await frame.EvaluateFunctionAsync<int>("() => globalThis.result"),
+                    Is.EqualTo(1)
+                );
+            }
+        }
     }
 }

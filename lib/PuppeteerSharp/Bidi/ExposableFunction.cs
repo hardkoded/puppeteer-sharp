@@ -29,7 +29,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Bidi.Core;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Helpers.Json;
 using WebDriverBiDi;
 using WebDriverBiDi.Script;
@@ -187,10 +189,21 @@ internal class ExposableFunction : IAsyncDisposable
             addPreloadParams.Arguments.Add(channelValue);
             addPreloadParams.Contexts.Add(_frame.BrowsingContext.Id);
 
-            var scriptResult = await Connection
-                .Script.AddPreloadScriptAsync(addPreloadParams)
-                .ConfigureAwait(false);
-            _scripts.Add((_frame, scriptResult.PreloadScriptId));
+            try
+            {
+                var scriptResult = await Connection
+                    .Script.AddPreloadScriptAsync(addPreloadParams)
+                    .ConfigureAwait(false);
+                _scripts.Add((_frame, scriptResult.PreloadScriptId));
+            }
+            catch (Exception ex)
+            {
+                // BiDi rejects preload scripts for child frames. The function is still
+                // installed by the call below, so we fail gracefully.
+                _frame
+                    .BidiPage.BidiBrowser.LoggerFactory.CreateLogger<ExposableFunction>()
+                    .ErrorWithException(ex, $"Failed to add the preload script for {_name}");
+            }
         }
 
         // Call the function immediately on all contexts (main + children)

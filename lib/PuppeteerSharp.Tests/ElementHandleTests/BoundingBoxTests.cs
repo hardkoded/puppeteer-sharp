@@ -120,5 +120,64 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             );
             Assert.That(pptrBoundingBox, Is.EqualTo(webBoundingBox));
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.boundingBox",
+                "should handle scaled frames"
+            )
+        ]
+        public async Task ShouldHandleScaledFrames()
+        {
+            await Page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await Page.SetContentAsync(
+                @"<style>
+                    body {
+                        margin: 0;
+                    }
+                </style>
+                <iframe
+                    style=""border: none; transform: scale(2); transform-origin: 0 0""
+                    srcdoc=""<div style='position: absolute; left: 30px; top: 40px; width: 20px; height: 10px'></div>""
+                ></iframe>"
+            );
+            var frame = Page.Frames[1];
+            await using var elementHandle = await frame.QuerySelectorAsync("div");
+            var box = await elementHandle.BoundingBoxAsync();
+            Assert.That(box, Is.EqualTo(new BoundingBox(60, 80, 40, 20)));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.boundingBox",
+                "should not divide by zero for frames with a zero layout size"
+            )
+        ]
+        public async Task ShouldNotDivideByZeroForFramesWithAZeroLayoutSize()
+        {
+            await Page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await Page.SetContentAsync(
+                @"<style>
+                    body {
+                        margin: 0;
+                    }
+                </style>
+                <iframe
+                    style=""display: block; border: none; width: 0.4px; height: 0.4px; transform: scale(10); transform-origin: 0 0""
+                    srcdoc=""<div style='position: absolute; left: 0; top: 0; width: 20px; height: 10px'></div>""
+                ></iframe>"
+            );
+            var frame = Page.Frames[1];
+            await using var elementHandle = await frame.QuerySelectorAsync("div");
+
+            // `offsetWidth` and `offsetHeight` round to 0 here, so the frame is
+            // treated as unscaled instead of dividing by zero.
+            var box = await elementHandle.BoundingBoxAsync();
+            Assert.That(box, Is.EqualTo(new BoundingBox(0, 0, 20, 10)));
+        }
     }
 }

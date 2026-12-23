@@ -132,5 +132,54 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             var handle2 = await frame2.WaitForSelectorAsync("button");
             Assert.ThrowsAsync<PuppeteerException>(async () => await handle2.ClickablePointAsync());
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.clickablePoint",
+                "should work for scaled iframes"
+            )
+        ]
+        public async Task ShouldWorkForScaledIframes()
+        {
+            const string srcdoc =
+                "<style>body { margin: 0; }</style><div style='position: absolute; left: 40px; top: 50px; width: 20px; height: 20px'></div>";
+
+            await Page.SetContentAsync(
+                $@"<style>
+                    body {{
+                        margin: 0;
+                    }}
+                </style>
+                <div style=""zoom: 2"">
+                    <iframe style=""border: 5px solid; padding: 10px"" srcdoc=""{srcdoc}""></iframe>
+                </div>"
+            );
+            await using var zoomed = await Page.Frames[1].QuerySelectorAsync("div");
+            var zoomedPoint = await zoomed.ClickablePointAsync();
+
+            // (border + padding + left + half width) * zoom
+            Assert.That(zoomedPoint.X, Is.EqualTo((5 + 10 + 40 + 10) * 2));
+            Assert.That(zoomedPoint.Y, Is.EqualTo((5 + 10 + 50 + 10) * 2));
+
+            await Page.SetContentAsync(
+                $@"<style>
+                    body {{
+                        margin: 0;
+                    }}
+                </style>
+                <iframe
+                    style=""border: 5px solid; padding: 10px; transform: scale(1.5); transform-origin: 0 0""
+                    srcdoc=""{srcdoc}""
+                ></iframe>"
+            );
+            await using var scaled = await Page.Frames[1].QuerySelectorAsync("div");
+            var scaledPoint = await scaled.ClickablePointAsync();
+
+            // (border + padding + left + half width) * scale
+            Assert.That(scaledPoint.X, Is.EqualTo((5 + 10 + 40 + 10) * 1.5m));
+            Assert.That(scaledPoint.Y, Is.EqualTo((5 + 10 + 50 + 10) * 1.5m));
+        }
     }
 }
