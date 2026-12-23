@@ -1108,4 +1108,11 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
 
         Assert.That(calls, Is.EqualTo(Enumerable.Range(0, 10)));
     }
+
+    [Test]
+    public void ShouldRejectANullInterceptor()
+    {
+        Assert.Throws<ArgumentNullException>(() => Page.AddRequestInterceptor(null));
+        Assert.Throws<ArgumentNullException>(() => Page.RemoveRequestInterceptor(null));
+    }
 }

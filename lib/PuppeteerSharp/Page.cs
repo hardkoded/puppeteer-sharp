@@ -1245,6 +1245,11 @@ namespace PuppeteerSharp
         /// <inheritdoc />
         public void AddRequestInterceptor(Func<IRequest, Task> interceptionTask)
         {
+            if (interceptionTask is null)
+            {
+                throw new ArgumentNullException(nameof(interceptionTask));
+            }
+
             lock (_requestInterceptionTask)
             {
                 if (!_requestInterceptionTask.Contains(interceptionTask))
@@ -1257,6 +1262,11 @@ namespace PuppeteerSharp
         /// <inheritdoc />
         public void RemoveRequestInterceptor(Func<IRequest, Task> interceptionTask)
         {
+            if (interceptionTask is null)
+            {
+                throw new ArgumentNullException(nameof(interceptionTask));
+            }
+
             lock (_requestInterceptionTask)
             {
                 _requestInterceptionTask.Remove(interceptionTask);
