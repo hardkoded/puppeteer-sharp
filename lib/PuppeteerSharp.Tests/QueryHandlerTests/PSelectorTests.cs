@@ -96,6 +96,55 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
             PuppeteerTest(
                 "queryhandler.spec",
                 "Query handler tests P selectors",
+                "should apply compound selectors to direct children of shadow roots"
+            )
+        ]
+        public async Task ShouldApplyCompoundSelectorsToDirectChildrenOfShadowRoots()
+        {
+            await Page.SetContentAsync("<my-card></my-card>");
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                    const shadow = document
+                        .querySelector('my-card')
+                        .attachShadow({ mode: 'open' });
+                    shadow.innerHTML = `
+                        <button id=""a"" class=""primary"">Save <i id=""b"" class=""icon"">x</i></button>
+                        <button id=""c"">Save</button>
+                    `;
+                }"
+            );
+
+            async Task<string[]> IdsAsync(string selector)
+            {
+                await using var elements = await Page.QuerySelectorAllHandleAsync(selector);
+                return await elements.EvaluateFunctionAsync<string[]>(
+                    "elements => elements.map(element => element.id)"
+                );
+            }
+
+            Assert.That(
+                await IdsAsync("my-card >>>> ::-p-text(Save).primary"),
+                Is.EqualTo(new[] { "a" })
+            );
+            Assert.That(
+                await IdsAsync("my-card >>>> ::-p-text(Save):not(.primary)"),
+                Is.EqualTo(new[] { "c" })
+            );
+            Assert.That(
+                await IdsAsync("my-card >>>> ::-p-text(Save) > i"),
+                Is.EqualTo(new[] { "b" })
+            );
+            Assert.That(
+                await IdsAsync("my-card >>>> ::-p-text(Save) + button"),
+                Is.EqualTo(new[] { "c" })
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "queryhandler.spec",
+                "Query handler tests P selectors",
                 "should work with text selectors"
             )
         ]
