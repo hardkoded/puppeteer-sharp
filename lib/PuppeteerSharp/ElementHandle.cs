@@ -403,10 +403,10 @@ namespace PuppeteerSharp
 
                 return new BoundingBox()
                 {
-                    X = box.X + offset.Value.X,
-                    Y = box.Y + offset.Value.Y,
-                    Height = box.Height,
-                    Width = box.Width,
+                    X = (box.X * offset.ScaleX) + offset.Left,
+                    Y = (box.Y * offset.ScaleY) + offset.Top,
+                    Height = box.Height * offset.ScaleY,
+                    Width = box.Width * offset.ScaleX,
                 };
             });
 
@@ -503,29 +503,19 @@ namespace PuppeteerSharp
                     return null;
                 }
 
-                foreach (var point in model.Content)
+                foreach (
+                    var quad in new[] { model.Content, model.Padding, model.Border, model.Margin }
+                )
                 {
-                    point.X += offset.Value.X;
-                    point.Y += offset.Value.Y;
+                    foreach (var point in quad)
+                    {
+                        point.X = (point.X * offset.ScaleX) + offset.Left;
+                        point.Y = (point.Y * offset.ScaleY) + offset.Top;
+                    }
                 }
 
-                foreach (var point in model.Padding)
-                {
-                    point.X += offset.Value.X;
-                    point.Y += offset.Value.Y;
-                }
-
-                foreach (var point in model.Border)
-                {
-                    point.X += offset.Value.X;
-                    point.Y += offset.Value.Y;
-                }
-
-                foreach (var point in model.Margin)
-                {
-                    point.X += offset.Value.X;
-                    point.Y += offset.Value.Y;
-                }
+                model.Width *= offset.ScaleX;
+                model.Height *= offset.ScaleY;
 
                 return model;
             });
@@ -1107,51 +1097,69 @@ namespace PuppeteerSharp
                 visibility
             );
 
-        private async Task<Point?> GetTopLeftCornerOfFrameAsync()
-        {
-            var point = default(Point);
-
-            var frame = Frame;
-            var parentFrame = frame.ParentFrame;
-
-            while (parentFrame != null)
-            {
-                var handle = await frame.FrameElementAsync().ConfigureAwait(false);
-                if (handle == null)
-                {
-                    throw new PuppeteerException("Unsupported frame type");
-                }
-
-                var parentBox = await handle
-                    .EvaluateFunctionAsync<Point?>(
-                        @"element => {
+        /// <summary>
+        /// Returns the position of the frame's content area (inside padding and
+        /// border) in the parent frame, and the scale the frame is rendered at.
+        /// </summary>
+        private Task<FrameOwnerBox> GetFrameOwnerBoxAsync() =>
+            EvaluateFunctionAsync<FrameOwnerBox>(
+                @"element => {
                     // Element is not visible.
                     if (element.getClientRects().length === 0) {
                         return null;
                     }
                     const rect = element.getBoundingClientRect();
                     const style = window.getComputedStyle(element);
+                    // The frame can be scaled by CSS `zoom` or `transform`. The rendered
+                    // size differs from the layout size then. `offsetWidth` is rounded,
+                    // so differences below one pixel are not treated as scaling.
+                    const getScale = (rendered, layout) => {
+                        return layout > 0 && Math.abs(rendered - layout) >= 1
+                            ? rendered / layout
+                            : 1;
+                    };
+                    const scaleX = getScale(rect.width, element.offsetWidth);
+                    const scaleY = getScale(rect.height, element.offsetHeight);
                     return {
-                        x:
-                        rect.left +
-                            parseInt(style.paddingLeft, 10) +
-                            parseInt(style.borderLeftWidth, 10),
-                        y:
-                        rect.top +
-                            parseInt(style.paddingTop, 10) +
-                            parseInt(style.borderTopWidth, 10),
+                        left:
+                            rect.left +
+                            (parseInt(style.paddingLeft, 10) +
+                                parseInt(style.borderLeftWidth, 10)) *
+                                scaleX,
+                        top:
+                            rect.top +
+                            (parseInt(style.paddingTop, 10) +
+                                parseInt(style.borderTopWidth, 10)) *
+                                scaleY,
+                        scaleX,
+                        scaleY,
                     };
                 }"
-                    )
-                    .ConfigureAwait(false);
+            );
+
+        private async Task<FrameOwnerBox> GetTopLeftCornerOfFrameAsync()
+        {
+            var point = new FrameOwnerBox { ScaleX = 1, ScaleY = 1 };
+
+            var frame = Frame;
+            var parentFrame = frame.ParentFrame;
+
+            while (parentFrame != null)
+            {
+                var handle = await frame.FrameElementAsync().ConfigureAwait(false)
+                    ?? throw new PuppeteerException("Unsupported frame type");
+
+                var parentBox = await handle.GetFrameOwnerBoxAsync().ConfigureAwait(false);
 
                 if (parentBox == null)
                 {
                     return null;
                 }
 
-                point.X += parentBox.Value.X;
-                point.Y += parentBox.Value.Y;
+                point.Left = parentBox.Left + (point.Left * parentBox.ScaleX);
+                point.Top = parentBox.Top + (point.Top * parentBox.ScaleY);
+                point.ScaleX *= parentBox.ScaleX;
+                point.ScaleY *= parentBox.ScaleY;
                 frame = parentFrame;
                 parentFrame = frame.ParentFrame;
             }
@@ -1297,28 +1305,7 @@ namespace PuppeteerSharp
                 var handle = await frame.FrameElementAsync().ConfigureAwait(false)
                     ?? throw new PuppeteerException("Unsupported frame type");
 
-                var parentBox = await handle
-                    .EvaluateFunctionAsync<BoundingBox>(
-                        @"element => {
-                    // Element is not visible.
-                    if (element.getClientRects().length === 0) {
-                        return null;
-                    }
-                    const rect = element.getBoundingClientRect();
-                    const style = window.getComputedStyle(element);
-                    return {
-                        x:
-                        rect.left +
-                            parseInt(style.paddingLeft, 10) +
-                            parseInt(style.borderLeftWidth, 10),
-                        y:
-                        rect.top +
-                            parseInt(style.paddingTop, 10) +
-                            parseInt(style.borderTopWidth, 10),
-                    };
-                }"
-                    )
-                    .ConfigureAwait(false);
+                var parentBox = await handle.GetFrameOwnerBoxAsync().ConfigureAwait(false);
 
                 if (parentBox == null)
                 {
@@ -1327,8 +1314,10 @@ namespace PuppeteerSharp
 
                 foreach (var box in boxes)
                 {
-                    box.X += parentBox.X;
-                    box.Y += parentBox.Y;
+                    box.X = parentBox.Left + (box.X * parentBox.ScaleX);
+                    box.Y = parentBox.Top + (box.Y * parentBox.ScaleY);
+                    box.Width *= parentBox.ScaleX;
+                    box.Height *= parentBox.ScaleY;
                 }
 
                 await handle.IntersectBoundingBoxesWithFrameAsync(boxes).ConfigureAwait(false);
@@ -1379,6 +1368,17 @@ namespace PuppeteerSharp
             );
             box.X = Math.Max(box.X, 0);
             box.Y = Math.Max(box.Y, 0);
+        }
+
+        private sealed class FrameOwnerBox
+        {
+            public decimal Left { get; set; }
+
+            public decimal Top { get; set; }
+
+            public decimal ScaleX { get; set; }
+
+            public decimal ScaleY { get; set; }
         }
 
         private sealed class ClickableBox : BoundingBox

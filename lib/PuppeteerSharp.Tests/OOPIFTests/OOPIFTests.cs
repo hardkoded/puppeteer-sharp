@@ -713,6 +713,60 @@ namespace PuppeteerSharp.Tests.OOPIFTests
             PuppeteerTest(
                 "oopif.spec",
                 "OOPIF",
+                "clickablePoint should work for elements inside scaled OOPIFs"
+            )
+        ]
+        public async Task ClickablePointShouldWorkForElementsInsideScaledOopifs()
+        {
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Page.AddStyleTagAsync(
+                new AddTagOptions
+                {
+                    Content =
+                        @"body { margin: 0; }
+                        iframe { border: none; transform: scale(2); transform-origin: 0 0; }",
+                }
+            );
+            var frameTask = Page.WaitForFrameAsync(frame => Array.IndexOf(Page.Frames, frame) == 1);
+            await FrameUtils
+                .AttachFrameAsync(
+                    Page,
+                    "frame1",
+                    TestConstants.CrossProcessHttpPrefix + "/empty.html"
+                )
+                .WithTimeout();
+            var frame = await frameTask.WithTimeout();
+            await frame.EvaluateFunctionAsync(
+                @"() => {
+                    const div = document.createElement('div');
+                    div.style.position = 'absolute';
+                    div.style.left = '30px';
+                    div.style.top = '40px';
+                    div.style.width = '20px';
+                    div.style.height = '10px';
+                    document.body.appendChild(div);
+                }"
+            );
+            await using var div = await frame.WaitForSelectorAsync(
+                "div",
+                new WaitForSelectorOptions { Visible = true }
+            );
+
+            // The OOPIF can report a zero-sized viewport right after it attaches.
+            await frame.WaitForFunctionAsync(
+                "() => window.innerWidth > 0 && window.innerHeight > 0",
+                new WaitForFunctionOptions()
+            );
+            var point = await div.ClickablePointAsync();
+            Assert.That(point.X, Is.EqualTo((30 + 10) * 2)); // (div.left + half width) * scale
+            Assert.That(point.Y, Is.EqualTo((40 + 5) * 2));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "oopif.spec",
+                "OOPIF",
                 "should detect existing OOPIFs when Puppeteer connects to an existing page"
             )
         ]

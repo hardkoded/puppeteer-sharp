@@ -234,5 +234,43 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
                 )
             );
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.boxModel",
+                "should work in scaled frames"
+            )
+        ]
+        public async Task ShouldWorkInScaledFrames()
+        {
+            await Page.SetContentAsync(
+                @"<style>
+                    body {
+                        margin: 0;
+                    }
+                </style>
+                <div style=""zoom: 2"">
+                    <iframe
+                        style=""border: 5px solid; padding: 10px""
+                        srcdoc=""<div style='position: absolute; left: 30px; top: 40px; width: 20px; height: 10px'></div>""
+                    ></iframe>
+                </div>"
+            );
+            var frame = Page.Frames[1];
+            await using var divHandle = await frame.QuerySelectorAsync("div");
+            var box = await divHandle.BoxModelAsync();
+            Assert.That(box.Width, Is.EqualTo(40));
+            Assert.That(box.Height, Is.EqualTo(20));
+
+            // (frame.border + frame.padding + div.left) * zoom
+            Assert.That(box.Border[0].X, Is.EqualTo((5 + 10 + 30) * 2));
+            Assert.That(box.Border[0].Y, Is.EqualTo((5 + 10 + 40) * 2));
+
+            // (... + div.width) * zoom
+            Assert.That(box.Border[2].X, Is.EqualTo((5 + 10 + 30 + 20) * 2));
+            Assert.That(box.Border[2].Y, Is.EqualTo((5 + 10 + 40 + 10) * 2));
+        }
     }
 }
