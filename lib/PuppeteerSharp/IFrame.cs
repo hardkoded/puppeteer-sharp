@@ -87,6 +87,13 @@ namespace PuppeteerSharp
         /// </summary>
         /// <param name="options">add script tag options.</param>
         /// <returns>Task which resolves to the added tag when the script's onload fires or when the script content was injected into frame.</returns>
+        /// <remarks>
+        /// The task fails when the page's content security policy blocks an inline script,
+        /// besides the usual errors for invalid options, an unreadable <c>Path</c> or a
+        /// failed <c>Url</c> load. If JavaScript is disabled in the page, the call still
+        /// succeeds. Use <see cref="IPage.SetBypassCSPAsync(bool)"/> with <c>true</c> to
+        /// bypass the page's CSP.
+        /// </remarks>
         /// <seealso cref="IPage.AddScriptTagAsync(AddTagOptions)"/>
         /// <seealso cref="IPage.AddScriptTagAsync(string)"/>
         Task<IElementHandle> AddScriptTagAsync(AddTagOptions options);

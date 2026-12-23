@@ -221,7 +221,13 @@ Adds a `<script>` tag into the page with the desired url or content.
 
 **Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Task which resolves to the added tag when the script's onload fires or when the script content was injected into frame.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IFrame.cs#L92)
+The task fails when the page's content security policy blocks an inline script,
+besides the usual errors for invalid options, an unreadable `Path` or a
+failed `Url` load. If JavaScript is disabled in the page, the call still
+succeeds. Use [SetBypassCSPAsync(bool)](/api/PuppeteerSharp/IPage/#PuppeteerSharp_IPage_SetBypassCSPAsync_System_Boolean_) with `true` to
+bypass the page's CSP.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IFrame.cs#L99)
 
 <a id="PuppeteerSharp_IFrame_AddStyleTagAsync_"></a>
 <a id="PuppeteerSharp_IFrame_AddStyleTagAsync_PuppeteerSharp_AddTagOptions_"></a>
