@@ -911,7 +911,17 @@ Adds a `<script>` tag into the page with the desired url or content.
 
 Shortcut for `page.MainFrame.AddScriptTagAsync(options)`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L340)
+
+
+
+The task fails when the page's content security policy blocks an inline script,
+besides the usual errors for invalid options, an unreadable `Path` or a
+failed `Url` load. If JavaScript is disabled in the page, the call still
+succeeds. Use [SetBypassCSPAsync(bool)](#PuppeteerSharp_IPage_SetBypassCSPAsync_System_Boolean_) with `true` to
+bypass the page's CSP. This is not supported with
+WebDriver BiDi, where `SetBypassCSPAsync` throws.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/IPage.cs#L348)
 
 <a id="PuppeteerSharp_IPage_AddScriptTagAsync_System_String_"></a>
 
