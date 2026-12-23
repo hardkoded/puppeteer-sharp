@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
@@ -36,6 +38,29 @@ namespace PuppeteerSharp.Tests.PageTests
             );
             Assert.That(scriptHandle, Is.Not.Null);
             Assert.That(await Page.EvaluateExpressionAsync<int>("__injected"), Is.EqualTo(42));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should work after JavaScript is re-enabled"
+            )
+        ]
+        public async Task ShouldWorkAfterJavaScriptIsReEnabled()
+        {
+            await Page.SetJavaScriptEnabledAsync(false);
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Page.SetJavaScriptEnabledAsync(true);
+            await using var scriptHandle = await Page.AddScriptTagAsync(
+                new AddTagOptions { Content = "window.__injected = 42;" }
+            );
+            Assert.That(scriptHandle, Is.Not.Null);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<int>("() => globalThis.__injected"),
+                Is.EqualTo(42)
+            );
         }
 
         [
@@ -194,14 +219,175 @@ namespace PuppeteerSharp.Tests.PageTests
                 "should throw when added with content to the CSP page"
             )
         ]
-        [Ignore("@see https://github.com/GoogleChrome/puppeteer/issues/4840")]
         public async Task ShouldThrowWhenAddedWithContentToTheCSPPage()
         {
             await Page.GoToAsync(TestConstants.ServerUrl + "/csp.html");
             var exception = Assert.ThrowsAsync<EvaluationFailedException>(() =>
                 Page.AddScriptTagAsync(new AddTagOptions { Content = "window.__injected = 35;" })
             );
-            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Does.Contain("Content Security Policy"));
+            Assert.That(await Page.EvaluateExpressionAsync<int?>("window.__injected"), Is.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should throw for every JavaScript type on the CSP page"
+            )
+        ]
+        public async Task ShouldThrowForEveryJavaScriptTypeOnTheCSPPage()
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/csp.html");
+            foreach (
+                var type in new[]
+                {
+                    "application/javascript",
+                    "text/ecmascript",
+                    "TEXT/JavaScript",
+                    "module",
+                }
+            )
+            {
+                var exception = Assert.ThrowsAsync<EvaluationFailedException>(() =>
+                    Page.AddScriptTagAsync(
+                        new AddTagOptions { Content = "window.__injected = 35;", Type = type }
+                    )
+                );
+                Assert.That(exception.Message, Does.Contain("Content Security Policy"));
+            }
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should work with a hash-allowed script on the CSP page"
+            )
+        ]
+        public async Task ShouldWorkWithAHashAllowedScriptOnTheCSPPage()
+        {
+            const string content = "window.__injected = 42;";
+            using var sha256 = SHA256.Create();
+            var hash = Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(content)));
+            Server.SetCSP("/empty.html", $"script-src 'sha256-{hash}'");
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await using var scriptHandle = await Page.AddScriptTagAsync(
+                new AddTagOptions { Content = content }
+            );
+            Assert.That(scriptHandle, Is.Not.Null);
+            Assert.That(await Page.EvaluateExpressionAsync<int>("__injected"), Is.EqualTo(42));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should work on a page with a report-only CSP"
+            )
+        ]
+        public async Task ShouldWorkOnAPageWithAReportOnlyCSP()
+        {
+            Server.SetRoute("/empty.html", context =>
+            {
+                context.Response.Headers["Content-Type"] = "text/html";
+                context.Response.Headers["Content-Security-Policy-Report-Only"] =
+                    "script-src 'self'";
+                return Task.CompletedTask;
+            });
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await using var scriptHandle = await Page.AddScriptTagAsync(
+                new AddTagOptions { Content = "window.__injected = 42;" }
+            );
+            Assert.That(scriptHandle, Is.Not.Null);
+            Assert.That(await Page.EvaluateExpressionAsync<int>("__injected"), Is.EqualTo(42));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should throw with both enforced and report-only CSP"
+            )
+        ]
+        public async Task ShouldThrowWithBothEnforcedAndReportOnlyCSP()
+        {
+            Server.SetRoute("/empty.html", context =>
+            {
+                context.Response.Headers["Content-Type"] = "text/html";
+                context.Response.Headers["Content-Security-Policy"] = "script-src 'self'";
+                context.Response.Headers["Content-Security-Policy-Report-Only"] =
+                    "script-src 'self'";
+                return Task.CompletedTask;
+            });
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var exception = Assert.ThrowsAsync<EvaluationFailedException>(() =>
+                Page.AddScriptTagAsync(new AddTagOptions { Content = "window.__injected = 42;" })
+            );
+            Assert.That(exception.Message, Does.Contain("Content Security Policy"));
+            Assert.That(await Page.EvaluateExpressionAsync<int?>("window.__injected"), Is.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should remove the violation listener when the promise settles"
+            )
+        ]
+        public async Task ShouldRemoveTheViolationListenerWhenThePromiseSettles()
+        {
+            var world = ((Frame)Page.MainFrame).IsolatedRealm;
+
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await world.EvaluateFunctionAsync(
+                @"() => {
+                    const add = EventTarget.prototype.addEventListener;
+                    globalThis.__cspSignals = [];
+                    EventTarget.prototype.addEventListener = function (type, listener, options) {
+                        if (
+                            type === 'securitypolicyviolation' &&
+                            options &&
+                            typeof options === 'object' &&
+                            options.signal
+                        ) {
+                            globalThis.__cspSignals.push(options.signal);
+                        }
+                        return add.call(this, type, listener, options);
+                    };
+                }"
+            );
+
+            await Page.AddScriptTagAsync(new AddTagOptions { Content = "window.__injected = 42;" });
+            var aborted = await world.EvaluateFunctionAsync<bool[]>(
+                "() => globalThis.__cspSignals.map(signal => signal.aborted)"
+            );
+            Assert.That(aborted, Is.EqualTo(new[] { true }));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.addScriptTag",
+                "should not throw when added with JSON content to the CSP page"
+            )
+        ]
+        public async Task ShouldNotThrowWhenAddedWithJSONContentToTheCSPPage()
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/csp.html");
+            await using var scriptHandle = await Page.AddScriptTagAsync(
+                new AddTagOptions { Content = "{\"injected\": 35}", Type = "application/json" }
+            );
+            Assert.That(
+                await scriptHandle.EvaluateFunctionAsync<string>("script => script.textContent"),
+                Is.EqualTo("{\"injected\": 35}")
+            );
         }
 
         [

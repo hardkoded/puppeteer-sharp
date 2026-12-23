@@ -21,7 +21,10 @@ public class PageEventsIssueTests : PuppeteerPageBaseTest
         var issueTask = new TaskCompletionSource<Issue>();
         Page.Issue += (_, e) => issueTask.TrySetResult(e.Issue);
 
-        await Page.AddScriptTagAsync(new AddTagOptions { Content = "console.log(\"CSP test\")" });
+        var exception = Assert.ThrowsAsync<EvaluationFailedException>(() =>
+            Page.AddScriptTagAsync(new AddTagOptions { Content = "console.log(\"CSP test\")" })
+        );
+        Assert.That(exception.Message, Does.Contain("Content Security Policy"));
 
         var issue = await issueTask.Task;
         Assert.That(issue, Is.Not.Null);
@@ -55,9 +58,12 @@ public class PageEventsIssueTests : PuppeteerPageBaseTest
         var frame = await Page.WaitForFrameAsync(crossOriginUrl);
         Assert.That(frame, Is.Not.Null);
 
-        await frame.AddScriptTagAsync(
-            new AddTagOptions { Content = "console.log(\"CSP test in iframe\")" }
+        var exception = Assert.ThrowsAsync<EvaluationFailedException>(() =>
+            frame.AddScriptTagAsync(
+                new AddTagOptions { Content = "console.log(\"CSP test in iframe\")" }
+            )
         );
+        Assert.That(exception.Message, Does.Contain("Content Security Policy"));
 
         var issue = await cspIssueTask.Task;
         Assert.That(issue, Is.Not.Null);
