@@ -41,12 +41,14 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
         var main = Page.MainFrame;
 
-        await Task.WhenAll(Server.WaitForRequest("/ready"), Page.ClickAsync("button"));
+        await Task.WhenAll(Server.WaitForRequest("/ready"), Page.ClickAsync("button"))
+            .WithTimeout();
         await Task.WhenAll(
-            Server.WaitForRequest("/active"),
-            Page.WaitForNavigationAsync(),
-            Page.ClickAsync("a")
-        );
+                Server.WaitForRequest("/active"),
+                Page.WaitForNavigationAsync(),
+                Page.ClickAsync("a")
+            )
+            .WithTimeout();
 
         Assert.That(Page.MainFrame, Is.SameAs(main));
         Assert.That(Page.Url, Is.EqualTo(target));
