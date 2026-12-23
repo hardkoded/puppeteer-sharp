@@ -2,7 +2,7 @@
 
 Once request interception is enabled, every request stalls until it is continued, responded or aborted.
 
-This interceptor aborts requests for PNG and JPG images:
+This interceptor aborts requests whose URLs end in `.png` or `.jpg`:
 
 ```cs
 await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions());
