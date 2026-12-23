@@ -118,6 +118,26 @@ namespace PuppeteerSharp.Tests.LocatorTests
             PuppeteerTest(
                 "locator.spec",
                 "Locator Locator.fill",
+                "should work for pre-filled contenteditable"
+            )
+        ]
+        public async Task ShouldWorkForPreFilledContenteditable()
+        {
+            await Page.SetContentAsync("<div contenteditable=\"true\">te</div>");
+
+            await Page.Locator("div").FillAsync("test");
+
+            var result = await Page.EvaluateExpressionAsync<string>(
+                "document.querySelector('div')?.innerText"
+            );
+            Assert.That(result, Is.EqualTo("test"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
                 "should override pre-filled inputs"
             )
         ]
