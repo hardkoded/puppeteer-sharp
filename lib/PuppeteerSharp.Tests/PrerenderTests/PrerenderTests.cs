@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
@@ -7,6 +8,56 @@ namespace PuppeteerSharp.Tests.PrerenderTests;
 
 public class PrerenderTests : PuppeteerPageBaseTest
 {
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "updates the main URL and attaches existing cross-origin frames on activation"
+        )
+    ]
+    public async Task UpdatesTheMainUrlAndAttachesExistingCrossOriginFramesOnActivation()
+    {
+        var childUrl = TestConstants.CrossProcessHttpPrefix + "/child.html";
+        var target = TestConstants.ServerUrl + "/prerender/target.html";
+        Server.SetRoute("/prerender/target.html", context =>
+        {
+            context.Response.ContentType = "text/html";
+            context.Response.Headers["Supports-Loading-Mode"] = "prerender-cross-origin-frames";
+            return context.Response.WriteAsync($"<iframe src=\"{childUrl}\"></iframe>");
+        });
+        Server.SetRoute("/child.html", context =>
+        {
+            context.Response.ContentType = "text/html";
+            return context.Response.WriteAsync(
+                @"<script>
+                    if (document.prerendering) {
+                      fetch('/ready');
+                      document.addEventListener('prerenderingchange', () => fetch('/active'));
+                    }
+                  </script>"
+            );
+        });
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+        var main = Page.MainFrame;
+
+        await Task.WhenAll(Server.WaitForRequest("/ready"), Page.ClickAsync("button"));
+        await Task.WhenAll(
+            Server.WaitForRequest("/active"),
+            Page.WaitForNavigationAsync(),
+            Page.ClickAsync("a")
+        );
+
+        Assert.That(Page.MainFrame, Is.SameAs(main));
+        Assert.That(Page.Url, Is.EqualTo(target));
+        var child = await Page.WaitForFrameAsync(frame => frame.Url == childUrl);
+        Assert.That(main.ChildFrames, Is.EqualTo(new[] { child }));
+        Assert.That(
+            await child.EvaluateFunctionAsync<string>("() => location.href"),
+            Is.EqualTo(childUrl)
+        );
+    }
+
     [
         Test,
         PuppeteerTest(

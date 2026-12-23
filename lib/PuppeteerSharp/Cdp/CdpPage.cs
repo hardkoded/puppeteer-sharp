@@ -1231,6 +1231,7 @@ public class CdpPage : Page
             _webMcp.UpdateClient(Client);
             await FrameManager.SwapFrameTreeAsync(Client).ConfigureAwait(false);
             SetupPrimaryTargetListeners();
+            AttachExistingTargets();
         }
         catch (Exception ex)
         {
