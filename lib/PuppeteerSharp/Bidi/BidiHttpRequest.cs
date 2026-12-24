@@ -468,10 +468,16 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     {
         try
         {
-            // Only the method is compared: the URL already matches.
-            if (_canonicalRequest.Method == Method && _canonicalRequest.CanBeIntercepted())
+            var resolution = _canonicalRequest._resolution.Task;
+
+            // Only the method is compared: the URL already matches. A resolved request is
+            // no longer blocked, so check for its resolution first.
+            if (
+                _canonicalRequest.Method == Method
+                && (resolution.IsCompleted || _canonicalRequest.CanBeIntercepted())
+            )
             {
-                var resolve = await _canonicalRequest._resolution.Task.ConfigureAwait(false);
+                var resolve = await resolution.ConfigureAwait(false);
                 await resolve(this).ConfigureAwait(false);
             }
             else

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -29,10 +30,11 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                         </script>"
                 );
             });
-            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
-            Server.SetRoute("/overridden.txt", context =>
-                context.Response.WriteAsync("overridden")
-            );
+            Server.SetRoute("/duplicate.txt", context =>
+            {
+                var header = context.Request.Headers["x-override"].ToString();
+                return context.Response.WriteAsync(header.Length == 0 ? "original" : header);
+            });
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request =>
             {
@@ -48,7 +50,13 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                         new ResponseData { Status = HttpStatusCode.OK, Body = "mocked" }
                     ),
                     _ => request.ContinueAsync(
-                        new Payload { Url = TestConstants.ServerUrl + "/overridden.txt" }
+                        new Payload
+                        {
+                            Headers = new Dictionary<string, string>(request.Headers)
+                            {
+                                ["x-override"] = "overridden",
+                            },
+                        }
                     ),
                 };
             });
