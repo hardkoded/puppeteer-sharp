@@ -69,7 +69,7 @@ public class BidiPage : Page
 
     // Track URLs that have fired the Request event to deduplicate Firefox's duplicate events.
     // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for speculative/parallel loading.
-    private readonly ConcurrentDictionary<string, BidiHttpRequest> _requestEventsFired = new();
+    private readonly ConcurrentDictionary<string, RequestResolution> _requestEventsFired = new();
 
     // Flag to track if we're currently navigating. Only deduplicate requests during navigation.
     private volatile bool _isNavigating;
@@ -344,6 +344,10 @@ public class BidiPage : Page
             }
 
             throw new NavigationException(ex.Message, ex);
+        }
+        finally
+        {
+            EndNavigationAndClearTracker();
         }
 
         return waitForNavigationTask.Result;
@@ -1042,20 +1046,20 @@ public class BidiPage : Page
 
     /// <summary>
     /// Attempts to mark the request's URL as having fired the Request event.
-    /// Returns the request that emits the event for that URL: the given one if it is the first,
-    /// otherwise the earlier one it duplicates.
+    /// Returns the entry of the request that emits the event for that URL, which is another request
+    /// when the given one is a duplicate, or <c>null</c> when nothing is being deduplicated.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// Only deduplicates during navigation. After navigation completes, all requests are allowed.
     /// </summary>
-    internal BidiHttpRequest TryMarkRequestEventFired(BidiHttpRequest request)
+    internal RequestResolution TryMarkRequestEventFired(BidiHttpRequest request)
     {
         // Only deduplicate during navigation. After navigation, allow all requests.
         if (!_isNavigating)
         {
-            return request;
+            return null;
         }
 
-        return _requestEventsFired.GetOrAdd(request.Url, request);
+        return _requestEventsFired.GetOrAdd(request.Url, _ => new RequestResolution(request));
     }
 
     /// <summary>

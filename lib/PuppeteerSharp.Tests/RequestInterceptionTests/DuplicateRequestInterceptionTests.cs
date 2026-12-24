@@ -81,6 +81,24 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(finished, Has.Count.EqualTo(expectedCount));
         }
 
+        [Test]
+        public async Task ShouldRaiseRequestEventsForRepeatedRequestsAfterAReload()
+        {
+            var requests = new ConcurrentQueue<IRequest>();
+            Page.Request += (_, e) => Track(requests, e.Request.Url, e.Request);
+            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Page.ReloadAsync();
+            await Page.SetRequestInterceptionAsync(true);
+            Page.AddRequestInterceptor(request => request.ContinueAsync());
+
+            await Page.EvaluateExpressionAsync(
+                @"Promise.all([1, 2].map(() => fetch('duplicate.txt', { cache: 'no-store' })))"
+            );
+
+            Assert.That(requests, Has.Count.EqualTo(2));
+        }
+
         private static void Track<T>(ConcurrentQueue<T> queue, string url, T item)
         {
             if (url.EndsWith("/duplicate.txt"))
