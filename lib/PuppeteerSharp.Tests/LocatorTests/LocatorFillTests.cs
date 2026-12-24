@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Locators;
 using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.LocatorTests
@@ -202,6 +203,36 @@ namespace PuppeteerSharp.Tests.LocatorTests
                 "document.querySelector('div')?.innerText.length === 1000"
             );
             Assert.That(result, Is.True);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
+                "should work with a custom typing threshold"
+            )
+        ]
+        public async Task ShouldWorkWithACustomTypingThreshold()
+        {
+            await Page.SetContentAsync("<input />");
+            const string text = "abc";
+            // threshold is 10, so it should type it.
+            await Page.Locator("input")
+                .FillAsync(text, new LocatorFillOptions { TypingThreshold = 10 });
+            Assert.That(
+                await Page.EvaluateExpressionAsync<string>("document.querySelector('input').value"),
+                Is.EqualTo(text)
+            );
+
+            await Page.SetContentAsync("<input />");
+            // threshold is 2, so it should fill it directly.
+            await Page.Locator("input")
+                .FillAsync(text, new LocatorFillOptions { TypingThreshold = 2 });
+            Assert.That(
+                await Page.EvaluateExpressionAsync<string>("document.querySelector('input').value"),
+                Is.EqualTo(text)
+            );
         }
 
         [Test, PuppeteerTest("locator.spec", "Locator Locator.fill", "should work for checkboxes")]
@@ -431,31 +462,58 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             var cases = new[]
             {
-                ("<input readonly value=\"fixed\" />", "input", "fixed", "changed"),
-                ("<textarea readonly>fixed</textarea>", "textarea", "fixed", "changed"),
-                ("<input type=\"number\" readonly value=\"7\" />", "input", "7", "9"),
+                (
+                    "<input readonly value=\"fixed\" />",
+                    "input",
+                    "fixed",
+                    "changed",
+                    new[] { 100, 0 }
+                ),
+                (
+                    "<textarea readonly>fixed</textarea>",
+                    "textarea",
+                    "fixed",
+                    "changed",
+                    new[] { 100, 0 }
+                ),
+                (
+                    "<input type=\"number\" readonly value=\"7\" />",
+                    "input",
+                    "7",
+                    "9",
+                    new[] { 100, 0 }
+                ),
                 (
                     "<input type=\"date\" readonly value=\"2020-01-01\" />",
                     "input",
                     "2020-01-01",
-                    "2021-02-03"
+                    "2021-02-03",
+                    new[] { 100 }
                 ),
             };
 
-            foreach (var (markup, selector, value, newValue) in cases)
+            foreach (var (markup, selector, value, newValue, typingThresholds) in cases)
             {
-                await Page.SetContentAsync(markup);
+                foreach (var typingThreshold in typingThresholds)
+                {
+                    await Page.SetContentAsync(markup);
 
-                Assert.ThrowsAsync<TimeoutException>(() =>
-                    Page.Locator(selector).SetTimeout(500).FillAsync(newValue)
-                );
-                Assert.That(
-                    await Page.EvaluateExpressionAsync<string>(
-                        $"document.querySelector('{selector}').value"
-                    ),
-                    Is.EqualTo(value),
-                    markup
-                );
+                    Assert.ThrowsAsync<TimeoutException>(() =>
+                        Page.Locator(selector)
+                            .SetTimeout(500)
+                            .FillAsync(
+                                newValue,
+                                new LocatorFillOptions { TypingThreshold = typingThreshold }
+                            )
+                    );
+                    Assert.That(
+                        await Page.EvaluateExpressionAsync<string>(
+                            $"document.querySelector('{selector}').value"
+                        ),
+                        Is.EqualTo(value),
+                        $"{markup} with typing threshold {typingThreshold}"
+                    );
+                }
             }
         }
 
@@ -471,34 +529,39 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             var cases = new[]
             {
-                ("number", "7", "abc", "12"),
-                ("date", "2020-01-01", "next tuesday", "2021-02-03"),
-                ("time", "10:30", "noon", "12:30"),
+                ("number", "7", "abc", "12", new[] { 100, 0 }),
+                ("date", "2020-01-01", "next tuesday", "2021-02-03", new[] { 100 }),
+                ("time", "10:30", "noon", "12:30", new[] { 100 }),
             };
 
-            foreach (var (type, value, newValue, acceptedValue) in cases)
+            foreach (var (type, value, newValue, acceptedValue, typingThresholds) in cases)
             {
-                await Page.SetContentAsync($"<input type=\"{type}\" value=\"{value}\" />");
+                foreach (var typingThreshold in typingThresholds)
+                {
+                    var options = new LocatorFillOptions { TypingThreshold = typingThreshold };
+                    var message = $"{type} with typing threshold {typingThreshold}";
+                    await Page.SetContentAsync($"<input type=\"{type}\" value=\"{value}\" />");
 
-                Assert.ThrowsAsync<TimeoutException>(() =>
-                    Page.Locator("input").SetTimeout(500).FillAsync(newValue)
-                );
-                Assert.That(
-                    await Page.EvaluateExpressionAsync<string>(
-                        "document.querySelector(\'input\').value"
-                    ),
-                    Is.EqualTo(value),
-                    type
-                );
+                    Assert.ThrowsAsync<TimeoutException>(() =>
+                        Page.Locator("input").SetTimeout(500).FillAsync(newValue, options)
+                    );
+                    Assert.That(
+                        await Page.EvaluateExpressionAsync<string>(
+                            "document.querySelector(\'input\').value"
+                        ),
+                        Is.EqualTo(value),
+                        message
+                    );
 
-                await Page.Locator("input").FillAsync(acceptedValue);
-                Assert.That(
-                    await Page.EvaluateExpressionAsync<string>(
-                        "document.querySelector(\'input\').value"
-                    ),
-                    Is.EqualTo(acceptedValue),
-                    type
-                );
+                    await Page.Locator("input").FillAsync(acceptedValue, options);
+                    Assert.That(
+                        await Page.EvaluateExpressionAsync<string>(
+                            "document.querySelector(\'input\').value"
+                        ),
+                        Is.EqualTo(acceptedValue),
+                        message
+                    );
+                }
             }
         }
 

@@ -23,6 +23,8 @@ Options for locator actions.
 
 **Inheritance:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
+**Derived:** [LocatorFillOptions](/api/PuppeteerSharp.Locators/LocatorFillOptions/)
+
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/LocatorActionOptions.cs#L8)
 
 ## Properties
