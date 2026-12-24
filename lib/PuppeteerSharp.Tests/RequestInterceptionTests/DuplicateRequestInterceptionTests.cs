@@ -22,7 +22,7 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             {
                 context.Response.ContentType = "text/html";
                 return context.Response.WriteAsync(
-                    @"<script>
+                    @"<img src='slow.png'><script>
                             window.results = Promise.all([1, 2].map(() =>
                                 fetch('duplicate.txt', { cache: 'no-store' })
                                     .then(response => response.text(), () => 'aborted')
@@ -30,6 +30,8 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                         </script>"
                 );
             });
+            // Holds the load event, so both fetches happen while the navigation is in progress.
+            Server.SetRoute("/slow.png", _ => Task.Delay(1000));
             Server.SetRoute("/duplicate.txt", context =>
             {
                 var header = context.Request.Headers["x-override"].ToString();
