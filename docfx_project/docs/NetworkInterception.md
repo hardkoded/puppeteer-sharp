@@ -262,7 +262,8 @@ page.AddRequestInterceptor(async request =>
 
         // No headers are set until a handler overrides them.
         Headers = new Dictionary<string, string>(
-            pending.Headers is { Count: > 0 } ? pending.Headers : request.Headers),
+            pending.Headers is { Count: > 0 } ? pending.Headers : request.Headers,
+            StringComparer.OrdinalIgnoreCase),
     };
 
     overrides.Headers["x-my-header"] = "value";
