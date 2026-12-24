@@ -193,27 +193,36 @@ public class PrerenderTests : PuppeteerPageBaseTest
             await body.Task;
             await context.Response.WriteAsync("<div>target</div>");
         });
-        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
-        await Page.ClickAsync("button");
-        await requested.Task.WithTimeout();
+        try
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+            await Page.ClickAsync("button");
+            await requested.Task.WithTimeout();
 
-        var activated = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
-        var navigation = Page.WaitForNavigationAsync();
-        await Page.ClickAsync("a");
-        await activated.Task.WithTimeout();
-        // A round trip gives a navigation that does not wait for the body the time to complete.
-        await Page.EvaluateExpressionAsync<int>("1");
-        var completedBeforeBody = navigation.IsCompleted;
-        body.SetResult(true);
-        await navigation.WithTimeout();
+            var activated = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
+            var navigation = Page.WaitForNavigationAsync();
+            await Page.ClickAsync("a");
+            await activated.Task.WithTimeout();
+            // Gives a navigation that does not wait for the body the time to complete.
+            var completedBeforeBody = await Task.WhenAny(navigation, Task.Delay(500)) == navigation;
+            body.SetResult(true);
+            await navigation.WithTimeout();
 
-        Assert.That(completedBeforeBody, Is.False);
-        Assert.That(
-            await Page.EvaluateExpressionAsync<string>("document.querySelector('div')?.innerText"),
-            Is.EqualTo("target")
-        );
+            Assert.That(completedBeforeBody, Is.False);
+            Assert.That(
+                await Page.EvaluateExpressionAsync<string>(
+                    "document.querySelector('div')?.innerText"
+                ),
+                Is.EqualTo("target")
+            );
+        }
+        finally
+        {
+            // Releases the route handler if an earlier step failed.
+            body.TrySetResult(true);
+        }
     }
 }
