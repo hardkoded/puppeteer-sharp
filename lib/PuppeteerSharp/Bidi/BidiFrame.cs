@@ -1364,7 +1364,10 @@ public class BidiFrame : Frame
             }
 
             successFired = true;
-            ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            if (!httpRequest.IsResolvedAsDuplicate)
+            {
+                ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            }
         };
 
         coreRequest.Error += (o, eventArgs) =>

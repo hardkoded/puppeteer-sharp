@@ -126,6 +126,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     // those phantoms are deduplicated and must not drive page-level events like RequestServedFromCache.
     internal bool RequestEventEmitted { get; private set; }
 
+    // True for a duplicate that was resolved like its canonical request. The canonical request
+    // reports the outcome, so the duplicate raises no response or finished events.
+    internal bool IsResolvedAsDuplicate { get; private set; }
+
     internal WebDriverBiDi.Network.FetchTimingInfo Timings => _request.Timings;
 
     internal ConcurrentDictionary<string, string> ExtraHttpHeaders => BidiPage.ExtraHttpHeaders;
@@ -478,6 +482,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             )
             {
                 var resolve = await resolution.ConfigureAwait(false);
+                IsResolvedAsDuplicate = true;
                 await resolve(this).ConfigureAwait(false);
             }
             else
@@ -514,7 +519,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                 }
 
                 successFired = true;
-                BidiPage.OnRequestFinished(new RequestEventArgs(httpRequest));
+                if (!httpRequest.IsResolvedAsDuplicate)
+                {
+                    BidiPage.OnRequestFinished(new RequestEventArgs(httpRequest));
+                }
             };
 
             request.Error += (_, args) =>

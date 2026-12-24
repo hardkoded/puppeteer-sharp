@@ -209,7 +209,10 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
             }
         }
 
-        _request.BidiPage.OnResponse(new ResponseCreatedEventArgs(this));
+        if (!_request.IsResolvedAsDuplicate)
+        {
+            _request.BidiPage.OnResponse(new ResponseCreatedEventArgs(this));
+        }
     }
 }
 

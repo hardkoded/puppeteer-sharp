@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
@@ -37,6 +38,12 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 var header = context.Request.Headers["x-override"].ToString();
                 return context.Response.WriteAsync(header.Length == 0 ? "original" : header);
             });
+            var requests = new ConcurrentQueue<IRequest>();
+            var responses = new ConcurrentQueue<IResponse>();
+            var finished = new ConcurrentQueue<IRequest>();
+            Page.Request += (_, e) => Track(requests, e.Request.Url, e.Request);
+            Page.Response += (_, e) => Track(responses, e.Response.Url, e.Response);
+            Page.RequestFinished += (_, e) => Track(finished, e.Request.Url, e.Request);
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request =>
             {
@@ -67,6 +74,19 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             var results = await Page.EvaluateExpressionAsync<string[]>("window.results");
 
             Assert.That(results, Is.EqualTo(new[] { expected, expected }));
+
+            // Every outcome event belongs to a request that raised the Request event.
+            var expectedCount = action == "abort" ? 0 : requests.Count;
+            Assert.That(responses, Has.Count.EqualTo(expectedCount));
+            Assert.That(finished, Has.Count.EqualTo(expectedCount));
+        }
+
+        private static void Track<T>(ConcurrentQueue<T> queue, string url, T item)
+        {
+            if (url.EndsWith("/duplicate.txt"))
+            {
+                queue.Enqueue(item);
+            }
         }
     }
 }
