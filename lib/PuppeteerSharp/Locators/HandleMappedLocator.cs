@@ -41,9 +41,9 @@ namespace PuppeteerSharp.Locators
             finally
             {
                 // A mapper may hand back its input, which must then stay alive.
-                if (!ReferenceEquals(result, handle) && !IsCallerHandle(handle))
+                if (!ReferenceEquals(result, handle))
                 {
-                    await handle.DisposeAsync().ConfigureAwait(false);
+                    await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
                 }
             }
         }

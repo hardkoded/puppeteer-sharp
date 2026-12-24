@@ -40,10 +40,7 @@ namespace PuppeteerSharp.Locators
             }
             finally
             {
-                if (!IsCallerHandle(handle))
-                {
-                    await handle.DisposeAsync().ConfigureAwait(false);
-                }
+                await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
             }
         }
     }
