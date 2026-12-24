@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
+using PuppeteerSharp.PageAccessibility;
 
 namespace PuppeteerSharp.Tests.PrerenderTests;
 
@@ -122,6 +123,36 @@ public class PrerenderTests : PuppeteerPageBaseTest
         Assert.That(await prerenderTarget.PageAsync(), Is.SameAs(Page));
         Assert.That(await prerenderTarget.Parent.PageAsync(), Is.SameAs(Page));
         Assert.That(Browser.Targets(), Does.Not.Contain(initialTarget));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "can take an accessibility snapshot after the page activates"
+        )
+    ]
+    public async Task CanTakeAnAccessibilitySnapshotAfterThePageActivates()
+    {
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+
+        await Page.ClickAsync("button");
+        await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a"));
+        Assert.That(
+            await Page.EvaluateFunctionAsync<string>(
+                "() => document.querySelector('div')?.innerText"
+            ),
+            Is.EqualTo("true")
+        );
+
+        var snapshot = await Page.Accessibility.SnapshotAsync();
+        Assert.That(
+            snapshot.Children,
+            Has.Some.Matches<SerializedAXNode>(node =>
+                node.Role == "heading" && node.Name == "Is this page prerendered?"
+            )
+        );
     }
 
     [

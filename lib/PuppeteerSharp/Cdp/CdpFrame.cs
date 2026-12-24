@@ -51,7 +51,7 @@ public class CdpFrame : Frame
         Client = client;
         ParentId = parentFrameId;
 
-        Accessibility = new Accessibility(client, () => Id, () => MainRealm);
+        Accessibility = new Accessibility(() => MainRealm);
 
         UpdateClient(client);
 

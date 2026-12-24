@@ -14,18 +14,10 @@ namespace PuppeteerSharp.PageAccessibility
     /// <inheritdoc/>
     public class Accessibility : IAccessibility
     {
-        private readonly Func<string> _getFrameId;
         private readonly Func<Realm> _realmProvider;
-        private CDPSession _client;
 
-        internal Accessibility(
-            CDPSession client,
-            Func<string> getFrameId,
-            Func<Realm> realmProvider
-        )
+        internal Accessibility(Func<Realm> realmProvider)
         {
-            _client = client;
-            _getFrameId = getFrameId;
             _realmProvider = realmProvider;
         }
 
@@ -34,17 +26,24 @@ namespace PuppeteerSharp.PageAccessibility
             AccessibilitySnapshotOptions options = null
         )
         {
-            var response = await _client
+            // The session of a frame and the ID of the main frame can change, so read them on every call.
+            var realm = _realmProvider();
+            var client = (CDPSession)realm.Environment.Client;
+
+            var response = await client
                 .SendAsync<AccessibilityGetFullAXTreeResponse>(
                     "Accessibility.getFullAXTree",
-                    new AccessibilityGetFullAXTreeRequest { FrameId = _getFrameId() }
+                    new AccessibilityGetFullAXTreeRequest
+                    {
+                        FrameId = (realm.Environment as Frame)?.Id,
+                    }
                 )
                 .ConfigureAwait(false);
             var nodes = response.Nodes;
             JsonElement? backendNodeId = null;
             if (options?.Root != null)
             {
-                var node = await _client
+                var node = await client
                     .SendAsync<DomDescribeNodeResponse>(
                         "DOM.describeNode",
                         new DomDescribeNodeRequest
@@ -56,7 +55,6 @@ namespace PuppeteerSharp.PageAccessibility
                 backendNodeId = node.Node.BackendNodeId;
             }
 
-            var realm = _realmProvider?.Invoke();
             var defaultRoot = AXNode.CreateTree(realm, nodes);
             if (defaultRoot == null)
             {
@@ -100,11 +98,9 @@ namespace PuppeteerSharp.PageAccessibility
             return result.Length > 0 ? result[0] : null;
         }
 
-        internal void UpdateClient(CDPSession client) => _client = client;
-
         private async Task PopulateIframesAsync(AXNode node, AccessibilitySnapshotOptions options)
         {
-            var realm = _realmProvider?.Invoke();
+            var realm = _realmProvider();
 
             // `role="presentation"` on an iframe removes the iframe's own semantics,
             // not the embedded document, so Chromium reports it as
@@ -112,10 +108,7 @@ namespace PuppeteerSharp.PageAccessibility
             var role = node.Payload.Role?.Value.ToObject<string>();
             if (role == "Iframe" || role == "IframePresentational")
             {
-                if (
-                    node.Payload.BackendDOMNodeId.ValueKind != JsonValueKind.Number
-                    || realm == null
-                )
+                if (node.Payload.BackendDOMNodeId.ValueKind != JsonValueKind.Number)
                 {
                     return;
                 }
@@ -157,7 +150,9 @@ namespace PuppeteerSharp.PageAccessibility
                 catch (Exception ex)
                 {
                     // Frames can get detached at any time resulting in errors.
-                    var logger = _client.LoggerFactory?.CreateLogger<Accessibility>();
+                    var logger = (
+                        (CDPSession)realm.Environment.Client
+                    ).LoggerFactory?.CreateLogger<Accessibility>();
                     logger?.ErrorGettingIframeAccessibilitySnapshot(ex);
                 }
             }

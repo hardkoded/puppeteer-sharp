@@ -54,7 +54,7 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
                 }
             );
 
-            var realm = Substitute.For<Realm>(new TimeoutSettings());
+            var realm = CreateRealm(client);
             realm
                 .AdoptBackendNodeAsync(Arg.Any<object>())
                 .Returns(callInfo =>
@@ -65,7 +65,7 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
 
             var rootHandle = Substitute.For<IElementHandle, ICdpHandle>();
             ((ICdpHandle)rootHandle).RemoteObject.Returns(new RemoteObject { ObjectId = "obj-10" });
-            var accessibility = new Accessibility(client, () => string.Empty, () => realm);
+            var accessibility = new Accessibility(() => realm);
 
             await accessibility.SnapshotAsync(
                 new AccessibilitySnapshotOptions { Root = rootHandle, IncludeIframes = true }
@@ -107,14 +107,14 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             loggerFactory.CreateLogger(Arg.Any<string>()).Returns(logger);
             client.LoggerFactory.Returns(loggerFactory);
 
-            var realm = Substitute.For<Realm>(new TimeoutSettings());
+            var realm = CreateRealm(client);
             realm
                 .AdoptBackendNodeAsync(Arg.Any<object>())
                 .ThrowsAsync(
                     new PuppeteerException("Protocol error (DOM.resolveNode): No node found")
                 );
 
-            var accessibility = new Accessibility(client, () => string.Empty, () => realm);
+            var accessibility = new Accessibility(() => realm);
             var snapshot = await accessibility.SnapshotAsync(
                 new AccessibilitySnapshotOptions { IncludeIframes = true, InterestingOnly = false }
             );
@@ -157,6 +157,15 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             }
 
             return node;
+        }
+
+        private static Realm CreateRealm(CDPSession client)
+        {
+            var environment = Substitute.For<IEnvironment>();
+            environment.Client.Returns(client);
+            var realm = Substitute.For<Realm>(new TimeoutSettings());
+            realm.Environment.Returns(environment);
+            return realm;
         }
 
         private static CDPSession CreateClient(Func<string, object> respond)

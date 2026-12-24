@@ -86,12 +86,6 @@ public class CdpPage : Page
             ((CdpBrowser)target.Browser).InputVisualization()
         );
         _webMcp = new CdpWebMcp(client, FrameManager);
-        Accessibility = new Accessibility(
-            client,
-            () => MainFrame?.Id,
-            () => (FrameManager.MainFrame as Frame)?.MainRealm
-        );
-
         // Use browser context's connection, as current Bluetooth emulation in Chromium is
         // implemented on the browser context level, and not tied to the specific tab.
         Bluetooth = new CdpBluetoothEmulation(PrimaryTargetClient.Connection);
@@ -156,6 +150,9 @@ public class CdpPage : Page
 
     /// <inheritdoc/>
     public override CdpWebMcp WebMcp => _webMcp;
+
+    /// <inheritdoc/>
+    internal override Accessibility Accessibility => ((CdpFrame)MainFrame)?.Accessibility;
 
     /// <summary>
     /// Completes when the page is initialized, or fails with the initialization error. A target
@@ -1251,7 +1248,6 @@ public class CdpPage : Page
             ((CdpKeyboard)Keyboard).UpdateClient(Client);
             ((CdpMouse)Mouse).UpdateClient(Client);
             ((CdpTouchscreen)Touchscreen).UpdateClient(Client);
-            Accessibility.UpdateClient(Client);
             _emulationManager.UpdateClient(Client);
             Tracing.UpdateClient(Client);
             Coverage.UpdateClient(Client);
