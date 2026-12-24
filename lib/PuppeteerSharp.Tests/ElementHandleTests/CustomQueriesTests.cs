@@ -284,5 +284,26 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
 
             Assert.That(txtContents, Is.EqualTo("textcontent"));
         }
+
+        // Not in upstream: ScriptInjector keeps the minified script's variables away from handlers.
+        [Test]
+        public async Task ShouldSeePageGlobalsFromACustomQueryHandler()
+        {
+            Browser.RegisterCustomQueryHandler(
+                "globals",
+                new CustomQueryHandler { QueryAll = "(element, selector) => [$(selector)]" }
+            );
+            await Page.SetContentAsync(
+                "<div id='foo'></div><script>window.$ = id => document.getElementById(id);</script>"
+            );
+
+            // Page globals only exist for queries that run without isolation.
+            var elements = await Page.QuerySelectorAllAsync(
+                "globals/foo",
+                new QueryOptions { Isolate = false }
+            );
+
+            Assert.That(elements, Has.Length.EqualTo(1));
+        }
     }
 }

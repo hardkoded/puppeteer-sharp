@@ -44,9 +44,14 @@ namespace PuppeteerSharp
                 );
             }
 
+            // Upstream concatenates the script and the amendments in one scope. The script is minified,
+            // so it gets a function of its own here: otherwise custom query handlers that use a page
+            // global such as `$` or `_` would get one of the script's variables instead.
             return $@"(() => {{
                 const module = {{}};
-                {GetInjectedSource()}
+                (() => {{
+                    {GetInjectedSource()}
+                }})();
                 {amendments}
                 return module.exports.default;
             }})()";
