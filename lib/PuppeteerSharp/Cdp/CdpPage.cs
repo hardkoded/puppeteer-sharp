@@ -27,6 +27,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -56,6 +57,7 @@ public class CdpPage : Page
         TaskCompletionSource<FileChooser>
     > _fileChooserInterceptors = new();
     private readonly ConcurrentDictionary<string, string> _exposedFunctions = new();
+    private readonly ConditionalWeakTable<CDPSession, object> _attachedSessions = new();
 
     private int _markedClosed;
 
@@ -1104,6 +1106,15 @@ public class CdpPage : Page
     {
         var session = e.Session as CDPSession;
         Debug.Assert(session != null, nameof(session) + " != null");
+
+        // The target manager raises Ready on the connection thread, so it can race
+        // AttachExistingTargets for the same session. Upstream cannot interleave the two.
+        var marker = new object();
+        if (_attachedSessions.GetValue(session, _ => marker) != marker)
+        {
+            return;
+        }
+
         FrameManager.OnAttachedToTarget(session.Target);
 
         if (session.Target.Type == TargetType.Worker)
