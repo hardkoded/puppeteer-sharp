@@ -38,6 +38,7 @@ internal class BidiWorkerRealm : BidiRealm
     private readonly BidiWebWorker _worker;
     private readonly TaskQueue _puppeteerUtilQueue = new();
     private IJSHandle _puppeteerUtil;
+    private int _puppeteerUtilVersion;
 
     private BidiWorkerRealm(DedicatedWorkerRealm realm, BidiWebWorker worker)
         : base(
@@ -68,24 +69,22 @@ internal class BidiWorkerRealm : BidiRealm
         await _puppeteerUtilQueue
             .Enqueue(async () =>
             {
-                if (_puppeteerUtil == null)
-                {
-                    await scriptInjector
-                        .InjectAsync(
-                            async (script) =>
-                            {
-                                if (_puppeteerUtil != null)
-                                {
-                                    await _puppeteerUtil.DisposeAsync().ConfigureAwait(false);
-                                }
+                _puppeteerUtilVersion = await scriptInjector
+                    .InjectAsync(
+                        async (script) =>
+                        {
+                            var previous = _puppeteerUtil;
+                            _puppeteerUtil = await EvaluateExpressionHandleAsync(script)
+                                .ConfigureAwait(false);
 
-                                _puppeteerUtil = await EvaluateExpressionHandleAsync(script)
-                                    .ConfigureAwait(false);
-                            },
-                            _puppeteerUtil == null
-                        )
-                        .ConfigureAwait(false);
-                }
+                            if (previous != null)
+                            {
+                                await previous.DisposeAsync().ConfigureAwait(false);
+                            }
+                        },
+                        _puppeteerUtil == null ? null : _puppeteerUtilVersion
+                    )
+                    .ConfigureAwait(false);
             })
             .ConfigureAwait(false);
 
