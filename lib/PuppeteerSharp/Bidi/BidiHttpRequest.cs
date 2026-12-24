@@ -113,11 +113,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
-    // True only for the canonical request that actually emitted the Request event.
-    // Firefox sends duplicate (phantom) BeforeRequestSent events for the same URL during navigation;
-    // those phantoms are deduplicated and must not drive page-level events like RequestServedFromCache.
-    internal bool RequestEventEmitted { get; private set; }
-
     internal WebDriverBiDi.Network.FetchTimingInfo Timings => _request.Timings;
 
     internal ConcurrentDictionary<string, string> ExtraHttpHeaders => BidiPage.ExtraHttpHeaders;
@@ -172,23 +167,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     }
 
     internal Task<byte[]> GetResponseContentAsync() => _request.GetResponseContentAsync();
-
-    internal override async Task FinalizeInterceptionsAsync()
-    {
-        await base.FinalizeInterceptionsAsync().ConfigureAwait(false);
-
-        // Firefox phantom requests never raise the Request event, so no handler will ever
-        // resolve them. Continue them to let the browser proceed. Requests the user has seen
-        // are left to the user, as upstream does.
-        if (
-            InterceptResolutionState.Action == InterceptResolutionAction.None
-            && !RequestEventEmitted
-            && CanBeIntercepted()
-        )
-        {
-            await ContinueInternalAsync().ConfigureAwait(false);
-        }
-    }
 
     internal override async Task ContinueInternalAsync(Payload overrides = null)
     {
@@ -493,16 +471,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     httpRequest.FailureText = args.Error;
                 }
 
-                if (BidiPage.TryMarkFailedEventFired(httpRequest.Url))
-                {
-                    BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
-                }
+                BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
             };
 
-            // Use the request interception queue to serialize handler execution for redirects.
-            _ = BidiPage.RequestInterceptionQueue.Enqueue(() =>
-                httpRequest.FinalizeInterceptionsAsync()
-            );
+            _ = httpRequest.FinalizeInterceptionsAsync();
         };
 
         _request.ResponseStarted += (_, e) =>
@@ -537,18 +509,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             });
         }
 
-        // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for
-        // speculative/parallel sub-resource loading during navigation.
-        // Deduplicate by URL during navigation. The tracker is cleared after navigation completes
-        // (in GoToAsync) so that subsequent fetch/XHR calls to the same URLs work correctly.
-        if (BidiPage.TryMarkRequestEventFired(Url))
-        {
-            RequestEventEmitted = true;
-            BidiPage.OnRequest(this);
-            var requestArgs = new RequestEventArgs(this);
-            ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
-            BidiPage.BidiBrowser.OnRequest(requestArgs);
-        }
+        BidiPage.OnRequest(this);
+        var requestArgs = new RequestEventArgs(this);
+        ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
+        BidiPage.BidiBrowser.OnRequest(requestArgs);
     }
 
     private void HandleAuthentication(object sender, EventArgs e)
