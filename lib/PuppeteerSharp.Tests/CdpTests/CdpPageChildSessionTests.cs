@@ -50,7 +50,13 @@ public class CdpPageChildSessionTests
 
         var first = Task.Run(() => h.AttachChild(tab.Page.SessionId, "worker", "worker"));
         var session = await raised.Task.WaitAsync(_timeout);
-        var duplicate = Task.Run(() => ((CDPSession)page.Client).OnSessionReady(session));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var duplicate = Task.Run(() =>
+        {
+            started.SetResult();
+            ((CDPSession)page.Client).OnSessionReady(session);
+        });
+        await started.Task.WaitAsync(_timeout);
 
         // The target manager resumes the target once `Ready` returns.
         await Task.Delay(200);

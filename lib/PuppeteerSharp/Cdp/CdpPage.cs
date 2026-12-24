@@ -1114,6 +1114,8 @@ public class CdpPage : Page
         // raised before that.
         var attached = _attachedSessions.GetValue(session, _ => new StrongBox<bool>());
 
+        CdpWebWorker worker = null;
+
         lock (attached)
         {
             if (attached.Value)
@@ -1125,7 +1127,6 @@ public class CdpPage : Page
 
             if (session.Target.Type == TargetType.Worker)
             {
-                CdpWebWorker worker = null;
                 worker = new CdpWebWorker(
                     session,
                     session.Target,
@@ -1149,12 +1150,10 @@ public class CdpPage : Page
             // Set after the setup, so a setup that throws does not stop the other caller.
             attached.Value = true;
 
-            if (
-                session.Target.Type == TargetType.Worker
-                && _workers.TryGetValue(session.Id, out var createdWorker)
-            )
+            // Not looked up in _workers: a detach can remove the worker at any time.
+            if (worker != null)
             {
-                OnWorkerCreated(createdWorker);
+                OnWorkerCreated(worker);
             }
         }
     }
