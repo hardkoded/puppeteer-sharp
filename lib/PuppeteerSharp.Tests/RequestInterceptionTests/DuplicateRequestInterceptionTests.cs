@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -87,6 +88,41 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             var expectedCount = action == "abort" ? 0 : requests.Count;
             Assert.That(responses, Has.Count.EqualTo(expectedCount));
             Assert.That(finished, Has.Count.EqualTo(expectedCount));
+        }
+
+        [Test]
+        public async Task ShouldInterceptTheSameUrlSeparatelyForEachFrame()
+        {
+            const string FetchScript =
+                "<script>fetch('duplicate.txt', { cache: 'no-store' })</script>";
+            Server.SetRoute("/frames.html", context =>
+            {
+                context.Response.ContentType = "text/html";
+                return context.Response.WriteAsync(
+                    "<iframe src='frame.html'></iframe>" + FetchScript
+                );
+            });
+            Server.SetRoute("/frame.html", context =>
+            {
+                context.Response.ContentType = "text/html";
+                return context.Response.WriteAsync(FetchScript);
+            });
+            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
+            var frames = new ConcurrentQueue<IFrame>();
+            await Page.SetRequestInterceptionAsync(true);
+            Page.AddRequestInterceptor(request =>
+            {
+                if (request.Url.EndsWith("/duplicate.txt"))
+                {
+                    frames.Enqueue(request.Frame);
+                }
+
+                return request.ContinueAsync();
+            });
+
+            await Page.GoToAsync(TestConstants.ServerUrl + "/frames.html");
+
+            Assert.That(frames.Distinct().Count(), Is.EqualTo(2));
         }
 
         [Test]

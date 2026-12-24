@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace PuppeteerSharp.Bidi;
 
 /// <summary>
-/// How the request that emitted the Request event for a URL was resolved, so Firefox duplicates
+/// How the request that emitted the Request event for a deduplication key was resolved, so Firefox duplicates
 /// of it can be resolved the same way. Lives as long as the navigation tracker and the waiting
 /// duplicates do, so the recorded response bodies can be collected afterwards.
 /// </summary>

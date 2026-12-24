@@ -1020,18 +1020,18 @@ public class BidiPage : Page
     }
 
     /// <summary>
-    /// Attempts to mark a URL as having fired the RequestServedFromCache event.
+    /// Attempts to mark a request key as having fired the RequestServedFromCache event.
     /// Returns true if this is the first time marking the URL, false if already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkCacheEventFired(string url) => _cacheEventsFired.TryAdd(url, true);
+    internal bool TryMarkCacheEventFired(string key) => _cacheEventsFired.TryAdd(key, true);
 
     /// <summary>
-    /// Attempts to mark a URL as having fired the RequestFailed event.
+    /// Attempts to mark a request key as having fired the RequestFailed event.
     /// Returns true if this is the first time marking the URL, false if already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkFailedEventFired(string url) => _failedEventsFired.TryAdd(url, true);
+    internal bool TryMarkFailedEventFired(string key) => _failedEventsFired.TryAdd(key, true);
 
     /// <summary>
     /// Attempts to mark a URL as having fired the Response event.
@@ -1051,8 +1051,8 @@ public class BidiPage : Page
     }
 
     /// <summary>
-    /// Attempts to mark the request's URL as having fired the Request event.
-    /// Returns the entry of the request that emits the event for that URL, which is another request
+    /// Attempts to mark the request's deduplication key as having fired the Request event.
+    /// Returns the entry of the request that emits the event for that key, which is another request
     /// when the given one is a duplicate, or <c>null</c> when nothing is being deduplicated.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// Only deduplicates during navigation. After navigation completes, all requests are allowed.
@@ -1065,7 +1065,9 @@ public class BidiPage : Page
             return null;
         }
 
-        return _requestEventsFired.GetOrAdd(request.Url, _ => new RequestResolution(request));
+        return _requestEventsFired.GetOrAdd(request.DeduplicationKey, _ => new RequestResolution(
+            request
+        ));
     }
 
     /// <summary>

@@ -1386,7 +1386,7 @@ public class BidiFrame : Frame
 
             if (
                 !httpRequest.IsResolvedAsDuplicate
-                && BidiPage.TryMarkFailedEventFired(httpRequest.Url)
+                && BidiPage.TryMarkFailedEventFired(httpRequest.DeduplicationKey)
             )
             {
                 ((BidiPage)Page).OnRequestFailed(new RequestEventArgs(httpRequest));

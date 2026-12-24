@@ -200,7 +200,7 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
             // Reporting that phantom would wrongly mark the resource as served from cache.
             if (
                 _request.RequestEventEmitted
-                && _request.BidiPage.TryMarkCacheEventFired(_request.Url)
+                && _request.BidiPage.TryMarkCacheEventFired(_request.DeduplicationKey)
             )
             {
                 ((Page)_request.Frame.Page).OnRequestServedFromCache(

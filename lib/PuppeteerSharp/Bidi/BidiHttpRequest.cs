@@ -119,6 +119,13 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
+    // Requests sharing this key during a navigation are treated as Firefox duplicates.
+    internal string DeduplicationKey => $"{((BidiFrame)Frame).Id} {Method} {Url}";
+
+    // Whether the browser paused the request before sending it. IsBlocked changes later, for
+    // instance once a response arrives or an authentication challenge pauses the request.
+    internal bool WasBlockedBeforeSend { get; private set; }
+
     // True only for the canonical request that actually emitted the Request event.
     // Firefox sends duplicate (phantom) BeforeRequestSent events for the same URL during navigation;
     // those phantoms are deduplicated and must not drive page-level events like RequestServedFromCache.
@@ -177,6 +184,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                 isNavigationRequest
             ),
         };
+        request.WasBlockedBeforeSend = bidiRequest.IsBlocked;
         request.Initialize();
         return request;
     }
@@ -545,17 +553,8 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         {
             var resolution = canonical.Completion.Task;
 
-            // Only the method is compared: the URL already matches. A resolved request is
-            // no longer blocked, so check for its resolution first. The browser can unblock it
-            // before the command that resolves it returns.
-            if (
-                canonical.Request.Method == Method
-                && (
-                    resolution.IsCompleted
-                    || canonical.Request.IsInterceptResolutionHandled
-                    || canonical.Request.CanBeIntercepted()
-                )
-            )
+            // A request that was never paused will not be resolved, so there is nothing to wait for.
+            if (resolution.IsCompleted || canonical.Request.WasBlockedBeforeSend)
             {
                 var resolve = await resolution.ConfigureAwait(false);
                 if (resolve != null)
@@ -622,7 +621,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
                 if (
                     !httpRequest.IsResolvedAsDuplicate
-                    && BidiPage.TryMarkFailedEventFired(httpRequest.Url)
+                    && BidiPage.TryMarkFailedEventFired(httpRequest.DeduplicationKey)
                 )
                 {
                     BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
@@ -676,7 +675,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
         // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for
         // speculative/parallel sub-resource loading during navigation.
-        // Deduplicate by URL during navigation. The tracker is cleared after navigation completes
+        // Deduplicate by frame, method and URL during navigation. The tracker is cleared after navigation completes
         // (in GoToAsync) so that subsequent fetch/XHR calls to the same URLs work correctly.
         var resolution = BidiPage.TryMarkRequestEventFired(this);
         if (resolution != null && resolution.Request != this)
