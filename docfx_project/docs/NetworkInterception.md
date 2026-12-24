@@ -240,7 +240,10 @@ to do with the request. In Cooperative Intercept Mode there are two kinds of con
 A handler can have both cases.
 
 A `ContinueAsync` call also replaces the overrides set by earlier calls with the same or a lower priority,
-even when you pass no `Payload`. Pass `request.ContinueRequestOverrides` to keep them, and add your own changes to it:
+even when you pass no `Payload`. Pass `request.ContinueRequestOverrides` to keep them.
+
+`ContinueRequestOverrides` is the stored object, not a copy. A change to it applies even if a higher priority call
+keeps your `ContinueAsync` from replacing it. To add your own changes, copy it first:
 
 ```cs
 page.AddRequestInterceptor(async request =>
@@ -250,13 +253,17 @@ page.AddRequestInterceptor(async request =>
         return;
     }
 
-    var overrides = request.ContinueRequestOverrides;
-
-    // No headers are set until a handler overrides them.
-    if (overrides.Headers is not { Count: > 0 })
+    var pending = request.ContinueRequestOverrides;
+    var overrides = new Payload
     {
-        overrides.Headers = new Dictionary<string, string>(request.Headers);
-    }
+        Url = pending.Url,
+        Method = pending.Method,
+        PostData = pending.PostData,
+
+        // No headers are set until a handler overrides them.
+        Headers = new Dictionary<string, string>(
+            pending.Headers is { Count: > 0 } ? pending.Headers : request.Headers),
+    };
 
     overrides.Headers["x-my-header"] = "value";
 

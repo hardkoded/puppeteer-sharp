@@ -188,7 +188,7 @@ namespace PuppeteerSharp
         /// </summary>
         /// <remarks>
         /// Only calls to <see cref="ContinueAsync"/> with a priority set this value. Pass it back to <see cref="ContinueAsync"/>
-        /// to keep the overrides of another handler.
+        /// to keep the overrides of another handler. This is the stored object, so copy it before you change it.
         /// </remarks>
         /// <value>The overrides. An empty <see cref="Payload"/> when no handler has provided any.</value>
         Payload ContinueRequestOverrides { get; }
