@@ -76,9 +76,10 @@ await page.Locator("button.submit").HoverAsync();
 
 Fills the located element with a value. Automatically detects the element type and handles it appropriately:
 
-- **`<input>`**: Text-like inputs are filled as described below. Other inputs, such as color or date, get the value set directly.
+- **`<input>`**: Text-like inputs are filled as described below. Checkboxes and radio buttons are clicked, as described below. Other inputs, such as color or date, get the value set directly.
 - **`<textarea>`**: Filled as described below.
 - **`<select>`**: Selects the option with the matching value.
+- **Checkboxes, radio buttons and switches**: Clicked only when their checked state must change. Pass `true` or `false`. An empty string means unchecked and any other string means checked, so `"false"` checks the element.
 - **`contenteditable`**: Filled as described below.
 
 Values shorter than `TypingThreshold` (default `100`) are typed, and other values are set directly. See [LocatorFillOptions](#locatorfilloptions).
