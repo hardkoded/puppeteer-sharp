@@ -268,7 +268,14 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public Task FocusAsync() =>
             BindIsolatedHandleAsync<JsonElement?, ElementHandle>(handle =>
-                handle.EvaluateFunctionAsync("element => element.focus()")
+                handle.EvaluateFunctionAsync(
+                    @"element => {
+                        if (!(element instanceof HTMLElement || element instanceof SVGElement)) {
+                            throw new Error('Cannot focus non-HTMLElement');
+                        }
+                        return element.focus();
+                    }"
+                )
             );
 
         /// <inheritdoc/>
