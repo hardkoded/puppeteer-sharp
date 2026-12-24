@@ -325,7 +325,8 @@ namespace PuppeteerSharp.Locators
         /// determined at runtime and the appropriate fill-out method is chosen based on the type.
         /// <c>contenteditable</c>, select, textarea and input elements are supported.
         /// For checkboxes, radio buttons and switches use <see cref="FillAsync(bool, LocatorActionOptions)"/>.
-        /// On those elements an empty string unchecks and any other string checks.
+        /// On those elements an empty string requests the unchecked state and any other string the
+        /// checked state. A checked native radio button stays checked.
         /// </summary>
         /// <param name="value">The value to fill.</param>
         /// <param name="options">Optional action options.</param>

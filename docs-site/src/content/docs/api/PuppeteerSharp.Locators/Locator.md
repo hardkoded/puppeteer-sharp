@@ -204,7 +204,7 @@ uncheck it, so `false` leaves it checked and the call still succeeds.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L347)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L348)
 
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_System_String_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
 
@@ -220,7 +220,8 @@ Fills the located element with the provided value. The type of the element is
 determined at runtime and the appropriate fill-out method is chosen based on the type.
 `contenteditable`, select, textarea and input elements are supported.
 For checkboxes, radio buttons and switches use `Locator.FillAsync()`.
-On those elements an empty string unchecks and any other string checks.
+On those elements an empty string requests the unchecked state and any other string the
+checked state. A checked native radio button stays checked.
 
 **Parameters**
 
@@ -231,7 +232,7 @@ On those elements an empty string unchecks and any other string checks.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L333)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L334)
 
 <a id="PuppeteerSharp_Locators_Locator_Filter_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Filter_System_String_System_Object___"></a>
