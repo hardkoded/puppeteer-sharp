@@ -250,21 +250,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IElementHandle> AddScriptTagAsync(AddTagOptions options)
         {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options));
-            }
-
-            if (
-                string.IsNullOrEmpty(options.Url)
-                && string.IsNullOrEmpty(options.Path)
-                && string.IsNullOrEmpty(options.Content)
-            )
-            {
-                throw new ArgumentException(
-                    "Provide options with a `Url`, `Path` or `Content` property"
-                );
-            }
+            EnsureExactlyOneTagSource(options);
 
             var content = options.Content;
 
@@ -503,6 +489,26 @@ namespace PuppeteerSharp
         /// </summary>
         /// <returns>A list of <see cref="Realm"/> instances representing extension execution contexts.</returns>
         public abstract IReadOnlyList<Realm> ExtensionRealms();
+
+        internal static void EnsureExactlyOneTagSource(AddTagOptions options)
+        {
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            var sources =
+                (string.IsNullOrEmpty(options.Url) ? 0 : 1)
+                + (string.IsNullOrEmpty(options.Path) ? 0 : 1)
+                + (string.IsNullOrEmpty(options.Content) ? 0 : 1);
+
+            if (sources != 1)
+            {
+                throw new ArgumentException(
+                    "Exactly one of `Url`, `Path`, or `Content` must be specified."
+                );
+            }
+        }
 
         internal void ClearDocumentHandle() => _documentTask = null;
 
