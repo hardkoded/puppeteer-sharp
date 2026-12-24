@@ -168,10 +168,11 @@ public class PrerenderTests : PuppeteerPageBaseTest
         );
     }
 
+    // Not an upstream test. It uses the upstream file name so the prerender expectations apply.
     [
         Test,
         PuppeteerTest(
-            "puppeteer-sharp",
+            "prerender.spec",
             "Prerender",
             "waits for the activated document to load when it is still loading"
         )
