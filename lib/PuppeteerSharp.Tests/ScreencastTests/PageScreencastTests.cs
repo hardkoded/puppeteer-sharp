@@ -28,10 +28,18 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                     frameReceived.TrySetResult(true);
 
                     // acknowledge frame
-                    await page.Client.SendAsync(
-                        "Page.screencastFrameAck",
-                        new { sessionId = e.MessageData.GetProperty("sessionId").GetInt32() }
-                    );
+                    try
+                    {
+                        await page.Client.SendAsync(
+                            "Page.screencastFrameAck",
+                            new { sessionId = e.MessageData.GetProperty("sessionId").GetInt32() }
+                        );
+                    }
+                    catch (TargetClosedException)
+                    {
+                        // A frame can arrive while the page closes. An exception that leaves
+                        // this async void handler would crash the test host.
+                    }
                 }
             };
 
