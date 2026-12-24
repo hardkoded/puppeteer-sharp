@@ -81,7 +81,8 @@ the request is resolved after all the interceptors have run.
 - The overrides of `ContinueAsync`, the response of `RespondAsync` and the error code of `AbortAsync` are each taken
   from the call of that kind with the highest priority, or from the latest one if several calls share that priority.
 
-Use `0` unless you have a reason to use another value. Higher values win, and negative values are allowed.
+Use `Puppeteer.DefaultInterceptResolutionPriority` (`0`) unless you have a reason to use another value.
+Higher values win, and negative values are allowed.
 
 A handler you don't control may still use Legacy Mode, so keep checking `IsInterceptResolutionHandled`.
 
@@ -169,7 +170,7 @@ page.AddRequestInterceptor(async request =>
 {
     if (!request.IsInterceptResolutionHandled)
     {
-        await request.ContinueAsync(priority: 5);
+        await request.ContinueAsync(request.ContinueRequestOverrides, 5);
     }
 });
 
@@ -199,7 +200,7 @@ page.AddRequestInterceptor(async request =>
 {
     if (!request.IsInterceptResolutionHandled)
     {
-        await request.ContinueAsync(priority: 15);
+        await request.ContinueAsync(request.ContinueRequestOverrides, 15);
     }
 });
 
@@ -232,13 +233,44 @@ page.AddRequestInterceptor(request =>
 A request hangs unless some handler resolves it, so `ContinueAsync` must be called even if your handler has nothing
 to do with the request. In Cooperative Intercept Mode there are two kinds of continuation:
 
-- **Unopinionated** (the common case): continue if nobody has a better idea. Use priority `0`.
+- **Unopinionated** (the common case): continue if nobody has a better idea. Use
+  `Puppeteer.DefaultInterceptResolutionPriority`.
 - **Opinionated** (rare): force the request to continue over a lower priority abort or respond. Use a higher priority.
 
 A handler can have both cases.
 
 A `ContinueAsync` call also replaces the overrides set by earlier calls with the same or a lower priority,
-even when you pass no `Payload`.
+even when you pass no `Payload`. Pass `request.ContinueRequestOverrides` to keep them, and add your own changes to it:
+
+```cs
+page.AddRequestInterceptor(async request =>
+{
+    if (request.IsInterceptResolutionHandled)
+    {
+        return;
+    }
+
+    var overrides = request.ContinueRequestOverrides;
+
+    // No headers are set until a handler overrides them.
+    if (overrides.Headers is not { Count: > 0 })
+    {
+        overrides.Headers = new Dictionary<string, string>(request.Headers);
+    }
+
+    overrides.Headers["x-my-header"] = "value";
+
+    await request.ContinueAsync(overrides, Puppeteer.DefaultInterceptResolutionPriority);
+});
+```
+
+## Reading the pending resolution
+
+In Cooperative Intercept Mode a handler can read what earlier handlers asked for:
+
+- `ContinueRequestOverrides`: the overrides used if the request continues. It is empty when no handler has set any.
+- `ResponseForRequest`: the response used if the request is responded to, or `null`.
+- `AbortErrorReason`: the error code used if the request is aborted, or `null`.
 
 ## Upgrading to Cooperative Intercept Mode in a library
 
@@ -286,8 +318,10 @@ public static class ImageBlocker
             }
             else
             {
-                // Unopinionated continuation: 0 in Cooperative Intercept Mode.
-                await request.ContinueAsync(priority: priority is null ? null : 0);
+                // Unopinionated continuation in Cooperative Intercept Mode.
+                await request.ContinueAsync(
+                    request.ContinueRequestOverrides,
+                    priority is null ? null : Puppeteer.DefaultInterceptResolutionPriority);
             }
         });
 }

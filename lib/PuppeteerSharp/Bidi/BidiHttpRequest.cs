@@ -198,7 +198,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         {
             // Merge the original request headers with extra headers and user agent headers
             var mergedHeaders =
-                HasInternalHeaderOverwrite || overrides?.Headers != null
+                HasInternalHeaderOverwrite || overrides?.Headers?.Count > 0
                     ? GetMergedHeaders(overrides?.Headers)
                     : null;
 
