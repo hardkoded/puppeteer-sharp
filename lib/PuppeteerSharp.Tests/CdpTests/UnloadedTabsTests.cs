@@ -713,7 +713,7 @@ public class UnloadedTabsTests
         }
     }
 
-    private sealed class TargetHandle(
+    internal sealed class TargetHandle(
         Harness harness,
         string sessionId,
         string parentSessionId,
@@ -746,7 +746,7 @@ public class UnloadedTabsTests
             );
     }
 
-    private sealed class TabHandle(Harness harness, string tabSessionId, TargetInfo info)
+    internal sealed class TabHandle(Harness harness, string tabSessionId, TargetInfo info)
     {
         private TargetInfo _info = info;
 
@@ -777,7 +777,7 @@ public class UnloadedTabsTests
             );
     }
 
-    private sealed class Harness : IAsyncDisposable
+    internal sealed class Harness : IAsyncDisposable
     {
         private readonly Connection _connection;
         private CdpBrowser _browser;
@@ -958,7 +958,7 @@ public class UnloadedTabsTests
             };
     }
 
-    private sealed class MockTransport : IConnectionTransport
+    internal sealed class MockTransport : IConnectionTransport
     {
         private static readonly string _defaultFrame = FrameJson(
             "loader-1",
