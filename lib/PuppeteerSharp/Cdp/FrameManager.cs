@@ -420,11 +420,6 @@ namespace PuppeteerSharp.Cdp
             var frame = FrameTree.MainFrame;
             if (frame != null)
             {
-                lock (_frameNavigatedReceived)
-                {
-                    NavigatedFrames(client).Add(Client.Target.TargetId);
-                }
-
                 FrameTree.RemoveFrame(frame);
                 frame.Id = Client.Target.TargetId;
                 frame.MainWorld.ClearContext();
