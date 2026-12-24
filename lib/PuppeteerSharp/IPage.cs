@@ -183,6 +183,11 @@ namespace PuppeteerSharp
         /// <summary>
         /// Emitted when a dedicated WebWorker (<see href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API"/>) is spawned by the page.
         /// </summary>
+        /// <remarks>
+        /// The worker does not start until the handlers return. Do not block in a handler while
+        /// waiting for a call to the browser to complete: the call can stall until it times out,
+        /// along with other traffic on the same connection.
+        /// </remarks>
         event EventHandler<WorkerEventArgs> WorkerCreated;
 
         /// <summary>
