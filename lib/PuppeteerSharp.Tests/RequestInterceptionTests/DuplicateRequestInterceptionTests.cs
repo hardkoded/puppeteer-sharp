@@ -9,6 +9,14 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
 {
     public class DuplicateRequestInterceptionTests : PuppeteerPageBaseTest
     {
+        private static void Track<T>(ConcurrentQueue<T> queue, string url, T item)
+        {
+            if (url.EndsWith("/duplicate.txt"))
+            {
+                queue.Enqueue(item);
+            }
+        }
+
         // Firefox BiDi raises the Request event once for both fetches, other browsers twice.
         // Either way the interceptor's decision has to reach both of them.
         [TestCase("abort", "aborted")]
@@ -97,14 +105,6 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             );
 
             Assert.That(requests, Has.Count.EqualTo(2));
-        }
-
-        private static void Track<T>(ConcurrentQueue<T> queue, string url, T item)
-        {
-            if (url.EndsWith("/duplicate.txt"))
-            {
-                queue.Enqueue(item);
-            }
         }
     }
 }

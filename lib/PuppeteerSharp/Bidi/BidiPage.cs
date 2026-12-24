@@ -73,6 +73,9 @@ public class BidiPage : Page
 
     // Flag to track if we're currently navigating. Only deduplicate requests during navigation.
     private volatile bool _isNavigating;
+
+    // Identifies the latest navigation, so an older one that ends late does not end its mode.
+    private int _navigationId;
     private InternalNetworkConditions _emulatedNetworkConditions;
     private TaskCompletionSource<bool> _closedTcs;
     private string _requestInterception;
@@ -308,7 +311,7 @@ public class BidiPage : Page
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Clear the events trackers on navigation to allow fresh events
-        ClearEventTrackers();
+        var navigationId = ClearEventTrackers();
 
         var navOptions =
             options == null
@@ -347,7 +350,7 @@ public class BidiPage : Page
         }
         finally
         {
-            EndNavigationAndClearTracker();
+            EndNavigationAndClearTracker(navigationId);
         }
 
         return waitForNavigationTask.Result;
@@ -1066,13 +1069,15 @@ public class BidiPage : Page
     /// Clears the event deduplication trackers and starts navigation mode.
     /// Called on navigation start to allow fresh events with deduplication.
     /// </summary>
-    internal void ClearEventTrackers()
+    /// <returns>The id to end this navigation with.</returns>
+    internal int ClearEventTrackers()
     {
         _cacheEventsFired.Clear();
         _failedEventsFired.Clear();
         _responseEventsFired.Clear();
         _requestEventsFired.Clear();
         _isNavigating = true;
+        return Interlocked.Increment(ref _navigationId);
     }
 
     /// <summary>
@@ -1080,8 +1085,14 @@ public class BidiPage : Page
     /// Called after navigation completes to allow subsequent fetch/XHR calls
     /// to the same URLs without being filtered as duplicates.
     /// </summary>
-    internal void EndNavigationAndClearTracker()
+    /// <param name="navigationId">The id of the navigation that is ending.</param>
+    internal void EndNavigationAndClearTracker(int navigationId)
     {
+        if (navigationId != Volatile.Read(ref _navigationId))
+        {
+            return;
+        }
+
         _isNavigating = false;
         _requestEventsFired.Clear();
     }

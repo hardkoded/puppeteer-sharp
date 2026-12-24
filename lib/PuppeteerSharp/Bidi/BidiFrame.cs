@@ -243,7 +243,7 @@ public class BidiFrame : Frame
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Clear the events trackers on navigation start to allow fresh events
-        BidiPage.ClearEventTrackers();
+        var navigationId = BidiPage.ClearEventTrackers();
 
         // Check if this is a same-document (fragment) navigation.
         // Firefox BiDi doesn't reliably fire navigation/historyUpdated events for
@@ -265,7 +265,7 @@ public class BidiFrame : Frame
             }
             finally
             {
-                BidiPage.EndNavigationAndClearTracker();
+                BidiPage.EndNavigationAndClearTracker(navigationId);
             }
 
             // For same-document navigations, there's no response
@@ -310,7 +310,7 @@ public class BidiFrame : Frame
         {
             // Duplicate requests are only filtered during a navigation. Later fetch/XHR calls
             // to the same URLs are not duplicates, however the navigation ended.
-            BidiPage.EndNavigationAndClearTracker();
+            BidiPage.EndNavigationAndClearTracker(navigationId);
         }
 
         return waitForNavigationTask.Result;

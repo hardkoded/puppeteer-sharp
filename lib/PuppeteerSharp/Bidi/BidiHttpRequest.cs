@@ -479,6 +479,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             // which is benign in Node. In .NET it would crash the process from an async void
             // event handler, so we tolerate responding to a request after the connection closed.
             IsInterceptResolutionHandled = false;
+            PublishResolution(null);
         }
         catch (Exception ex)
         {
@@ -545,10 +546,15 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             var resolution = canonical.Completion.Task;
 
             // Only the method is compared: the URL already matches. A resolved request is
-            // no longer blocked, so check for its resolution first.
+            // no longer blocked, so check for its resolution first. The browser can unblock it
+            // before the command that resolves it returns.
             if (
                 canonical.Request.Method == Method
-                && (resolution.IsCompleted || canonical.Request.CanBeIntercepted())
+                && (
+                    resolution.IsCompleted
+                    || canonical.Request.IsInterceptResolutionHandled
+                    || canonical.Request.CanBeIntercepted()
+                )
             )
             {
                 var resolve = await resolution.ConfigureAwait(false);
