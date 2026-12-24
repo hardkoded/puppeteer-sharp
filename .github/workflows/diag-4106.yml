@@ -1,0 +1,34 @@
+name: diag-4106
+
+on:
+  push:
+    branches:
+      - fix/4106-parallel-screenshot-timeout
+
+jobs:
+  probe:
+    name: upstream-${{ matrix.runner }}-${{ matrix.mode }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3, 4]
+        mode: [headless, headful]
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: Install Puppeteer
+      working-directory: diag
+      run: npm install puppeteer@26.3.0
+    - name: Probe
+      shell: bash
+      run: |
+        variants="baseline chrome160 bringtofront nobeyond"
+        if [ "${{ matrix.mode }}" = "headless" ]; then variants="$variants shell"; fi
+        cd diag
+        for v in $variants; do
+          node probe.mjs ../lib/PuppeteerSharp.TestServer/wwwroot $v ${{ matrix.mode }} || echo "FAILED $v"
+        done
