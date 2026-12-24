@@ -57,6 +57,9 @@ public class BidiPage : Page
         bool
     > _fileChooserWaiters = new();
 
+    // Makes starting and ending a navigation atomic with respect to each other.
+    private readonly object _navigationLock = new();
+
     // Track URLs that have fired the RequestServedFromCache event to deduplicate Firefox's duplicate events.
     // Cleared on navigation start.
     private readonly ConcurrentDictionary<string, bool> _cacheEventsFired = new();
@@ -1072,12 +1075,15 @@ public class BidiPage : Page
     /// <returns>The id to end this navigation with.</returns>
     internal int ClearEventTrackers()
     {
-        _cacheEventsFired.Clear();
-        _failedEventsFired.Clear();
-        _responseEventsFired.Clear();
-        _requestEventsFired.Clear();
-        _isNavigating = true;
-        return Interlocked.Increment(ref _navigationId);
+        lock (_navigationLock)
+        {
+            _cacheEventsFired.Clear();
+            _failedEventsFired.Clear();
+            _responseEventsFired.Clear();
+            _requestEventsFired.Clear();
+            _isNavigating = true;
+            return ++_navigationId;
+        }
     }
 
     /// <summary>
@@ -1088,13 +1094,16 @@ public class BidiPage : Page
     /// <param name="navigationId">The id of the navigation that is ending.</param>
     internal void EndNavigationAndClearTracker(int navigationId)
     {
-        if (navigationId != Volatile.Read(ref _navigationId))
+        lock (_navigationLock)
         {
-            return;
-        }
+            if (navigationId != _navigationId)
+            {
+                return;
+            }
 
-        _isNavigating = false;
-        _requestEventsFired.Clear();
+            _isNavigating = false;
+            _requestEventsFired.Clear();
+        }
     }
 
     internal async Task<BidiFrame> FocusedFrameAsync()
