@@ -104,4 +104,48 @@ public class CdpHttpRequestTests
 
         Assert.That(request.PostData, Is.EqualTo("originalData"));
     }
+
+    // Upstream has no test for this; headers() returns a structuredClone there.
+    [Test]
+    public void ShouldNotAllowCallersToMutateHeaders()
+    {
+        var client = Substitute.For<CDPSession>();
+        var frame = Substitute.For<IFrame>();
+        using var loggerFactory = new LoggerFactory();
+
+        var request = new CdpHttpRequest(
+            client,
+            frame,
+            null,
+            "interceptionId",
+            true,
+            new RequestWillBeSentResponse
+            {
+                RequestId = "requestId",
+                Request = new Request
+                {
+                    Url = "http://example.com",
+                    Method = HttpMethod.Get,
+                    Headers = new Dictionary<string, string> { ["Accept"] = "text/html" },
+                },
+                Initiator = new Initiator { Type = InitiatorType.Other },
+            },
+            [],
+            loggerFactory
+        );
+
+        var headers = request.Headers;
+        Assert.That(headers.Keys, Is.EqualTo(new[] { "accept" }));
+
+        headers["accept"] = "changed";
+        headers["foo"] = "bar";
+
+        Assert.That(request.Headers, Has.Count.EqualTo(1));
+        Assert.That(request.Headers["accept"], Is.EqualTo("text/html"));
+
+        request.UpdateHeaders(new Dictionary<string, string> { ["X-Extra"] = "1" });
+
+        Assert.That(request.Headers["x-extra"], Is.EqualTo("1"));
+        Assert.That(headers.ContainsKey("x-extra"), Is.False);
+    }
 }
