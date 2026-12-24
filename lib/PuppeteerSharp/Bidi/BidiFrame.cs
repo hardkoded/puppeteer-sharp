@@ -141,52 +141,42 @@ public class BidiFrame : Frame
         if (!string.IsNullOrEmpty(options.Path))
         {
             content = await AsyncFileHelper.ReadAllText(options.Path).ConfigureAwait(false);
-            content += "//# sourceURL=" + options.Path.Replace("\n", string.Empty);
+            content += "/*# sourceURL=" + options.Path.Replace("\n", string.Empty) + "*/";
         }
 
         var handle = await IsolatedRealm
             .EvaluateFunctionHandleAsync(
-                @"async (puppeteerUtil, url, id, type, content) => {
-                  const createDeferredPromise = puppeteerUtil.createDeferredPromise;
-                  const promise = createDeferredPromise();
-                  let element;
-                  if (!url) {
-                    element = document.createElement('style');
-                    element.appendChild(document.createTextNode(content));
-                  } else {
-                    const link = document.createElement('link');
-                    link.rel = 'stylesheet';
-                    link.href = url;
-                    element = link;
-                  }
-                  element.addEventListener(
-                    'load',
-                    () => {
-                      promise.resolve();
-                    },
-                    {once: true}
-                  );
-                  element.addEventListener(
-                    'error',
-                    event => {
-                      promise.reject(
-                        new Error(
-                          event.message ?? 'Could not load style'
-                        )
-                      );
-                    },
-                    {once: true}
-                  );
-                  document.head.appendChild(element);
-                  await promise;
-                  return element;
+                @"async (url, content) => {
+                  return await new Promise((resolve, reject) => {
+                    let element;
+                    if (!url) {
+                      element = document.createElement('style');
+                      element.appendChild(document.createTextNode(content));
+                    } else {
+                      const link = document.createElement('link');
+                      link.rel = 'stylesheet';
+                      link.href = url;
+                      element = link;
+                    }
+                    element.addEventListener(
+                      'load',
+                      () => {
+                        resolve(element);
+                      },
+                      {once: true}
+                    );
+                    element.addEventListener(
+                      'error',
+                      event => {
+                        reject(new Error(event.message ?? 'Could not load style'));
+                      },
+                      {once: true}
+                    );
+                    document.head.appendChild(element);
+                    return element;
+                  });
                 }",
-                new LazyArg(async context =>
-                    await context.GetPuppeteerUtilAsync().ConfigureAwait(false)
-                ),
                 options.Url,
-                options.Id,
-                options.Type,
                 content
             )
             .ConfigureAwait(false);
