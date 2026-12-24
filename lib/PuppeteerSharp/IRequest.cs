@@ -184,6 +184,29 @@ namespace PuppeteerSharp
         InterceptResolutionState InterceptResolutionState { get; }
 
         /// <summary>
+        /// The overrides that will be used if the interception is allowed to continue
+        /// (ie, <see cref="AbortAsync"/> and <see cref="RespondAsync"/> aren't called).
+        /// </summary>
+        /// <remarks>
+        /// Only calls to <see cref="ContinueAsync"/> with a priority set this value. Pass it back to <see cref="ContinueAsync"/>
+        /// to keep the overrides of another handler. This is the stored object, so copy it before you change it.
+        /// </remarks>
+        /// <value>The overrides. An empty <see cref="Payload"/> when no handler has provided any.</value>
+        Payload ContinueRequestOverrides { get; }
+
+        /// <summary>
+        /// The response that gets used if the interception is allowed to respond (ie, <see cref="AbortAsync"/> is not called).
+        /// </summary>
+        /// <value>The response, or <c>null</c> when <see cref="RespondAsync"/> has not been called with a priority.</value>
+        ResponseData ResponseForRequest { get; }
+
+        /// <summary>
+        /// The reason for aborting the request that was given the highest priority.
+        /// </summary>
+        /// <value>The error code, or <c>null</c> when <see cref="AbortAsync"/> has not been called with a priority.</value>
+        RequestAbortErrorCode? AbortErrorReason { get; }
+
+        /// <summary>
         /// Continues request with optional request overrides. To use this, request interception should be enabled with <see cref="IPage.SetRequestInterceptionAsync(bool)"/>. Exception is immediately thrown if the request interception is not enabled.
         /// If the URL is set it won't perform a redirect. The request will be silently forwarded to the new url. For example, the address bar will show the original url.
         /// </summary>

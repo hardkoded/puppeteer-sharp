@@ -21,6 +21,12 @@ namespace PuppeteerSharp
     /// </example>
     public static class Puppeteer
     {
+        /// <summary>
+        /// The default cooperative request interception resolution priority.
+        /// </summary>
+        /// <seealso cref="IRequest.ContinueAsync(Payload, int?)"/>
+        public const int DefaultInterceptResolutionPriority = 0;
+
         internal const int DefaultTimeout = 30_000;
 
         /// <summary>

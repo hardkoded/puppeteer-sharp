@@ -52,21 +52,16 @@ public class RequestRespondTests : PuppeteerPageBaseTest
     {
         await Page.SetRequestInterceptionAsync(true);
         ResponseData response = null;
-        Page.AddRequestInterceptor(async request =>
-        {
-            await request.RespondAsync(
+        Page.AddRequestInterceptor(request =>
+            request.RespondAsync(
                 new ResponseData { Status = HttpStatusCode.OK, Body = "Yo, page!" },
                 0
-            );
-
-            if (request is Cdp.CdpHttpRequest cdpRequest)
-            {
-                response = cdpRequest.ResponseForRequest;
-            }
-            else if (request is Bidi.BidiHttpRequest bidiRequest)
-            {
-                response = bidiRequest.ResponseForRequest;
-            }
+            )
+        );
+        Page.AddRequestInterceptor(async request =>
+        {
+            response = request.ResponseForRequest;
+            await request.ContinueAsync(new Payload(), 0);
         });
         await Page.GoToAsync(TestConstants.EmptyPage);
         Assert.That(response, Is.Not.Null);
