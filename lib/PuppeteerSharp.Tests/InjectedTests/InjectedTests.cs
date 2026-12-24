@@ -100,13 +100,12 @@ namespace PuppeteerSharp.Tests.InjectedTests
             var world = (Page.MainFrame as Frame).IsolatedRealm;
             var calls = await world.EvaluateFunctionAsync<int>(
                 @"
-                async ({MutationPoller, RAFPoller, IntervalPoller}, kind) => {
-                    let release;
-                    const pending = new Promise(resolve => { release = resolve; });
+                async ({Deferred, MutationPoller, RAFPoller, IntervalPoller}, kind) => {
+                    const pending = Deferred.create();
                     let calls = 0;
                     const predicate = async () => {
                         ++calls;
-                        return await pending;
+                        return await pending.valueOrThrow();
                     };
                     const createPoller = () => {
                         switch (kind) {
@@ -122,7 +121,7 @@ namespace PuppeteerSharp.Tests.InjectedTests
                     const starting = poller.start();
                     const result = poller.result().catch(() => {});
                     await poller.stop();
-                    release(false);
+                    pending.resolve(false);
                     await starting;
                     await result;
                     document.body.append(document.createElement('div'));
