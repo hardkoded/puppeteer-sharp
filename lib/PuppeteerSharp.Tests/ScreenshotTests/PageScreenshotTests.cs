@@ -382,6 +382,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                         .Result.ScreenshotDataAsync(
                             new ScreenshotOptions
                             {
+                                // Not in upstream. On Windows, Chrome can fail to answer a capture beyond the
+                                // viewport on a background tab. Upstream Puppeteer hangs the same way (#4106).
+                                CaptureBeyondViewport = false,
                                 Clip = new Clip
                                 {
                                     X = 50 * i,
@@ -450,6 +453,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                         .Result.ScreenshotDataAsync(
                             new ScreenshotOptions
                             {
+                                // Not in upstream. On Windows, Chrome can fail to answer a capture beyond the
+                                // viewport on a background tab. Upstream Puppeteer hangs the same way (#4106).
+                                CaptureBeyondViewport = false,
                                 Clip = new Clip
                                 {
                                     X = 50 * i,
