@@ -91,6 +91,18 @@ await page.Locator("input[name='email']").FillAsync("user@example.com");
 |----------|------|---------|-------------|
 | `CancellationToken` | `CancellationToken` | `default` | Token to cancel the action. |
 
+### LocatorFillOptions
+
+`LocatorFillOptions` has the properties of `LocatorActionOptions`, plus:
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TypingThreshold` | `int` | `100` | Text shorter than this number of characters is typed into text fields. Other text is set directly. |
+
+```cs
+await page.Locator("textarea").FillAsync("Hello", new LocatorFillOptions { TypingThreshold = 0 });
+```
+
 ## ScrollAsync
 
 Scrolls the located element to a specific position.
