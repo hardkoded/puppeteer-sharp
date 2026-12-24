@@ -25,7 +25,33 @@ namespace PuppeteerSharp.Tests.PageTests
             );
             Assert.That(
                 exception.Message,
-                Is.EqualTo("Provide options with a `Url`, `Path` or `Content` property")
+                Is.EqualTo("Exactly one of `Url`, `Path`, or `Content` must be specified.")
+            );
+        }
+
+        // Port-only: upstream has no test for more than one source.
+        [TestCase("/injected", "Assets/injected", null)]
+        [TestCase("/injected", null, "body {}")]
+        [TestCase(null, "Assets/injected", "body {}")]
+        public void ShouldThrowAnErrorIfMoreThanOneSourceIsProvided(
+            string url,
+            string path,
+            string content
+        )
+        {
+            var exception = Assert.ThrowsAsync<ArgumentException>(() =>
+                Page.AddScriptTagAsync(
+                    new AddTagOptions
+                    {
+                        Url = url,
+                        Path = path,
+                        Content = content,
+                    }
+                )
+            );
+            Assert.That(
+                exception.Message,
+                Is.EqualTo("Exactly one of `Url`, `Path`, or `Content` must be specified.")
             );
         }
 

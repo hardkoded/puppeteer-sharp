@@ -244,21 +244,7 @@ public class CdpFrame : Frame
     /// <inheritdoc/>
     public override async Task<IElementHandle> AddStyleTagAsync(AddTagOptions options)
     {
-        if (options == null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        if (
-            string.IsNullOrEmpty(options.Url)
-            && string.IsNullOrEmpty(options.Path)
-            && string.IsNullOrEmpty(options.Content)
-        )
-        {
-            throw new ArgumentException(
-                "Provide options with a `Url`, `Path` or `Content` property"
-            );
-        }
+        EnsureExactlyOneTagSource(options);
 
         var content = options.Content;
 

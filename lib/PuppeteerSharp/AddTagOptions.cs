@@ -3,6 +3,10 @@ namespace PuppeteerSharp
     /// <summary>
     /// Options used by <see cref="IPage.AddScriptTagAsync(AddTagOptions)"/> &amp; <see cref="IPage.AddStyleTagAsync(AddTagOptions)"/>.
     /// </summary>
+    /// <remarks>
+    /// Set exactly one of <see cref="Url"/>, <see cref="Path"/> or <see cref="Content"/>. The call throws an
+    /// <see cref="System.ArgumentException"/> when none or more than one is set.
+    /// </remarks>
     public class AddTagOptions
     {
         /// <summary>
