@@ -1110,9 +1110,9 @@ public class CdpPage : Page
         // The target manager raises Ready on the connection thread, so it can race
         // AttachExistingTargets for the same session. Upstream cannot interleave the two.
         // The second caller waits for the first one: the target manager resumes the target
-        // after Ready returns, and the preload scripts must be sent before that.
+        // after Ready returns, and the preload scripts must be sent and WorkerCreated must be
+        // raised before that.
         var attached = _attachedSessions.GetValue(session, _ => new StrongBox<bool>());
-        CdpWebWorker worker = null;
 
         lock (attached)
         {
@@ -1121,11 +1121,11 @@ public class CdpPage : Page
                 return;
             }
 
-            attached.Value = true;
             FrameManager.OnAttachedToTarget(session.Target);
 
             if (session.Target.Type == TargetType.Worker)
             {
+                CdpWebWorker worker = null;
                 worker = new CdpWebWorker(
                     session,
                     session.Target,
@@ -1145,12 +1145,17 @@ public class CdpPage : Page
             }
 
             session.Ready += OnAttachedToTarget;
-        }
 
-        // Raised outside the lock, so a handler cannot block the other caller.
-        if (worker != null)
-        {
-            OnWorkerCreated(worker);
+            // Set after the setup, so a setup that throws does not stop the other caller.
+            attached.Value = true;
+
+            if (
+                session.Target.Type == TargetType.Worker
+                && _workers.TryGetValue(session.Id, out var createdWorker)
+            )
+            {
+                OnWorkerCreated(createdWorker);
+            }
         }
     }
 
