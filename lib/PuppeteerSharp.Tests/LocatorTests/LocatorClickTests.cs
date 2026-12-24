@@ -351,6 +351,77 @@ namespace PuppeteerSharp.Tests.LocatorTests
             );
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click when the element is covered",
+                "should keep the handle of ElementHandle.asLocator between attempts"
+            )
+        ]
+        public async Task ShouldKeepTheHandleOfAsLocatorBetweenAttempts()
+        {
+            await SetCoveredButtonContentAsync();
+
+            await using var button = await Page.QuerySelectorAsync("button");
+            var locator = button.AsLocator();
+            var retried = WaitForSecondAttemptAsync(locator);
+            var resultTask = locator.ClickAsync();
+
+            await retried;
+            await Page.EvaluateFunctionAsync("() => document.querySelector('#overlay').remove()");
+            await resultTask;
+
+            Assert.That(((JSHandle)button).Disposed, Is.False);
+            Assert.That(
+                await button.EvaluateFunctionAsync<string>("el => el.innerText"),
+                Is.EqualTo("clicked")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.click when the element is covered",
+                "should include the error of the last attempt for ElementHandle.asLocator"
+            )
+        ]
+        public async Task ShouldIncludeTheErrorOfTheLastAttemptForAsLocator()
+        {
+            await SetCoveredButtonContentAsync();
+
+            await using var button = await Page.QuerySelectorAsync("button");
+            using var cts = new CancellationTokenSource();
+            var locator = button.AsLocator();
+            var thirdAttempt = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var attempts = 0;
+            locator.Action += (_, _) =>
+            {
+                if (++attempts == 3)
+                {
+                    thirdAttempt.TrySetResult(true);
+                }
+            };
+            var resultTask = locator.ClickAsync(
+                new LocatorClickOptions { CancellationToken = cts.Token }
+            );
+
+            await thirdAttempt.Task;
+            cts.Cancel();
+
+            var exception = Assert.CatchAsync<OperationCanceledException>(() => resultTask);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
+            Assert.That(exception.InnerException, Is.InstanceOf<ElementCoveredException>());
+            Assert.That(
+                exception.InnerException.Message,
+                Is.EqualTo("Node is covered by <div#overlay> at the click point")
+            );
+            Assert.That(((JSHandle)button).Disposed, Is.False);
+        }
+
         [Test, PuppeteerTest("locator.spec", "Locator Locator.click", "should work with a OOPIF")]
         public async Task ShouldWorkWithAOOPIF()
         {

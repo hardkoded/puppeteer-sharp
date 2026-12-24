@@ -57,6 +57,9 @@ public class BidiPage : Page
         bool
     > _fileChooserWaiters = new();
 
+    // Makes starting and ending a navigation atomic with respect to each other.
+    private readonly object _navigationLock = new();
+
     // Track URLs that have fired the RequestServedFromCache event to deduplicate Firefox's duplicate events.
     // Cleared on navigation start.
     private readonly ConcurrentDictionary<string, bool> _cacheEventsFired = new();
@@ -69,10 +72,13 @@ public class BidiPage : Page
 
     // Track URLs that have fired the Request event to deduplicate Firefox's duplicate events.
     // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for speculative/parallel loading.
-    private readonly ConcurrentDictionary<string, bool> _requestEventsFired = new();
+    private readonly ConcurrentDictionary<string, RequestResolution> _requestEventsFired = new();
 
     // Flag to track if we're currently navigating. Only deduplicate requests during navigation.
     private volatile bool _isNavigating;
+
+    // Identifies the latest navigation, so an older one that ends late does not end its mode.
+    private int _navigationId;
     private InternalNetworkConditions _emulatedNetworkConditions;
     private TaskCompletionSource<bool> _closedTcs;
     private string _requestInterception;
@@ -308,7 +314,7 @@ public class BidiPage : Page
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Clear the events trackers on navigation to allow fresh events
-        ClearEventTrackers();
+        var navigationId = ClearEventTrackers();
 
         var navOptions =
             options == null
@@ -344,6 +350,10 @@ public class BidiPage : Page
             }
 
             throw new NavigationException(ex.Message, ex);
+        }
+        finally
+        {
+            EndNavigationAndClearTracker(navigationId);
         }
 
         return waitForNavigationTask.Result;
@@ -1010,18 +1020,18 @@ public class BidiPage : Page
     }
 
     /// <summary>
-    /// Attempts to mark a URL as having fired the RequestServedFromCache event.
+    /// Attempts to mark a request key as having fired the RequestServedFromCache event.
     /// Returns true if this is the first time marking the URL, false if already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkCacheEventFired(string url) => _cacheEventsFired.TryAdd(url, true);
+    internal bool TryMarkCacheEventFired(string key) => _cacheEventsFired.TryAdd(key, true);
 
     /// <summary>
-    /// Attempts to mark a URL as having fired the RequestFailed event.
+    /// Attempts to mark a request key as having fired the RequestFailed event.
     /// Returns true if this is the first time marking the URL, false if already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkFailedEventFired(string url) => _failedEventsFired.TryAdd(url, true);
+    internal bool TryMarkFailedEventFired(string key) => _failedEventsFired.TryAdd(key, true);
 
     /// <summary>
     /// Attempts to mark a URL as having fired the Response event.
@@ -1041,33 +1051,41 @@ public class BidiPage : Page
     }
 
     /// <summary>
-    /// Attempts to mark a URL as having fired the Request event.
-    /// Returns true if this is the first time marking the URL, false if already marked.
+    /// Attempts to mark the request's deduplication key as having fired the Request event.
+    /// Returns the entry of the request that emits the event for that key, which is another request
+    /// when the given one is a duplicate, or <c>null</c> when nothing is being deduplicated.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// Only deduplicates during navigation. After navigation completes, all requests are allowed.
     /// </summary>
-    internal bool TryMarkRequestEventFired(string url)
+    internal RequestResolution TryMarkRequestEventFired(BidiHttpRequest request)
     {
         // Only deduplicate during navigation. After navigation, allow all requests.
         if (!_isNavigating)
         {
-            return true;
+            return null;
         }
 
-        return _requestEventsFired.TryAdd(url, true);
+        return _requestEventsFired.GetOrAdd(request.DeduplicationKey, _ => new RequestResolution(
+            request
+        ));
     }
 
     /// <summary>
     /// Clears the event deduplication trackers and starts navigation mode.
     /// Called on navigation start to allow fresh events with deduplication.
     /// </summary>
-    internal void ClearEventTrackers()
+    /// <returns>The id to end this navigation with.</returns>
+    internal int ClearEventTrackers()
     {
-        _cacheEventsFired.Clear();
-        _failedEventsFired.Clear();
-        _responseEventsFired.Clear();
-        _requestEventsFired.Clear();
-        _isNavigating = true;
+        lock (_navigationLock)
+        {
+            _cacheEventsFired.Clear();
+            _failedEventsFired.Clear();
+            _responseEventsFired.Clear();
+            _requestEventsFired.Clear();
+            _isNavigating = true;
+            return ++_navigationId;
+        }
     }
 
     /// <summary>
@@ -1075,10 +1093,19 @@ public class BidiPage : Page
     /// Called after navigation completes to allow subsequent fetch/XHR calls
     /// to the same URLs without being filtered as duplicates.
     /// </summary>
-    internal void EndNavigationAndClearTracker()
+    /// <param name="navigationId">The id of the navigation that is ending.</param>
+    internal void EndNavigationAndClearTracker(int navigationId)
     {
-        _isNavigating = false;
-        _requestEventsFired.Clear();
+        lock (_navigationLock)
+        {
+            if (navigationId != _navigationId)
+            {
+                return;
+            }
+
+            _isNavigating = false;
+            _requestEventsFired.Clear();
+        }
     }
 
     internal async Task<BidiFrame> FocusedFrameAsync()

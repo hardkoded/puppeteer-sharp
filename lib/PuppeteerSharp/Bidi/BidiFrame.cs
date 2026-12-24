@@ -243,7 +243,7 @@ public class BidiFrame : Frame
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Clear the events trackers on navigation start to allow fresh events
-        BidiPage.ClearEventTrackers();
+        var navigationId = BidiPage.ClearEventTrackers();
 
         // Check if this is a same-document (fragment) navigation.
         // Firefox BiDi doesn't reliably fire navigation/historyUpdated events for
@@ -263,9 +263,12 @@ public class BidiFrame : Frame
                     options?.Timeout ?? TimeoutSettings.NavigationTimeout
                 );
             }
+            finally
+            {
+                BidiPage.EndNavigationAndClearTracker(navigationId);
+            }
 
             // For same-document navigations, there's no response
-            BidiPage.EndNavigationAndClearTracker();
             return null;
         }
 
@@ -303,11 +306,12 @@ public class BidiFrame : Frame
                 options?.Timeout ?? TimeoutSettings.NavigationTimeout
             );
         }
-
-        // End navigation mode and clear the request events tracker after navigation completes.
-        // This ensures duplicate sub-resource requests during navigation are filtered,
-        // while subsequent fetch/XHR calls are not deduplicated.
-        BidiPage.EndNavigationAndClearTracker();
+        finally
+        {
+            // Duplicate requests are only filtered during a navigation. Later fetch/XHR calls
+            // to the same URLs are not duplicates, however the navigation ended.
+            BidiPage.EndNavigationAndClearTracker(navigationId);
+        }
 
         return waitForNavigationTask.Result;
     }
@@ -1364,7 +1368,10 @@ public class BidiFrame : Frame
             }
 
             successFired = true;
-            ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            if (!httpRequest.IsResolvedAsDuplicate)
+            {
+                ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            }
         };
 
         coreRequest.Error += (o, eventArgs) =>
@@ -1377,7 +1384,10 @@ public class BidiFrame : Frame
 
             errorFired = true;
 
-            if (BidiPage.TryMarkFailedEventFired(httpRequest.Url))
+            if (
+                !httpRequest.IsResolvedAsDuplicate
+                && BidiPage.TryMarkFailedEventFired(httpRequest.DeduplicationKey)
+            )
             {
                 ((BidiPage)Page).OnRequestFailed(new RequestEventArgs(httpRequest));
             }

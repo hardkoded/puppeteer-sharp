@@ -12,6 +12,7 @@ namespace PuppeteerSharp.Locators
 
         internal HandleLocator(IElementHandle handle)
         {
+            AddCallerOwnedHandle(handle);
             _handle = handle;
         }
 
@@ -27,7 +28,5 @@ namespace PuppeteerSharp.Locators
         {
             return Task.FromResult<IJSHandle>(_handle);
         }
-
-        internal override bool IsCallerHandle(IJSHandle handle) => ReferenceEquals(handle, _handle);
     }
 }

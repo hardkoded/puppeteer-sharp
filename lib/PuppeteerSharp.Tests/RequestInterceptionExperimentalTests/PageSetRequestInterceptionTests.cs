@@ -1108,7 +1108,12 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
             Page.AddRequestInterceptor(async request =>
             {
                 await Task.Yield();
-                calls.Add(index);
+                // Headful Chrome also requests the favicon.
+                if (request.Url == TestConstants.EmptyPage)
+                {
+                    calls.Add(index);
+                }
+
                 await request.ContinueAsync(priority: 0);
             });
         }
