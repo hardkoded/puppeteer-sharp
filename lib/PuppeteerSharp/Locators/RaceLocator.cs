@@ -52,10 +52,10 @@ namespace PuppeteerSharp.Locators
                             var handle = await locator
                                 .WaitHandleCoreAsync(options, cancellationToken)
                                 .ConfigureAwait(false);
-                            if (!tcs.TrySetResult(handle) && !IsCallerHandle(handle))
+                            if (!tcs.TrySetResult(handle))
                             {
                                 // Another locator won; dispose this handle.
-                                await handle.DisposeAsync().ConfigureAwait(false);
+                                await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
                             }
                         }
                         catch (Exception ex)
@@ -72,8 +72,5 @@ namespace PuppeteerSharp.Locators
 
             return await tcs.Task.ConfigureAwait(false);
         }
-
-        internal override bool IsCallerHandle(IJSHandle handle) =>
-            _locators.Any(locator => locator.IsCallerHandle(handle));
     }
 }

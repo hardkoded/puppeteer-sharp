@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Input;
@@ -24,6 +25,10 @@ namespace PuppeteerSharp.Locators
         /// never yield in a permanent failure for a promise.
         /// </summary>
         internal const int RetryDelay = 100;
+
+        // Handles passed to IElementHandle.AsLocator belong to the caller, so a failed
+        // attempt must not dispose them: the next attempt uses the same handle.
+        private static readonly ConditionalWeakTable<IJSHandle, object> _callerOwnedHandles = new();
 
         private bool _ensureElementIsInTheViewport = true;
         private bool _waitForEnabled = true;
@@ -357,6 +362,37 @@ namespace PuppeteerSharp.Locators
             FillCoreAsync(value, options);
 
         /// <summary>
+        /// Marks a handle passed to <see cref="IElementHandle.AsLocator"/> as owned by the caller.
+        /// </summary>
+        /// <param name="handle">The caller's handle.</param>
+        internal static void AddCallerOwnedHandle(IJSHandle handle) =>
+            _callerOwnedHandles.GetValue(handle, _ => new object());
+
+        /// <summary>
+        /// Disposes the handle unless the caller owns it. Locator composition, retry cleanup and
+        /// failed actions go through here. As upstream, a failed filter still disposes the handle,
+        /// and so do <c>WaitAsync</c> and <c>WaitAsync&lt;T&gt;</c>.
+        /// </summary>
+        /// <param name="handle">A handle returned by <see cref="WaitHandleCoreAsync"/>.</param>
+        /// <returns>A task that completes when the handle is disposed.</returns>
+        internal static async Task DisposeIfOwnedAsync(IJSHandle handle)
+        {
+            if (_callerOwnedHandles.TryGetValue(handle, out _))
+            {
+                return;
+            }
+
+            try
+            {
+                await handle.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Mirrors upstream's `handle.dispose().catch(log)`: do not mask the original error.
+            }
+        }
+
+        /// <summary>
         /// Copies options from another locator.
         /// </summary>
         /// <param name="other">The locator to copy options from.</param>
@@ -386,15 +422,6 @@ namespace PuppeteerSharp.Locators
             LocatorActionOptions options,
             CancellationToken cancellationToken
         );
-
-        /// <summary>
-        /// Whether the handle is one the caller passed in through <see cref="IElementHandle.AsLocator"/>.
-        /// Locator composition and retry cleanup must not dispose such a handle. As upstream, a failed
-        /// action or filter still does, and so do <c>WaitAsync</c> and <c>WaitAsync&lt;T&gt;</c>.
-        /// </summary>
-        /// <param name="handle">A handle returned by <see cref="WaitHandleCoreAsync"/>.</param>
-        /// <returns>Whether the caller owns the handle.</returns>
-        internal virtual bool IsCallerHandle(IJSHandle handle) => false;
 
         private static async Task WaitForStableBoundingBoxAsync(IElementHandle handle)
         {
@@ -611,8 +638,6 @@ namespace PuppeteerSharp.Locators
                             throw new PuppeteerException("Locator did not resolve to an element.");
                         }
 
-                        var actionStarted = false;
-
                         try
                         {
                             if (EnsureElementIsInTheViewport)
@@ -639,17 +664,12 @@ namespace PuppeteerSharp.Locators
 
                             Action?.Invoke(this, EventArgs.Empty);
 
-                            actionStarted = true;
                             await action(elementHandle, ct).ConfigureAwait(false);
                             return handle;
                         }
                         catch
                         {
-                            // A failed precondition must leave the caller's handle usable for the retry.
-                            if (actionStarted || !IsCallerHandle(handle))
-                            {
-                                await handle.DisposeAsync().ConfigureAwait(false);
-                            }
+                            await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
 
                             throw;
                         }
