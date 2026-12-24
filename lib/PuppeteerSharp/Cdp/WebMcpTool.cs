@@ -20,8 +20,7 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
-using System;
-using System.Threading;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace PuppeteerSharp.Cdp;
@@ -68,53 +67,59 @@ public class WebMcpTool
     )
     {
         options ??= new WebMcpToolExecuteOptions();
-        var invocationId = await WebMcp
-            .InvokeToolAsync(this, input ?? new { })
-            .ConfigureAwait(false);
 
         var tcs = new TaskCompletionSource<WebMcpToolCallResult>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        CancellationTokenRegistration registration = default;
 
-        void OnCancel()
+        // Upstream listens after it gets the invocation id, which is safe in JavaScript.
+        // In .NET the response event can be dispatched before the awaited invocation
+        // resumes, so listen first and keep the responses that arrive before the id.
+        var sync = new object();
+        var earlyResults = new List<WebMcpToolCallResult>();
+        string invocationId = null;
+
+        void OnToolResponded(object sender, WebMcpToolCallResult result)
         {
-            _ = WebMcp.CancelInvocationAsync(invocationId);
-        }
-
-        EventHandler<WebMcpToolCallResult> handler = null;
-        handler = (_, result) =>
-        {
-            if (result.Id == invocationId)
+            lock (sync)
             {
-                registration.Dispose();
-                WebMcp.ToolResponded -= handler;
-                tcs.TrySetResult(result);
-            }
-        };
-
-        WebMcp.ToolResponded += handler;
-
-        var token = options.CancellationToken;
-        if (token.CanBeCanceled)
-        {
-            if (token.IsCancellationRequested)
-            {
-                OnCancel();
-            }
-            else
-            {
-                registration = token.Register(OnCancel);
+                if (invocationId == null)
+                {
+                    earlyResults.Add(result);
+                }
+                else if (result.Id == invocationId)
+                {
+                    tcs.TrySetResult(result);
+                }
             }
         }
+
+        WebMcp.ToolResponded += OnToolResponded;
 
         try
         {
+            var id = await WebMcp.InvokeToolAsync(this, input ?? new { }).ConfigureAwait(false);
+
+            lock (sync)
+            {
+                invocationId = id;
+                var earlyResult = earlyResults.Find(result => result.Id == id);
+                if (earlyResult != null)
+                {
+                    tcs.TrySetResult(earlyResult);
+                }
+            }
+
+            // Register runs the callback right away when the token is already canceled.
+            using var registration = options.CancellationToken.Register(() =>
+                _ = WebMcp.CancelInvocationAsync(id)
+            );
+
             return await tcs.Task.ConfigureAwait(false);
         }
         finally
         {
-            registration.Dispose();
+            WebMcp.ToolResponded -= OnToolResponded;
         }
     }
 }
