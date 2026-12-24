@@ -204,6 +204,181 @@ namespace PuppeteerSharp.Tests.LocatorTests
             Assert.That(result, Is.True);
         }
 
+        [Test, PuppeteerTest("locator.spec", "Locator Locator.fill", "should work for checkboxes")]
+        public async Task ShouldWorkForCheckboxes()
+        {
+            await Page.SetContentAsync("<input type=\"checkbox\" />");
+
+            await Page.Locator("input").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => (document.querySelector('input')?.checked === true) === true"
+                ),
+                Is.True
+            );
+
+            await Page.Locator("input").FillAsync(false);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => (document.querySelector('input')?.checked === true) === false"
+                ),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest("locator.spec", "Locator Locator.fill", "should work for radio buttons")
+        ]
+        public async Task ShouldWorkForRadioButtons()
+        {
+            await Page.SetContentAsync("<input type=\"radio\" />");
+
+            await Page.Locator("input").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => (document.querySelector('input')?.checked === true) === true"
+                ),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
+                "should work for custom ARIA checkboxes"
+            )
+        ]
+        public async Task ShouldWorkForCustomAriaCheckboxes()
+        {
+            await Page.SetContentAsync(
+                @"<div
+                    role=""checkbox""
+                    style=""width: 100px; height: 100px;""
+                    onclick=""this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')""
+                    aria-checked=""false""
+                ></div>"
+            );
+
+            await Page.Locator("[role=checkbox]").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=checkbox]')?.getAttribute('aria-checked') === 'true'"
+                ),
+                Is.True
+            );
+
+            await Page.Locator("[role=checkbox]").FillAsync(false);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=checkbox]')?.getAttribute('aria-checked') === 'false'"
+                ),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
+                "should work for custom ARIA radio buttons"
+            )
+        ]
+        public async Task ShouldWorkForCustomAriaRadioButtons()
+        {
+            await Page.SetContentAsync(
+                @"<div
+                    role=""radio""
+                    style=""width: 100px; height: 100px;""
+                    onclick=""this.setAttribute('aria-checked', 'true')""
+                    aria-checked=""false""
+                ></div>"
+            );
+
+            await Page.Locator("[role=radio]").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=radio]')?.getAttribute('aria-checked') === 'true'"
+                ),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
+                "should work for custom ARIA switches"
+            )
+        ]
+        public async Task ShouldWorkForCustomAriaSwitches()
+        {
+            await Page.SetContentAsync(
+                @"<div
+                    role=""switch""
+                    style=""width: 100px; height: 100px;""
+                    onclick=""this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')""
+                    aria-checked=""false""
+                ></div>"
+            );
+
+            await Page.Locator("[role=switch]").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'true'"
+                ),
+                Is.True
+            );
+
+            await Page.Locator("[role=switch]").FillAsync(false);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'false'"
+                ),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "locator.spec",
+                "Locator Locator.fill",
+                "should work for custom ARIA mixed checkboxes"
+            )
+        ]
+        public async Task ShouldWorkForCustomAriaMixedCheckboxes()
+        {
+            await Page.SetContentAsync(
+                @"<div
+                    role=""checkbox""
+                    style=""width: 100px; height: 100px;""
+                    onclick=""const next = {'mixed': 'true', 'true': 'false', 'false': 'true'}; this.setAttribute('aria-checked', next[this.getAttribute('aria-checked')])""
+                    aria-checked=""mixed""
+                ></div>"
+            );
+
+            await Page.Locator("[role=checkbox]").FillAsync(true);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=checkbox]')?.getAttribute('aria-checked') === 'true'"
+                ),
+                Is.True
+            );
+
+            await Page.Locator("[role=checkbox]").FillAsync(false);
+            Assert.That(
+                await Page.EvaluateFunctionAsync<bool>(
+                    "() => document.querySelector('[role=checkbox]')?.getAttribute('aria-checked') === 'false'"
+                ),
+                Is.True
+            );
+        }
+
         [
             Test,
             PuppeteerTest(
