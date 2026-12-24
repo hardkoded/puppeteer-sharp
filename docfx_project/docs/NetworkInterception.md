@@ -254,19 +254,23 @@ page.AddRequestInterceptor(async request =>
     }
 
     var pending = request.ContinueRequestOverrides;
+
+    // No headers are set until a handler overrides them.
+    var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (var header in pending.Headers is { Count: > 0 } ? pending.Headers : request.Headers)
+    {
+        headers[header.Key] = header.Value;
+    }
+
+    headers["x-my-header"] = "value";
+
     var overrides = new Payload
     {
         Url = pending.Url,
         Method = pending.Method,
         PostData = pending.PostData,
-
-        // No headers are set until a handler overrides them.
-        Headers = new Dictionary<string, string>(
-            pending.Headers is { Count: > 0 } ? pending.Headers : request.Headers,
-            StringComparer.OrdinalIgnoreCase),
+        Headers = headers,
     };
-
-    overrides.Headers["x-my-header"] = "value";
 
     await request.ContinueAsync(overrides, Puppeteer.DefaultInterceptResolutionPriority);
 });
