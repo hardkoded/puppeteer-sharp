@@ -417,7 +417,7 @@ namespace PuppeteerSharp.Tests.LocatorTests
             Assert.That(exception.InnerException, Is.InstanceOf<ElementCoveredException>());
             Assert.That(
                 exception.InnerException.Message,
-                Is.EqualTo("Node is covered by <div id=\"overlay\"> at the click point")
+                Is.EqualTo("Node is covered by <div#overlay> at the click point")
             );
             Assert.That(((JSHandle)button).Disposed, Is.False);
         }
