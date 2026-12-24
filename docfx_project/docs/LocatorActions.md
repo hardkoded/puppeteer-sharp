@@ -76,10 +76,12 @@ await page.Locator("button.submit").HoverAsync();
 
 Fills the located element with a value. Automatically detects the element type and handles it appropriately:
 
-- **`<input>`**: Focuses, clears, and types the value.
-- **`<textarea>`**: Focuses, clears, and types the value.
+- **`<input>`**: Text-like inputs are filled as described below. Other inputs, such as color or date, get the value set directly.
+- **`<textarea>`**: Filled as described below.
 - **`<select>`**: Selects the option with the matching value.
-- **`contenteditable`**: Focuses, clears, and types the value.
+- **`contenteditable`**: Filled as described below.
+
+Values shorter than `TypingThreshold` (default `100`) are typed, and other values are set directly. See [LocatorFillOptions](#locatorfilloptions).
 
 ```cs
 await page.Locator("input[name='email']").FillAsync("user@example.com");

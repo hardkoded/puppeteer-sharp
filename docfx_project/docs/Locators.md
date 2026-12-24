@@ -141,7 +141,7 @@ await page.Locator("input[name='email']").FillAsync("user@example.com");
 await page.Locator("select#country").FillAsync("US");
 ```
 
-Text shorter than 100 characters is typed into text fields, and longer text is set directly. Use `TypingThreshold` to change that limit:
+Text shorter than 100 characters is typed into text fields. Text of 100 characters or more is set directly. Use `TypingThreshold` to change that limit:
 
 ```cs
 // Set the value directly instead of typing it
