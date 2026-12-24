@@ -25,8 +25,6 @@ namespace PuppeteerSharp.Locators
         /// </summary>
         internal const int RetryDelay = 100;
 
-        private const int TypingThreshold = 100;
-
         private bool _ensureElementIsInTheViewport = true;
         private bool _waitForEnabled = true;
         private bool _waitForStableBoundingBox = true;
@@ -335,6 +333,16 @@ namespace PuppeteerSharp.Locators
             FillCoreAsync(value, options);
 
         /// <summary>
+        /// Fills the located element with the provided value, like
+        /// <see cref="FillAsync(string, LocatorActionOptions)"/>, with options specific to filling.
+        /// </summary>
+        /// <param name="value">The value to fill.</param>
+        /// <param name="options">Fill options.</param>
+        /// <returns>A task that completes when the fill is performed.</returns>
+        public Task FillAsync(string value, LocatorFillOptions options) =>
+            FillCoreAsync(value, options);
+
+        /// <summary>
         /// Sets the checked state of the located checkbox, radio button or switch by clicking it. Native inputs and
         /// elements with the <c>checkbox</c>, <c>radio</c> or <c>switch</c> role are supported.
         /// The element is clicked only when its state differs from <paramref name="value"/>.
@@ -462,6 +470,9 @@ namespace PuppeteerSharp.Locators
 
         private Task FillCoreAsync(object value, LocatorActionOptions options)
         {
+            // The type is checked at run time so that fill options held as LocatorActionOptions still apply.
+            var typingThreshold = (options as LocatorFillOptions)?.TypingThreshold ?? 100;
+
             return PerformActionAsync(
                 async (handle, ct) =>
                 {
@@ -527,7 +538,7 @@ namespace PuppeteerSharp.Locators
                             break;
                         case "contenteditable":
                         case "typeable-input":
-                            if (value is not bool && text.Length < TypingThreshold)
+                            if (value is not bool && text.Length < typingThreshold)
                             {
                                 var textToType = await handle
                                     .EvaluateFunctionAsync<string>(
