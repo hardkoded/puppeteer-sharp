@@ -1390,7 +1390,9 @@ namespace PuppeteerSharp
         }
 
         /// <summary>
-        /// Enqueues the registered interceptor handlers for the request.
+        /// Enqueues registered interceptor handlers for the request without firing the Request event.
+        /// This is used for duplicate requests (e.g., Firefox BiDi speculative loading) where we need
+        /// to run the handlers but don't want to notify the user multiple times.
         /// </summary>
         /// <param name="request">Request object.</param>
         internal void EnqueueInterceptorHandlers(IRequest request)

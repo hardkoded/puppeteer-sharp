@@ -40,6 +40,14 @@ namespace PuppeteerSharp.Bidi;
 public class BidiHttpRequest : Request<BidiHttpResponse>
 {
     private readonly Request _request;
+
+    // How this request was resolved, so Firefox duplicates of it can be resolved the same way.
+    private readonly TaskCompletionSource<Func<BidiHttpRequest, Task>> _resolution = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
+
+    // Set when this request is a duplicate that did not emit the Request event.
+    private BidiHttpRequest _canonicalRequest;
     private bool _authenticationHandled;
 
     private BidiHttpRequest(Request request, BidiFrame frame, BidiHttpRequest redirect)
@@ -113,6 +121,11 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
+    // True only for the canonical request that actually emitted the Request event.
+    // Firefox sends duplicate (phantom) BeforeRequestSent events for the same URL during navigation;
+    // those phantoms are deduplicated and must not drive page-level events like RequestServedFromCache.
+    internal bool RequestEventEmitted { get; private set; }
+
     internal WebDriverBiDi.Network.FetchTimingInfo Timings => _request.Timings;
 
     internal ConcurrentDictionary<string, string> ExtraHttpHeaders => BidiPage.ExtraHttpHeaders;
@@ -168,6 +181,24 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal Task<byte[]> GetResponseContentAsync() => _request.GetResponseContentAsync();
 
+    internal override Task FinalizeInterceptionsAsync()
+    {
+        if (_canonicalRequest == null)
+        {
+            return base.FinalizeInterceptionsAsync();
+        }
+
+        // Firefox phantom requests never raise the Request event, so no handler will ever
+        // resolve them. This must not be awaited: it would hold the interception queue until
+        // the user resolves the canonical request.
+        if (CanBeIntercepted())
+        {
+            _ = ResolveAsCanonicalRequestAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
     internal override async Task ContinueInternalAsync(Payload overrides = null)
     {
         IsInterceptResolutionHandled = true;
@@ -198,6 +229,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     body: body
                 )
                 .ConfigureAwait(false);
+            _resolution.TrySetResult(duplicate => duplicate.ContinueInternalAsync(overrides));
         }
         catch (Exception ex)
         {
@@ -213,6 +245,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         try
         {
             await _request.FailRequestAsync().ConfigureAwait(false);
+            _resolution.TrySetResult(duplicate => duplicate.AbortInternalAsync(errorCode));
         }
         catch (Exception ex)
         {
@@ -306,6 +339,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     body: body
                 )
                 .ConfigureAwait(false);
+            _resolution.TrySetResult(duplicate => duplicate.RespondInternalAsync(response));
         }
         catch (WebDriverBiDi.WebDriverBiDiConnectionException)
         {
@@ -430,6 +464,29 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         return headers;
     }
 
+    private async Task ResolveAsCanonicalRequestAsync()
+    {
+        try
+        {
+            // Only the method is compared: the URL already matches.
+            if (_canonicalRequest.Method == Method && _canonicalRequest.CanBeIntercepted())
+            {
+                var resolve = await _canonicalRequest._resolution.Task.ConfigureAwait(false);
+                await resolve(this).ConfigureAwait(false);
+            }
+            else
+            {
+                await ContinueInternalAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            BidiPage
+                .BidiBrowser.LoggerFactory?.CreateLogger<BidiHttpRequest>()
+                .ErrorWithException(ex, ex.ToString());
+        }
+    }
+
     private void Initialize()
     {
         _request.Redirect += (sender, e) =>
@@ -471,10 +528,16 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     httpRequest.FailureText = args.Error;
                 }
 
-                BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
+                if (BidiPage.TryMarkFailedEventFired(httpRequest.Url))
+                {
+                    BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
+                }
             };
 
-            _ = httpRequest.FinalizeInterceptionsAsync();
+            // Use the request interception queue to serialize handler execution for redirects.
+            _ = BidiPage.RequestInterceptionQueue.Enqueue(() =>
+                httpRequest.FinalizeInterceptionsAsync()
+            );
         };
 
         _request.ResponseStarted += (_, e) =>
@@ -495,6 +558,13 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             {
                 FailureText = args.Error;
             }
+
+            // The browser canceled the request before anybody resolved it, so its duplicates
+            // have nothing to copy. While a command is in flight, that command reports it.
+            if (!IsInterceptResolutionHandled)
+            {
+                _resolution.TrySetResult(duplicate => duplicate.ContinueInternalAsync());
+            }
         };
 
         _request.Authenticate += HandleAuthentication;
@@ -509,10 +579,23 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             });
         }
 
-        BidiPage.OnRequest(this);
-        var requestArgs = new RequestEventArgs(this);
-        ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
-        BidiPage.BidiBrowser.OnRequest(requestArgs);
+        // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for
+        // speculative/parallel sub-resource loading during navigation.
+        // Deduplicate by URL during navigation. The tracker is cleared after navigation completes
+        // (in GoToAsync) so that subsequent fetch/XHR calls to the same URLs work correctly.
+        var canonicalRequest = BidiPage.TryMarkRequestEventFired(this);
+        if (canonicalRequest != this)
+        {
+            _canonicalRequest = canonicalRequest;
+        }
+        else
+        {
+            RequestEventEmitted = true;
+            BidiPage.OnRequest(this);
+            var requestArgs = new RequestEventArgs(this);
+            ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
+            BidiPage.BidiBrowser.OnRequest(requestArgs);
+        }
     }
 
     private void HandleAuthentication(object sender, EventArgs e)

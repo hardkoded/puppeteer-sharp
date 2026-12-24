@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
@@ -7,8 +7,15 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
 {
     public class DuplicateRequestInterceptionTests : PuppeteerPageBaseTest
     {
-        [Test]
-        public async Task ShouldInterceptDuplicateRequestsMadeDuringNavigation()
+        // Firefox BiDi raises the Request event once for both fetches, other browsers twice.
+        // Either way the interceptor's decision has to reach both of them.
+        [TestCase("abort", "aborted")]
+        [TestCase("respond", "mocked")]
+        [TestCase("continue", "overridden")]
+        public async Task ShouldApplyInterceptionToDuplicateRequestsMadeDuringNavigation(
+            string action,
+            string expected
+        )
         {
             Server.SetRoute("/duplicates.html", context =>
             {
@@ -16,32 +23,40 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 return context.Response.WriteAsync(
                     @"<script>
                             window.results = Promise.all([1, 2].map(() =>
-                                fetch('digits/1.png', { cache: 'no-store' }).then(() => 'loaded', () => 'aborted')
+                                fetch('duplicate.txt', { cache: 'no-store' })
+                                    .then(response => response.text(), () => 'aborted')
                             ));
                         </script>"
                 );
             });
-            var intercepted = new ConcurrentQueue<string>();
-            var failed = new ConcurrentQueue<string>();
+            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
+            Server.SetRoute("/overridden.txt", context =>
+                context.Response.WriteAsync("overridden")
+            );
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request =>
             {
-                if (!request.Url.EndsWith("/digits/1.png"))
+                if (!request.Url.EndsWith("/duplicate.txt"))
                 {
                     return request.ContinueAsync();
                 }
 
-                intercepted.Enqueue(request.Url);
-                return request.AbortAsync();
+                return action switch
+                {
+                    "abort" => request.AbortAsync(),
+                    "respond" => request.RespondAsync(
+                        new ResponseData { Status = HttpStatusCode.OK, Body = "mocked" }
+                    ),
+                    _ => request.ContinueAsync(
+                        new Payload { Url = TestConstants.ServerUrl + "/overridden.txt" }
+                    ),
+                };
             });
-            Page.RequestFailed += (_, e) => failed.Enqueue(e.Request.Url);
 
             await Page.GoToAsync(TestConstants.ServerUrl + "/duplicates.html");
             var results = await Page.EvaluateExpressionAsync<string[]>("window.results");
 
-            Assert.That(results, Is.EqualTo(new[] { "aborted", "aborted" }));
-            Assert.That(intercepted, Has.Count.EqualTo(2));
-            Assert.That(failed, Has.Count.EqualTo(2));
+            Assert.That(results, Is.EqualTo(new[] { expected, expected }));
         }
     }
 }
