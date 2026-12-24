@@ -55,13 +55,6 @@ public class CdpFrame : Frame
 
         UpdateClient(client);
 
-        FrameSwappedByActivation += (_, _) =>
-        {
-            // Emulate loading process for swapped frames.
-            OnLoadingStarted();
-            OnLoadingStopped();
-        };
-
         Logger = client.Connection.LoggerFactory.CreateLogger<Frame>();
     }
 

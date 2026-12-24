@@ -426,6 +426,13 @@ namespace PuppeteerSharp.Cdp
                 frame.PuppeteerWorld.ClearContext();
                 FrameTree.AddFrame(frame);
                 frame.UpdateClient(client, true);
+
+                // The events of the previous document must not complete a navigation to the new
+                // one. Chrome reports those of the new document, including the ones it already
+                // passed, once lifecycle events are enabled on the new session.
+                // Deliberately unlike upstream, which emulates DOMContentLoaded and load here even
+                // if the activated document is still loading.
+                frame.LifecycleEvents.Clear();
             }
 
             Client.MessageReceived += Client_MessageReceived;
