@@ -57,7 +57,7 @@ public class CdpPage : Page
         TaskCompletionSource<FileChooser>
     > _fileChooserInterceptors = new();
     private readonly ConcurrentDictionary<string, string> _exposedFunctions = new();
-    private readonly ConditionalWeakTable<CDPSession, object> _attachedSessions = new();
+    private readonly ConditionalWeakTable<CDPSession, StrongBox<bool>> _attachedSessions = new();
 
     private int _markedClosed;
 
@@ -1109,37 +1109,49 @@ public class CdpPage : Page
 
         // The target manager raises Ready on the connection thread, so it can race
         // AttachExistingTargets for the same session. Upstream cannot interleave the two.
-        var marker = new object();
-        if (_attachedSessions.GetValue(session, _ => marker) != marker)
+        // The second caller waits for the first one: the target manager resumes the target
+        // after Ready returns, and the preload scripts must be sent before that.
+        var attached = _attachedSessions.GetValue(session, _ => new StrongBox<bool>());
+        CdpWebWorker worker = null;
+
+        lock (attached)
         {
-            return;
+            if (attached.Value)
+            {
+                return;
+            }
+
+            attached.Value = true;
+            FrameManager.OnAttachedToTarget(session.Target);
+
+            if (session.Target.Type == TargetType.Worker)
+            {
+                worker = new CdpWebWorker(
+                    session,
+                    session.Target,
+                    (type, values, stackTrace) =>
+                        AddConsoleMessageAsync(type, values, stackTrace, Client, worker: worker),
+                    HandleException,
+                    FrameManager.NetworkManager,
+                    () => HasExceptionThrownListeners,
+                    exception => OnExceptionThrown(new RemoteExceptionEventArgs(exception))
+                );
+                _workers[session.Id] = worker;
+            }
+
+            if (session.Target.Type == TargetType.IFrame)
+            {
+                session.MessageReceived += OopifSession_MessageReceived;
+            }
+
+            session.Ready += OnAttachedToTarget;
         }
 
-        FrameManager.OnAttachedToTarget(session.Target);
-
-        if (session.Target.Type == TargetType.Worker)
+        // Raised outside the lock, so a handler cannot block the other caller.
+        if (worker != null)
         {
-            CdpWebWorker worker = null;
-            worker = new CdpWebWorker(
-                session,
-                session.Target,
-                (type, values, stackTrace) =>
-                    AddConsoleMessageAsync(type, values, stackTrace, Client, worker: worker),
-                HandleException,
-                FrameManager.NetworkManager,
-                () => HasExceptionThrownListeners,
-                exception => OnExceptionThrown(new RemoteExceptionEventArgs(exception))
-            );
-            _workers[session.Id] = worker;
             OnWorkerCreated(worker);
         }
-
-        if (session.Target.Type == TargetType.IFrame)
-        {
-            session.MessageReceived += OopifSession_MessageReceived;
-        }
-
-        session.Ready += OnAttachedToTarget;
     }
 
     private async void OopifSession_MessageReceived(object sender, MessageEventArgs e)
