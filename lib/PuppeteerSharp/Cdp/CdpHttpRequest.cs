@@ -19,6 +19,7 @@ public class CdpHttpRequest : Request<CdpHttpResponse>
     private readonly bool _allowInterception;
     private readonly bool _hasCompletePostData;
     private readonly byte[] _postDataBytes;
+    private readonly Dictionary<string, string> _headers = new(StringComparer.OrdinalIgnoreCase);
 
     // Owned by the request (not looked up via Frame) so error handlers remain safe after frame detach.
     // Upstream equivalent: puppeteer/puppeteer#15338.
@@ -65,15 +66,24 @@ public class CdpHttpRequest : Request<CdpHttpResponse>
         RedirectChainList = redirectChain;
         Initiator = data.Initiator;
 
-        Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var keyValue in data.Request.Headers)
-        {
-            Headers[keyValue.Key] = keyValue.Value;
-        }
+        UpdateHeaders(data.Request.Headers);
     }
 
     /// <inheritdoc cref="Response"/>
     public override CdpHttpResponse Response { get; internal set; }
+
+    /// <inheritdoc/>
+    public override Dictionary<string, string> Headers
+    {
+        get
+        {
+            // Callers should not be allowed to mutate internal structure.
+            lock (_headers)
+            {
+                return new Dictionary<string, string>(_headers, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public override IRequest InitiatorRequest => InternalInitiatorRequest;
@@ -155,9 +165,12 @@ public class CdpHttpRequest : Request<CdpHttpResponse>
 
     internal void UpdateHeaders(Dictionary<string, string> headers)
     {
-        foreach (var kvp in headers)
+        lock (_headers)
         {
-            Headers[kvp.Key.ToLowerInvariant()] = kvp.Value;
+            foreach (var kvp in headers)
+            {
+                _headers[kvp.Key.ToLowerInvariant()] = kvp.Value;
+            }
         }
     }
 

@@ -84,7 +84,8 @@ namespace PuppeteerSharp
         /// <summary>
         /// Gets the HTTP headers.
         /// </summary>
-        /// <value>HTTP headers.</value>
+        /// <value>A copy of the HTTP headers. Changes to it do not affect the request;
+        /// to send different headers, pass them in <see cref="Payload.Headers"/> to <see cref="ContinueAsync"/>.</value>
         Dictionary<string, string> Headers { get; }
 
         /// <summary>
