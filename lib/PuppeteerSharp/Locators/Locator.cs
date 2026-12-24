@@ -334,10 +334,12 @@ namespace PuppeteerSharp.Locators
             FillCoreAsync(value, options);
 
         /// <summary>
-        /// Checks or unchecks the located checkbox, radio button or switch. Native inputs and
+        /// Sets the checked state of the located checkbox, radio button or switch by clicking it. Native inputs and
         /// elements with the <c>checkbox</c>, <c>radio</c> or <c>switch</c> role are supported.
         /// The element is clicked only when its state differs from <paramref name="value"/>.
         /// An element in the mixed (indeterminate) state is clicked once.
+        /// The resulting state is not verified. Clicking a checked native radio button does not
+        /// uncheck it, so <c>false</c> leaves it checked and the call still succeeds.
         /// </summary>
         /// <param name="value">Whether the element should be checked.</param>
         /// <param name="options">Optional action options.</param>

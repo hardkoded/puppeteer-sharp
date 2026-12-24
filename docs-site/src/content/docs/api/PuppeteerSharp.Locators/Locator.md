@@ -188,10 +188,12 @@ public Task FillAsync(bool value, LocatorActionOptions options = null)
 ```
 
 
-Checks or unchecks the located checkbox, radio button or switch. Native inputs and
+Sets the checked state of the located checkbox, radio button or switch by clicking it. Native inputs and
 elements with the `checkbox`, `radio` or `switch` role are supported.
 The element is clicked only when its state differs from `value`.
 An element in the mixed (indeterminate) state is clicked once.
+The resulting state is not verified. Clicking a checked native radio button does not
+uncheck it, so `false` leaves it checked and the call still succeeds.
 
 **Parameters**
 
@@ -202,7 +204,7 @@ An element in the mixed (indeterminate) state is clicked once.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L345)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L347)
 
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_System_String_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
 
