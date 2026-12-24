@@ -305,5 +305,46 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
 
             Assert.That(elements, Has.Length.EqualTo(1));
         }
+
+        // Not in upstream: a context that already holds PuppeteerUtil gets handlers registered later.
+        [Test]
+        public async Task ShouldUseAHandlerRegisteredAfterTheContextInjectedPuppeteerUtil()
+        {
+            await Page.SetContentAsync("<div id='foo'></div>");
+            Assert.That(await Page.QuerySelectorAsync("pierce/#foo"), Is.Not.Null);
+
+            Browser.RegisterCustomQueryHandler(
+                "lateHandler",
+                new CustomQueryHandler
+                {
+                    QueryOne = "(element, selector) => element.querySelector(`#${selector}`)",
+                }
+            );
+
+            Assert.That(await Page.QuerySelectorAsync("lateHandler/foo"), Is.Not.Null);
+        }
+
+        // Not in upstream: upstream shares one "updated" flag, so only the first context to query
+        // after a registration gets the new handler.
+        [Test]
+        public async Task ShouldUseALateHandlerInEveryContext()
+        {
+            await Page.SetContentAsync("<div id='foo'></div>");
+            await using var otherPage = await Context.NewPageAsync();
+            await otherPage.SetContentAsync("<div id='foo'></div>");
+            Assert.That(await Page.QuerySelectorAsync("pierce/#foo"), Is.Not.Null);
+            Assert.That(await otherPage.QuerySelectorAsync("pierce/#foo"), Is.Not.Null);
+
+            Browser.RegisterCustomQueryHandler(
+                "lateHandler",
+                new CustomQueryHandler
+                {
+                    QueryOne = "(element, selector) => element.querySelector(`#${selector}`)",
+                }
+            );
+
+            Assert.That(await Page.QuerySelectorAsync("lateHandler/foo"), Is.Not.Null);
+            Assert.That(await otherPage.QuerySelectorAsync("lateHandler/foo"), Is.Not.Null);
+        }
     }
 }
