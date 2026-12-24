@@ -36,7 +36,14 @@ _ = Task.Run(async () =>
     }
 });
 
-await new BrowserFetcher().DownloadAsync();
+var buildId = variant switch
+{
+    "chrome159" => "159.0.8154.59",
+    "chrome158" => "158.0.8127.107",
+    _ => PuppeteerSharp.BrowserData.Chrome.DefaultBuildId,
+};
+var installed = await new BrowserFetcher().DownloadAsync(buildId);
+var executable = installed.GetExecutablePath();
 
 var extra = new List<string> { "--disable-features=OrganizerPanel" };
 string[] ignored = null;
@@ -59,6 +66,7 @@ while (done < 150 && hangs < 6 && total.Elapsed < TimeSpan.FromMinutes(12))
     {
         HeadlessMode = headless ? HeadlessMode.True : HeadlessMode.False,
         Args = extra.ToArray(),
+        ExecutablePath = executable,
     };
     if (ignored != null)
     {

@@ -25,6 +25,6 @@ jobs:
     - name: Probe
       shell: bash
       run: |
-        for v in baseline nobeyond bringtofront upstreamargs nogpu; do
+        for v in baseline chrome159 chrome158; do
           dotnet run --no-build -c Release --project diag/Probe.csproj -- lib/PuppeteerSharp.TestServer/wwwroot $v ${{ matrix.mode }}
         done
