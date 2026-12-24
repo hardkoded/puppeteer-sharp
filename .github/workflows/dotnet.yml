@@ -54,6 +54,8 @@ jobs:
   build:
     name: ${{ matrix.browser }}-${{ matrix.mode }}-${{ matrix.os }}-${{ matrix.protocol }}${{ matrix.pipe && '-pipe' || '' }}
     runs-on: ${{ matrix.os }}
+    # Without a limit, a hung job runs for GitHub's default of 6 hours.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -135,6 +137,9 @@ jobs:
       run: echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
     - name: Test (Linux)
       if: matrix.os == 'ubuntu-latest'
+      # Above TestSessionTimeout (test.runsettings) plus the retries. An aborted run can leave
+      # browsers that keep this step's output open, so the step never exits on its own.
+      timeout-minutes: 100
       env:
         SixLaborsLicenseKey: ${{ secrets.IMAGE_SHARP_LICENSE }}
         BROWSER: ${{ matrix.browser }}
@@ -149,6 +154,7 @@ jobs:
           dotnet retest --verbosity normal -- -s test.runsettings --blame-hang-timeout 300000
     - name: Test (Windows)
       if: matrix.os == 'windows-latest'
+      timeout-minutes: 100
       env:
         SixLaborsLicenseKey: ${{ secrets.IMAGE_SHARP_LICENSE }}
         BROWSER: ${{ matrix.browser }}
