@@ -108,6 +108,9 @@ public class WebMcpTool
                 {
                     tcs.TrySetResult(earlyResult);
                 }
+
+                // The other responses belong to other invocations.
+                earlyResults.Clear();
             }
 
             // Register runs the callback right away when the token is already canceled.
