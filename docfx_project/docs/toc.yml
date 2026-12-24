@@ -28,6 +28,8 @@
       href: LocatorActions.md
 - name: Advanced
   items:
+    - name: Request interception
+      href: NetworkInterception.md
     - name: How to log CDP communication
       href: LogCDPCommunication.md
     - name: Connect to Moli browser

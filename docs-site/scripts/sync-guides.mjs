@@ -35,6 +35,7 @@ const groups = [
     {
         label: "Advanced",
         items: [
+            ["NetworkInterception.md", "Request interception"],
             ["LogCDPCommunication.md", "How to log CDP communication"],
             ["ConnectToMoli.md", "Connect to Moli browser"],
             ["DisconnectFromRemoteChrome.md", "Disconnect from a remote Chrome browser"],
