@@ -84,4 +84,10 @@ internal class CdpPreloadScript
         _frameToId.Remove(frame);
         _frameToId.Add(frame, new StrongBox<string>(identifier));
     }
+
+    /// <summary>
+    /// Forgets the CDP identifier for this script in the given frame.
+    /// </summary>
+    /// <param name="frame">The frame to forget.</param>
+    internal void RemoveIdForFrame(CdpFrame frame) => _frameToId.Remove(frame);
 }

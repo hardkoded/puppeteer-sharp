@@ -178,6 +178,26 @@ namespace PuppeteerSharp.Cdp
                 .ConfigureAwait(false);
         }
 
+        internal bool HasScriptToEvaluateOnNewDocument(string identifier) =>
+            _scriptsToEvaluateOnNewDocument.ContainsKey(identifier);
+
+        internal Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
+            frame
+                .Client.SendAsync(
+                    "Page.removeScriptToEvaluateOnNewDocument",
+                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
+                )
+                .ContinueWith(
+                    task =>
+                    {
+                        if (task.IsFaulted)
+                        {
+                            _logger.ErrorMessage(task.Exception?.ToString());
+                        }
+                    },
+                    TaskScheduler.Default
+                );
+
         /// <summary>
         /// Sends the input visualization configuration to the session of the main frame and to the session
         /// of each out-of-process frame, and stores it for frames of this page that attach later.
@@ -483,12 +503,20 @@ namespace PuppeteerSharp.Cdp
                 // Deliberately unlike upstream, which emulates DOMContentLoaded and load here even
                 // if the activated document is still loading.
                 frame.LifecycleEvents.Clear();
+
+                // The new session has none of the preload scripts, but the identifiers of the old
+                // one would make the frame skip them. Deliberately unlike upstream, which keeps the
+                // identifiers, so the scripts are lost.
+                foreach (var script in _scriptsToEvaluateOnNewDocument.Values)
+                {
+                    script.RemoveIdForFrame(frame);
+                }
             }
 
             Client.MessageReceived += Client_MessageReceived;
             Client.Disconnected += (sender, e) => _ = OnClientDisconnectAsync(client);
 
-            await InitializeAsync(client).ConfigureAwait(false);
+            await InitializeAsync(client, frame).ConfigureAwait(false);
             await NetworkManager.AddClientAsync(client).ConfigureAwait(false);
 
             frame?.OnFrameSwappedByActivation();
@@ -1114,23 +1142,6 @@ namespace PuppeteerSharp.Cdp
                 )
                 .ConfigureAwait(false);
         }
-
-        private Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
-            frame
-                .Client.SendAsync(
-                    "Page.removeScriptToEvaluateOnNewDocument",
-                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
-                )
-                .ContinueWith(
-                    task =>
-                    {
-                        if (task.IsFaulted)
-                        {
-                            _logger.ErrorMessage(task.Exception?.ToString());
-                        }
-                    },
-                    TaskScheduler.Default
-                );
 
         private async Task CreateIsolatedWorldAsync(CDPSession session, string name)
         {
