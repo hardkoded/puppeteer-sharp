@@ -52,7 +52,15 @@ namespace PuppeteerSharp.Locators
                             var handle = await locator
                                 .WaitHandleCoreAsync(options, cancellationToken)
                                 .ConfigureAwait(false);
-                            if (!tcs.TrySetResult(handle))
+                            // Two branches can return the same handle object, which must then
+                            // stay alive for the caller.
+                            if (
+                                !tcs.TrySetResult(handle)
+                                && !(
+                                    tcs.Task.Status == TaskStatus.RanToCompletion
+                                    && ReferenceEquals(tcs.Task.Result, handle)
+                                )
+                            )
                             {
                                 // Another locator won; dispose this handle.
                                 await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
