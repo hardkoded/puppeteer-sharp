@@ -256,4 +256,39 @@ public class PrerenderTests : PuppeteerPageBaseTest
             body.TrySetResult(true);
         }
     }
+
+    // Not in upstream: upstream loses the preload scripts of the main frame on activation.
+    [
+        Test,
+        PuppeteerTest(
+            "puppeteer-sharp",
+            "Prerender",
+            "keeps preload scripts and exposed functions after activation"
+        )
+    ]
+    public async Task KeepsPreloadScriptsAndExposedFunctionsAfterActivation()
+    {
+        var script = await Page.EvaluateFunctionOnNewDocumentAsync(
+            "() => globalThis.injected = true"
+        );
+        await Page.ExposeFunctionAsync("add", (int a, int b) => a + b);
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+
+        await Page.ClickAsync("button");
+        await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+
+        Assert.That(
+            await Page.EvaluateExpressionAsync<string>("document.querySelector('div').innerText"),
+            Is.EqualTo("true")
+        );
+        Assert.That(await Page.EvaluateExpressionAsync<int>("add(1, 2)"), Is.EqualTo(3));
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.injected"), Is.True);
+        Assert.That(await Page.EvaluateExpressionAsync<int>("add(1, 2)"), Is.EqualTo(3));
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+        await Page.ReloadAsync();
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.injected"), Is.False);
+    }
 }
