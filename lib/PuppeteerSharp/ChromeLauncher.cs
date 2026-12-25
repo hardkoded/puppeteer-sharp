@@ -152,14 +152,7 @@ namespace PuppeteerSharp
 
             if (!string.IsNullOrEmpty(options.UserDataDir))
             {
-                // If an absolute (for any platform) path is given, we should not resolve it.
-                var userDataDir = options.UserDataDir.Unquote();
-                if (!IsAbsolutePath(userDataDir))
-                {
-                    userDataDir = Path.GetFullPath(userDataDir);
-                }
-
-                chromiumArguments.Add($"{UserDataDirArgument}={userDataDir.Quote()}");
+                chromiumArguments.Add($"{UserDataDirArgument}={options.UserDataDir.Quote()}");
             }
 
             if (options.Devtools)
@@ -241,17 +234,6 @@ namespace PuppeteerSharp
 
             base.Dispose(disposing);
         }
-
-        // Node's path.posix.isAbsolute || path.win32.isAbsolute.
-        private static bool IsAbsolutePath(string path) =>
-            path.StartsWith("/", StringComparison.Ordinal)
-            || path.StartsWith("\\", StringComparison.Ordinal)
-            || (
-                path.Length > 2
-                && path[0] is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z')
-                && path[1] == ':'
-                && path[2] is '/' or '\\'
-            );
 
         private static (
             List<string> ChromiumArgs,
