@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NUnit.Framework;
@@ -15,6 +16,9 @@ namespace PuppeteerSharp.Tests
     {
         // The browsers the tests launched, as browserCleanups in upstream's mocha-utils.
         private static readonly ConcurrentStack<IBrowser> _launchedBrowsers = new();
+
+        // Counts the finished tests, to tell that a launch ended after its test.
+        private static int _finishedTests;
 
         protected string BaseDirectory { get; set; }
 
@@ -40,6 +44,7 @@ namespace PuppeteerSharp.Tests
         [TearDown]
         public async Task CloseLaunchedBrowsersAsync()
         {
+            Interlocked.Increment(ref _finishedTests);
             var notClosed = false;
             var cleanup = Task.Run(async () =>
             {
@@ -176,8 +181,19 @@ namespace PuppeteerSharp.Tests
 
         private static async Task<IBrowser> TrackAsync(Task<IBrowser> launch)
         {
+            var test = Volatile.Read(ref _finishedTests);
             var browser = await launch;
-            _launchedBrowsers.Push(browser);
+
+            // A test which timed out still runs. Its browser must not fail a later test.
+            if (test != Volatile.Read(ref _finishedTests))
+            {
+                await browser.CloseAsync();
+            }
+            else
+            {
+                _launchedBrowsers.Push(browser);
+            }
+
             return browser;
         }
     }

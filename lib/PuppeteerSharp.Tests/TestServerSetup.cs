@@ -58,6 +58,7 @@ namespace PuppeteerSharp.Tests
             var options = TestConstants.DefaultBrowserOptions();
             options.Timeout = WarmUpTimeout;
             options.ProtocolTimeout = WarmUpTimeout;
+            options.WsOptions = new WsOptions { HandshakeTimeout = WarmUpTimeout };
             var start = Stopwatch.StartNew();
 
             try
