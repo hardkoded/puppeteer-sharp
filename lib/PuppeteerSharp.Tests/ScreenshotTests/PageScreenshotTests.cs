@@ -50,7 +50,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             #region screenshotasync_example
             var browserFetcher = new BrowserFetcher();
             await browserFetcher.DownloadAsync();
-            await using var browser = await LaunchAsync(new LaunchOptions { Headless = true });
+            await using var browser = await Puppeteer.LaunchAsync(
+                new LaunchOptions { Headless = true }
+            );
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync("http://www.google.com");
             await page.ScreenshotAsync(outputFile);

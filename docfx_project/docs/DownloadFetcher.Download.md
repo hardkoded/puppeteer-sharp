@@ -24,7 +24,7 @@ var chrome119 = await browserFetcher.DownloadAsync("119.0.5997.0");
 
 Console.WriteLine("Navigating");
 await using (
-    var browser = await LaunchAsync(
+    var browser = await Puppeteer.LaunchAsync(
         new() { ExecutablePath = chrome118.GetExecutablePath() }
     )
 )
@@ -39,7 +39,7 @@ await using (
 }
 
 await using (
-    var browser = await LaunchAsync(
+    var browser = await Puppeteer.LaunchAsync(
         new() { ExecutablePath = chrome119.GetExecutablePath() }
     )
 )
