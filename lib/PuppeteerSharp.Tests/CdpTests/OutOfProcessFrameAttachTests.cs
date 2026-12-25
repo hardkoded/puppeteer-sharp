@@ -10,6 +10,7 @@ namespace PuppeteerSharp.Tests.CdpTests;
 public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 {
     private const int FrameCount = 8;
+    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
     public OutOfProcessFrameAttachTests()
     {
@@ -74,6 +75,10 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         // Holds the frame tree of the iframe, so its frame stays unknown.
         using var release = new ManualResetEventSlim();
+        var requested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var released = false;
         h.Transport.FrameFor = sessionId =>
         {
             if (sessionId != "session-child")
@@ -81,25 +86,39 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
                 return null;
             }
 
-            release.Wait(TimeSpan.FromSeconds(5));
+            requested.TrySetResult();
+            released = release.Wait(_timeout);
             return UnloadedTabsTests
                 .MockTransport.FrameJson("loader-2", "https://example.com/child")
                 .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
         };
         h.AttachChild(tab.Page.SessionId, "child", "iframe");
-        await h.FlushAsync();
 
-        await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
-        release.Set();
-        await h.FlushAsync();
+        try
+        {
+            // The script has been sent to the iframe once its frame tree is requested.
+            await requested.Task.WaitAsync(_timeout);
+            await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+        }
+        finally
+        {
+            release.Set();
+        }
 
         // Once for the main frame and once for the iframe.
-        Assert.That(
+        var deadline = DateTime.UtcNow + _timeout;
+        while (CountRemovals() < 2 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.That(released, Is.True);
+        Assert.That(CountRemovals(), Is.EqualTo(2));
+
+        int CountRemovals() =>
             h.Transport.SentMethods.Count(method =>
                 method == "Page.removeScriptToEvaluateOnNewDocument"
-            ),
-            Is.EqualTo(2)
-        );
+            );
     }
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
