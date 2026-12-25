@@ -209,6 +209,8 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
 
             Assert.That(requests, Has.Count.EqualTo(2));
             Assert.That(outcomes, Has.Count.EqualTo(2));
+            // Each request has its own id, which network idle tracking relies on.
+            Assert.That(requests.Select(request => request.Id).Distinct().Count(), Is.EqualTo(2));
         }
 
         [Test]

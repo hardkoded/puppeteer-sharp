@@ -68,6 +68,8 @@ internal class Request : IDisposable
 
     public bool IsDisposed { get; set; }
 
+    public string Id => _eventArgs.Request.RequestId;
+
     public string Navigation => _eventArgs.NavigationId;
 
     public FetchTimingInfo Timings { get; private set; }
@@ -107,8 +109,6 @@ internal class Request : IDisposable
     public string Destination => _eventArgs.Request.Destination;
 
     public bool HasPostData => (_eventArgs.Request.BodySize ?? 0) > 0;
-
-    private string Id => _eventArgs.Request.RequestId;
 
     private Session Session => _browsingContext.UserContext.Browser.Session;
 

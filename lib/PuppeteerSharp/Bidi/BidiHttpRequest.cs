@@ -153,6 +153,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         var isNavigationRequest = bidiRequest.Navigation != null;
         var request = new BidiHttpRequest(bidiRequest, frame, redirect)
         {
+            Id = bidiRequest.Id,
             Url = bidiRequest.Url,
             Method = new System.Net.Http.HttpMethod(bidiRequest.Method),
             IsNavigationRequest = isNavigationRequest,
