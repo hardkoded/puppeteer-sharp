@@ -172,24 +172,7 @@ namespace PuppeteerSharp.Cdp
                                 return Task.CompletedTask;
                             }
 
-                            return cdpFrame
-                                .Client.SendAsync(
-                                    "Page.removeScriptToEvaluateOnNewDocument",
-                                    new PageRemoveScriptToEvaluateOnNewDocumentRequest
-                                    {
-                                        Identifier = frameIdentifier,
-                                    }
-                                )
-                                .ContinueWith(
-                                    task =>
-                                    {
-                                        if (task.IsFaulted)
-                                        {
-                                            _logger.ErrorMessage(task.Exception?.ToString());
-                                        }
-                                    },
-                                    TaskScheduler.Default
-                                );
+                            return RemoveScriptFromFrameAsync(cdpFrame, frameIdentifier);
                         })
                 )
                 .ConfigureAwait(false);
@@ -384,6 +367,13 @@ namespace PuppeteerSharp.Cdp
                         foreach (var (script, task) in earlyScripts)
                         {
                             script.SetIdForFrame(frame, task.Result.Identifier);
+
+                            // A removal that ran before the identifier was stored skipped this frame.
+                            if (!_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
+                            {
+                                await RemoveScriptFromFrameAsync(frame, task.Result.Identifier)
+                                    .ConfigureAwait(false);
+                            }
                         }
 
                         // Adds the scripts that were registered after the target attached.
@@ -1124,6 +1114,23 @@ namespace PuppeteerSharp.Cdp
                 )
                 .ConfigureAwait(false);
         }
+
+        private Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
+            frame
+                .Client.SendAsync(
+                    "Page.removeScriptToEvaluateOnNewDocument",
+                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
+                )
+                .ContinueWith(
+                    task =>
+                    {
+                        if (task.IsFaulted)
+                        {
+                            _logger.ErrorMessage(task.Exception?.ToString());
+                        }
+                    },
+                    TaskScheduler.Default
+                );
 
         private async Task CreateIsolatedWorldAsync(CDPSession session, string name)
         {

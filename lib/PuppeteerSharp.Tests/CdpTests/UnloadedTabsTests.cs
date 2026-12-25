@@ -995,6 +995,9 @@ public class UnloadedTabsTests
         // Returns an error message to make a command fail.
         public Func<string, string> ErrorFor { get; set; }
 
+        // Returns the frame of `Page.getFrameTree` for a session, as JSON, or null for `Frame`.
+        public Func<string, string> FrameFor { get; set; }
+
         public bool IsClosed { get; private set; }
 
         public List<string> SentMethods
@@ -1059,7 +1062,9 @@ public class UnloadedTabsTests
 
                 var result = method switch
                 {
-                    "Page.getFrameTree" => $$$"""{"frameTree":{"frame":{{{Frame}}}}}""",
+                    "Page.getFrameTree" =>
+                        $$$"""{"frameTree":{"frame":{{{FrameFor?.Invoke(sessionId) ?? Frame}}}}}""",
+                    "Page.addScriptToEvaluateOnNewDocument" => """{"identifier":"1"}""",
                     "Runtime.createIsolatedWorld" => """{"executionContextId":1}""",
                     _ => "{}",
                 };

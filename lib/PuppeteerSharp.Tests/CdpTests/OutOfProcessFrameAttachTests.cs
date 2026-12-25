@@ -1,6 +1,9 @@
+using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.CdpTests;
 
@@ -18,6 +21,11 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
     [Test]
     public async Task ShouldAddPreloadScriptsAndExposedFunctionsToFramesThatAreNotKnownYet()
     {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test waits for a CDP binding.");
+        }
+
         await Page.GoToAsync(TestConstants.EmptyPage);
         var script = await Page.EvaluateExpressionOnNewDocumentAsync("window.__preload = 1");
         await Page.ExposeFunctionAsync("exposed", () => 2);
@@ -53,6 +61,45 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
                 Is.EqualTo("undefined")
             );
         }
+    }
+
+    [Test]
+    public async Task ShouldRemoveAScriptThatWasRemovedWhileAnUnknownFrameAttached()
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+        var script = await page.EvaluateExpressionOnNewDocumentAsync("1");
+
+        // Holds the frame tree of the iframe, so its frame stays unknown.
+        using var release = new ManualResetEventSlim();
+        h.Transport.FrameFor = sessionId =>
+        {
+            if (sessionId != "session-child")
+            {
+                return null;
+            }
+
+            release.Wait(TimeSpan.FromSeconds(5));
+            return UnloadedTabsTests
+                .MockTransport.FrameJson("loader-2", "https://example.com/child")
+                .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
+        };
+        h.AttachChild(tab.Page.SessionId, "child", "iframe");
+        await h.FlushAsync();
+
+        await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+        release.Set();
+        await h.FlushAsync();
+
+        // Once for the main frame and once for the iframe.
+        Assert.That(
+            h.Transport.SentMethods.Count(method =>
+                method == "Page.removeScriptToEvaluateOnNewDocument"
+            ),
+            Is.EqualTo(2)
+        );
     }
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
