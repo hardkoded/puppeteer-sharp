@@ -31,6 +31,7 @@ namespace PuppeteerSharp.Bidi.Core;
 
 internal abstract class Realm(BrowsingContext context, string id, string origin) : IDisposable
 {
+    private readonly object _executionContextIdLock = new();
     private string _reason;
     private int? _executionContextId;
 
@@ -108,20 +109,38 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
 
     public async Task<int> ResolveExecutionContextIdAsync()
     {
-        if (Disposed)
+        while (true)
         {
-            throw new PuppeteerException(_reason);
-        }
+            if (Disposed)
+            {
+                throw new PuppeteerException(_reason);
+            }
 
-        if (_executionContextId is null)
-        {
+            string realmId;
+            lock (_executionContextIdLock)
+            {
+                if (_executionContextId is { } cached)
+                {
+                    return cached;
+                }
+
+                realmId = Id;
+            }
+
             var result = await Session
-                .Driver.ExecuteCommandAsync(new GoogCdpResolveRealmParameters(Id))
+                .Driver.ExecuteCommandAsync(new GoogCdpResolveRealmParameters(realmId))
                 .ConfigureAwait(false);
-            _executionContextId = result.ExecutionContextId;
-        }
 
-        return _executionContextId.Value;
+            lock (_executionContextIdLock)
+            {
+                // A navigation can replace the realm while the request is pending.
+                if (realmId == Id)
+                {
+                    _executionContextId = result.ExecutionContextId;
+                    return result.ExecutionContextId;
+                }
+            }
+        }
     }
 
     public Task DisownAsync(string[] handleIds) =>
@@ -130,7 +149,11 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
     protected virtual void OnUpdated()
     {
         // The execution context belongs to the realm that was just replaced.
-        _executionContextId = null;
+        lock (_executionContextIdLock)
+        {
+            _executionContextId = null;
+        }
+
         Updated?.Invoke(this, EventArgs.Empty);
     }
 

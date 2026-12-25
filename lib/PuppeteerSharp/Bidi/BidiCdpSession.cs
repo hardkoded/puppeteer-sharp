@@ -152,7 +152,13 @@ public class BidiCdpSession : CDPSession
     {
         lock (_sessionIdLock)
         {
-            return _sessionIdTask ??= RequestSessionIdAsync();
+            // A failed request is not cached, so the next command asks again.
+            if (_sessionIdTask is null || _sessionIdTask.IsFaulted || _sessionIdTask.IsCanceled)
+            {
+                _sessionIdTask = RequestSessionIdAsync();
+            }
+
+            return _sessionIdTask;
         }
     }
 
@@ -164,6 +170,14 @@ public class BidiCdpSession : CDPSession
             )
             .ConfigureAwait(false);
         _sessions[result.Session] = this;
+
+        // The frame can be closed while the request is pending, after its sessions were closed.
+        if (Frame.Detached)
+        {
+            _sessions.TryRemove(result.Session, out _);
+            _detached = true;
+        }
+
         return result.Session;
     }
 
