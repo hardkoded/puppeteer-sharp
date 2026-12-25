@@ -67,11 +67,8 @@ public class BidiPage : Page
     // Track URLs that have fired the RequestFailed event to deduplicate Firefox's duplicate events.
     private readonly ConcurrentDictionary<string, bool> _failedEventsFired = new();
 
-    // Track URLs that have fired the Response event to deduplicate Firefox's duplicate events.
-    private readonly ConcurrentDictionary<string, bool> _responseEventsFired = new();
-
-    // Track URLs that have fired the Request event to deduplicate Firefox's duplicate events.
-    // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for speculative/parallel loading.
+    // Track stylesheets that have fired the Request event to deduplicate Firefox's duplicate events.
+    // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for stylesheets.
     private readonly ConcurrentDictionary<string, RequestResolution> _requestEventsFired = new();
 
     // Flag to track if we're currently navigating. Only deduplicate requests during navigation.
@@ -1020,47 +1017,32 @@ public class BidiPage : Page
     }
 
     /// <summary>
-    /// Attempts to mark a request key as having fired the RequestServedFromCache event.
-    /// Returns true if this is the first time marking the URL, false if already marked.
+    /// Attempts to mark a request as having fired the RequestServedFromCache event.
+    /// Returns <c>false</c> only for a stylesheet request whose key was already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkCacheEventFired(string key) => _cacheEventsFired.TryAdd(key, true);
+    internal bool TryMarkCacheEventFired(BidiHttpRequest request) =>
+        !request.MayBeFirefoxDuplicate || _cacheEventsFired.TryAdd(request.DeduplicationKey, true);
 
     /// <summary>
-    /// Attempts to mark a request key as having fired the RequestFailed event.
-    /// Returns true if this is the first time marking the URL, false if already marked.
+    /// Attempts to mark a request as having fired the RequestFailed event.
+    /// Returns <c>false</c> only for a stylesheet request whose key was already marked.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
     /// </summary>
-    internal bool TryMarkFailedEventFired(string key) => _failedEventsFired.TryAdd(key, true);
-
-    /// <summary>
-    /// Attempts to mark a URL as having fired the Response event.
-    /// Returns true if this is the first time marking the URL, false if already marked.
-    /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
-    /// Only deduplicates during navigation.
-    /// </summary>
-    internal bool TryMarkResponseEventFired(string url)
-    {
-        // Only deduplicate during navigation. After navigation, allow all responses.
-        if (!_isNavigating)
-        {
-            return true;
-        }
-
-        return _responseEventsFired.TryAdd(url, true);
-    }
+    internal bool TryMarkFailedEventFired(BidiHttpRequest request) =>
+        !request.MayBeFirefoxDuplicate || _failedEventsFired.TryAdd(request.DeduplicationKey, true);
 
     /// <summary>
     /// Attempts to mark the request's deduplication key as having fired the Request event.
     /// Returns the entry of the request that emits the event for that key, which is another request
-    /// when the given one is a duplicate, or <c>null</c> when nothing is being deduplicated.
+    /// when the given one is a duplicate, or <c>null</c> when the request is not deduplicated.
     /// This is used to deduplicate Firefox BiDi's duplicate BeforeRequestSent events.
-    /// Only deduplicates during navigation. After navigation completes, all requests are allowed.
+    /// Only deduplicates stylesheets during navigation. After navigation completes, all requests are allowed.
     /// </summary>
     internal RequestResolution TryMarkRequestEventFired(BidiHttpRequest request)
     {
         // Only deduplicate during navigation. After navigation, allow all requests.
-        if (!_isNavigating)
+        if (!_isNavigating || !request.MayBeFirefoxDuplicate)
         {
             return null;
         }
@@ -1081,7 +1063,6 @@ public class BidiPage : Page
         {
             _cacheEventsFired.Clear();
             _failedEventsFired.Clear();
-            _responseEventsFired.Clear();
             _requestEventsFired.Clear();
             _isNavigating = true;
             return ++_navigationId;
