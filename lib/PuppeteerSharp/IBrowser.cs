@@ -280,12 +280,15 @@ namespace PuppeteerSharp
         /// </example>
         /// <param name="name">The name that the custom query handler will be registered under.</param>
         /// <param name="queryHandler">The query handler to register.</param>
+        /// <exception cref="PuppeteerException">A handler is already registered under the name, the name has
+        /// characters other than [a-zA-Z], or the handler has no query method.</exception>
         void RegisterCustomQueryHandler(string name, CustomQueryHandler queryHandler);
 
         /// <summary>
         /// Unregister a custom query handler.
         /// </summary>
         /// <param name="name">The name of the query handler to unregistered.</param>
+        /// <exception cref="PuppeteerException">There is no handler under the given name.</exception>
         void UnregisterCustomQueryHandler(string name);
 
         /// <summary>

@@ -307,6 +307,70 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             Assert.That(elements, Has.Length.EqualTo(1));
         }
 
+        // Not in upstream: upstream has no test for these two checks in CustomQueryHandler.ts.
+        [TestCase("foo-bar")]
+        [TestCase("1abc")]
+        [TestCase("abc\n")]
+        public void ShouldThrowWithANameThatIsOnlyPartlyLetters(string name)
+        {
+            var ex = Assert.Throws<PuppeteerException>(() =>
+                Browser.RegisterCustomQueryHandler(
+                    name,
+                    new CustomQueryHandler { QueryOne = "(element) => element" }
+                )
+            );
+
+            Assert.That(
+                ex.Message,
+                Is.EqualTo("Custom query handler names may only contain [a-zA-Z]")
+            );
+        }
+
+        [Test]
+        public void ShouldThrowWhenUnregisteringAnUnknownHandler()
+        {
+            var ex = Assert.Throws<PuppeteerException>(() =>
+                Browser.UnregisterCustomQueryHandler("unknownHandler")
+            );
+
+            Assert.That(
+                ex.Message,
+                Is.EqualTo("Cannot unregister unknown handler: unknownHandler")
+            );
+        }
+
+        [Test]
+        public void ShouldThrowWhenRegisteringOverAnExistingHandler()
+        {
+            var handler = new CustomQueryHandler { QueryOne = "(element) => element" };
+            Browser.RegisterCustomQueryHandler("existingHandler", handler);
+
+            var ex = Assert.Throws<PuppeteerException>(() =>
+                Browser.RegisterCustomQueryHandler("existingHandler", handler)
+            );
+
+            Assert.That(
+                ex.Message,
+                Is.EqualTo("Cannot register over existing handler: existingHandler")
+            );
+        }
+
+        // Not in upstream: upstream checks custom handlers before the built-in ones.
+        [Test]
+        public async Task ShouldPreferACustomHandlerOverABuiltInOneWithTheSameName()
+        {
+            await Page.SetContentAsync("<div id='foo'></div>");
+            Browser.RegisterCustomQueryHandler(
+                "pierce",
+                new CustomQueryHandler
+                {
+                    QueryOne = "(element, selector) => element.querySelector(`#${selector}`)",
+                }
+            );
+
+            Assert.That(await Page.QuerySelectorAsync("pierce/foo"), Is.Not.Null);
+        }
+
         // Not in upstream: a context that already holds PuppeteerUtil gets handlers registered later.
         [Test]
         public async Task ShouldUseAHandlerRegisteredAfterTheContextInjectedPuppeteerUtil()
@@ -363,7 +427,15 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             {
                 while (!done.IsCancellationRequested)
                 {
-                    Browser.UnregisterCustomQueryHandler(name);
+                    try
+                    {
+                        Browser.UnregisterCustomQueryHandler(name);
+                    }
+                    catch (PuppeteerException)
+                    {
+                        // Nothing is registered under the name.
+                    }
+
                     started.TrySetResult(true);
                 }
             });
@@ -385,7 +457,7 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
 
             done.Cancel();
             await unregistering;
-            Browser.UnregisterCustomQueryHandler(name);
+            Browser.ClearCustomQueryHandlers();
 
             Assert.That(ScriptInjector.Default.Get(), Does.Not.Contain(name));
         }
