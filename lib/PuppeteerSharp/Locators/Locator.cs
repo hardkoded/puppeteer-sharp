@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Input;
@@ -25,7 +26,9 @@ namespace PuppeteerSharp.Locators
         /// </summary>
         internal const int RetryDelay = 100;
 
-        private const int TypingThreshold = 100;
+        // Handles passed to IElementHandle.AsLocator belong to the caller, so a failed
+        // attempt must not dispose them: the next attempt uses the same handle.
+        private static readonly ConditionalWeakTable<IJSHandle, object> _callerOwnedHandles = new();
 
         private bool _ensureElementIsInTheViewport = true;
         private bool _waitForEnabled = true;
@@ -321,109 +324,72 @@ namespace PuppeteerSharp.Locators
         }
 
         /// <summary>
-        /// Fills the located element with the provided value.
+        /// Fills the located element with the provided value. The type of the element is
+        /// determined at runtime and the appropriate fill-out method is chosen based on the type.
+        /// <c>contenteditable</c>, select, textarea and input elements are supported.
+        /// For checkboxes, radio buttons and switches use <see cref="FillAsync(bool, LocatorActionOptions)"/>.
+        /// On those elements an empty string requests the unchecked state and any other string the
+        /// checked state. A checked native radio button stays checked.
         /// </summary>
         /// <param name="value">The value to fill.</param>
         /// <param name="options">Optional action options.</param>
         /// <returns>A task that completes when the fill is performed.</returns>
-        public Task FillAsync(string value, LocatorActionOptions options = null)
+        public Task FillAsync(string value, LocatorActionOptions options = null) =>
+            FillCoreAsync(value, options);
+
+        /// <summary>
+        /// Fills the located element with the provided value, like
+        /// <see cref="FillAsync(string, LocatorActionOptions)"/>, with options specific to filling.
+        /// </summary>
+        /// <param name="value">The value to fill.</param>
+        /// <param name="options">Fill options.</param>
+        /// <returns>A task that completes when the fill is performed.</returns>
+        public Task FillAsync(string value, LocatorFillOptions options) =>
+            FillCoreAsync(value, options);
+
+        /// <summary>
+        /// Sets the checked state of the located checkbox, radio button or switch by clicking it. Native inputs and
+        /// elements with the <c>checkbox</c>, <c>radio</c> or <c>switch</c> role are supported.
+        /// The element is clicked only when its state differs from <paramref name="value"/>.
+        /// An element in the mixed (indeterminate) state is clicked once.
+        /// The resulting state is not verified. Clicking a checked native radio button does not
+        /// uncheck it, so <c>false</c> leaves it checked and the call still succeeds.
+        /// </summary>
+        /// <param name="value">Whether the element should be checked.</param>
+        /// <param name="options">Optional action options.</param>
+        /// <returns>A task that completes when the fill is performed.</returns>
+        public Task FillAsync(bool value, LocatorActionOptions options = null) =>
+            FillCoreAsync(value, options);
+
+        /// <summary>
+        /// Marks a handle passed to <see cref="IElementHandle.AsLocator"/> as owned by the caller.
+        /// </summary>
+        /// <param name="handle">The caller's handle.</param>
+        internal static void AddCallerOwnedHandle(IJSHandle handle) =>
+            _callerOwnedHandles.GetValue(handle, _ => new object());
+
+        /// <summary>
+        /// Disposes the handle unless the caller owns it. Locator composition, retry cleanup and
+        /// failed actions go through here. As upstream, a failed filter still disposes the handle,
+        /// and so do <c>WaitAsync</c> and <c>WaitAsync&lt;T&gt;</c>.
+        /// </summary>
+        /// <param name="handle">A handle returned by <see cref="WaitHandleCoreAsync"/>.</param>
+        /// <returns>A task that completes when the handle is disposed.</returns>
+        internal static async Task DisposeIfOwnedAsync(IJSHandle handle)
         {
-            return PerformActionAsync(
-                async (handle, ct) =>
-                {
-                    var inputType = await handle
-                        .EvaluateFunctionAsync<string>(
-                            @"(el, newValue) => {
-                            if (el instanceof HTMLSelectElement) {
-                                if (!Array.from(el.options).some(option => option.value === newValue)) {
-                                    throw new Error(`Element has no option with the value ""${newValue}"".`);
-                                }
-                                return 'select';
-                            }
-                            if (el instanceof HTMLTextAreaElement) {
-                                if (el.readOnly) throw new Error('Element is read-only.');
-                                return 'typeable-input';
-                            }
-                            if (el instanceof HTMLInputElement) {
-                                if (el.type === 'checkbox' || el.type === 'radio') return 'other-input';
-                                if (el.readOnly && ['text','search','url','tel','email','password','number','date','month','week','time','datetime-local'].includes(el.type)) {
-                                    throw new Error('Element is read-only.');
-                                }
-                                if (el.type !== 'file' && String(newValue) !== '') {
-                                    const probe = document.createElement('input');
-                                    probe.type = el.type;
-                                    probe.value = String(newValue);
-                                    if (probe.value === '') {
-                                        throw new Error(`Element did not accept the value ""${newValue}"".`);
-                                    }
-                                }
-                                if (new Set(['textarea','text','url','tel','search','password','number','email']).has(el.type))
-                                    return 'typeable-input';
-                                else return 'other-input';
-                            }
-                            if (el.isContentEditable) return 'contenteditable';
-                            return 'unknown';
-                        }",
-                            value
-                        )
-                        .ConfigureAwait(false);
+            if (_callerOwnedHandles.TryGetValue(handle, out _))
+            {
+                return;
+            }
 
-                    switch (inputType)
-                    {
-                        case "select":
-                            await handle.SelectAsync(value).ConfigureAwait(false);
-                            break;
-                        case "contenteditable":
-                        case "typeable-input":
-                            if (value.Length < TypingThreshold)
-                            {
-                                var textToType = await handle
-                                    .EvaluateFunctionAsync<string>(
-                                        @"(input, newValue) => {
-                                        const currentValue = input.isContentEditable ? input.innerText : input.value;
-
-                                        if (currentValue === newValue) {
-                                            return '';
-                                        }
-
-                                        // Clear the input if the current value does not match the filled
-                                        // out value. Setting innerText does not move the caret to the
-                                        // end, so contenteditable elements are always typed out in full.
-                                        if (input.isContentEditable || !newValue.startsWith(currentValue) || !currentValue) {
-                                            if (input.isContentEditable) { input.innerText = ''; } else { input.value = ''; }
-                                            return newValue;
-                                        }
-
-                                        // If the value is partially filled out, only type the rest. Move
-                                        // cursor to the end of the common prefix.
-                                        input.value = '';
-                                        input.value = currentValue;
-                                        return newValue.substring(currentValue.length);
-                                    }",
-                                        value
-                                    )
-                                    .ConfigureAwait(false);
-                                if (!string.IsNullOrEmpty(textToType))
-                                {
-                                    await handle.TypeAsync(textToType).ConfigureAwait(false);
-                                }
-                            }
-                            else
-                            {
-                                await FillDirectlyAsync(handle, value).ConfigureAwait(false);
-                            }
-
-                            break;
-                        case "other-input":
-                            await FillDirectlyAsync(handle, value).ConfigureAwait(false);
-                            break;
-                        default:
-                            throw new PuppeteerException("Element cannot be filled out.");
-                    }
-                },
-                true,
-                options?.CancellationToken ?? default
-            );
+            try
+            {
+                await handle.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Mirrors upstream's `handle.dispose().catch(log)`: do not mask the original error.
+            }
         }
 
         /// <summary>
@@ -456,15 +422,6 @@ namespace PuppeteerSharp.Locators
             LocatorActionOptions options,
             CancellationToken cancellationToken
         );
-
-        /// <summary>
-        /// Whether the handle is one the caller passed in through <see cref="IElementHandle.AsLocator"/>.
-        /// Locator composition and retry cleanup must not dispose such a handle. As upstream, a failed
-        /// action or filter still does, and so do <c>WaitAsync</c> and <c>WaitAsync&lt;T&gt;</c>.
-        /// </summary>
-        /// <param name="handle">A handle returned by <see cref="WaitHandleCoreAsync"/>.</param>
-        /// <returns>Whether the caller owns the handle.</returns>
-        internal virtual bool IsCallerHandle(IJSHandle handle) => false;
 
         private static async Task WaitForStableBoundingBoxAsync(IElementHandle handle)
         {
@@ -519,6 +476,146 @@ namespace PuppeteerSharp.Locators
                 .ConfigureAwait(false);
         }
 
+        private static async Task ToggleIfNeededAsync(IElementHandle handle, bool value)
+        {
+            var currentState = await handle
+                .EvaluateFunctionAsync<string>(
+                    @"(toggleEl) => {
+                    if (toggleEl.indeterminate || toggleEl.getAttribute('aria-checked') === 'mixed') {
+                        return 'mixed';
+                    }
+                    return String(toggleEl.checked || toggleEl.getAttribute('aria-checked') === 'true');
+                }"
+                )
+                .ConfigureAwait(false);
+
+            if (currentState == "mixed" || currentState == "true" != value)
+            {
+                await handle.ClickAsync().ConfigureAwait(false);
+            }
+        }
+
+        private Task FillCoreAsync(object value, LocatorActionOptions options)
+        {
+            // The type is checked at run time so that fill options held as LocatorActionOptions still apply.
+            var typingThreshold = (options as LocatorFillOptions)?.TypingThreshold ?? 100;
+
+            return PerformActionAsync(
+                async (handle, ct) =>
+                {
+                    var inputType = await handle
+                        .EvaluateFunctionAsync<string>(
+                            @"(el, newValue) => {
+                            if (el instanceof HTMLSelectElement) {
+                                if (!Array.from(el.options).some(option => option.value === newValue)) {
+                                    throw new Error(`Element has no option with the value ""${newValue}"".`);
+                                }
+                                return 'select';
+                            }
+                            if (el instanceof HTMLTextAreaElement) {
+                                if (el.readOnly) throw new Error('Element is read-only.');
+                                return 'typeable-input';
+                            }
+                            if (el instanceof HTMLInputElement) {
+                                if (el.type === 'checkbox' || el.type === 'radio') return 'checkable-input';
+                                if (el.readOnly && ['text','search','url','tel','email','password','number','date','month','week','time','datetime-local'].includes(el.type)) {
+                                    throw new Error('Element is read-only.');
+                                }
+                                if (el.type !== 'file' && String(newValue) !== '') {
+                                    const probe = document.createElement('input');
+                                    probe.type = el.type;
+                                    probe.value = String(newValue);
+                                    if (probe.value === '') {
+                                        throw new Error(`Element did not accept the value ""${newValue}"".`);
+                                    }
+                                }
+                                if (new Set(['textarea','text','url','tel','search','password','number','email']).has(el.type))
+                                    return 'typeable-input';
+                                else return 'other-input';
+                            }
+                            switch (el.getAttribute('role')) {
+                                case 'checkbox':
+                                case 'radio':
+                                case 'switch':
+                                    return 'checkable-input';
+                            }
+                            if (el.isContentEditable) return 'contenteditable';
+                            return 'unknown';
+                        }",
+                            value
+                        )
+                        .ConfigureAwait(false);
+
+                    // Upstream passes `string | boolean` and coerces it with `String(value)`.
+                    var text = value is bool boolValue
+                        ? (boolValue ? "true" : "false")
+                        : (string)value;
+
+                    switch (inputType)
+                    {
+                        case "checkable-input":
+                            var isChecked = value is bool shouldCheck
+                                ? shouldCheck
+                                : !string.IsNullOrEmpty(text);
+                            await ToggleIfNeededAsync(handle, isChecked).ConfigureAwait(false);
+                            break;
+                        case "select":
+                            // A boolean never matches an option, so the check above already threw.
+                            await handle.SelectAsync(text).ConfigureAwait(false);
+                            break;
+                        case "contenteditable":
+                        case "typeable-input":
+                            if (value is not bool && text.Length < typingThreshold)
+                            {
+                                var textToType = await handle
+                                    .EvaluateFunctionAsync<string>(
+                                        @"(input, newValue) => {
+                                        const currentValue = input.isContentEditable ? input.innerText : input.value;
+
+                                        if (currentValue === newValue) {
+                                            return '';
+                                        }
+
+                                        // Clear the input if the current value does not match the filled
+                                        // out value. Setting innerText does not move the caret to the
+                                        // end, so contenteditable elements are always typed out in full.
+                                        if (input.isContentEditable || !newValue.startsWith(currentValue) || !currentValue) {
+                                            if (input.isContentEditable) { input.innerText = ''; } else { input.value = ''; }
+                                            return newValue;
+                                        }
+
+                                        // If the value is partially filled out, only type the rest. Move
+                                        // cursor to the end of the common prefix.
+                                        input.value = '';
+                                        input.value = currentValue;
+                                        return newValue.substring(currentValue.length);
+                                    }",
+                                        text
+                                    )
+                                    .ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(textToType))
+                                {
+                                    await handle.TypeAsync(textToType).ConfigureAwait(false);
+                                }
+                            }
+                            else
+                            {
+                                await FillDirectlyAsync(handle, text).ConfigureAwait(false);
+                            }
+
+                            break;
+                        case "other-input":
+                            await FillDirectlyAsync(handle, text).ConfigureAwait(false);
+                            break;
+                        default:
+                            throw new PuppeteerException("Element cannot be filled out.");
+                    }
+                },
+                true,
+                options?.CancellationToken ?? default
+            );
+        }
+
         private async Task PerformActionAsync(
             Func<IElementHandle, CancellationToken, Task> action,
             bool waitForEnabled,
@@ -540,8 +637,6 @@ namespace PuppeteerSharp.Locators
 
                             throw new PuppeteerException("Locator did not resolve to an element.");
                         }
-
-                        var actionStarted = false;
 
                         try
                         {
@@ -569,17 +664,12 @@ namespace PuppeteerSharp.Locators
 
                             Action?.Invoke(this, EventArgs.Empty);
 
-                            actionStarted = true;
                             await action(elementHandle, ct).ConfigureAwait(false);
                             return handle;
                         }
                         catch
                         {
-                            // A failed precondition must leave the caller's handle usable for the retry.
-                            if (actionStarted || !IsCallerHandle(handle))
-                            {
-                                await handle.DisposeAsync().ConfigureAwait(false);
-                            }
+                            await DisposeIfOwnedAsync(handle).ConfigureAwait(false);
 
                             throw;
                         }

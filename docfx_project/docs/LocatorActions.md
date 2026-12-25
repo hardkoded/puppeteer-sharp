@@ -76,10 +76,13 @@ await page.Locator("button.submit").HoverAsync();
 
 Fills the located element with a value. Automatically detects the element type and handles it appropriately:
 
-- **`<input>`**: Focuses, clears, and types the value.
-- **`<textarea>`**: Focuses, clears, and types the value.
+- **`<input>`**: Text-like inputs are filled as described below. Checkboxes and radio buttons are clicked, as described below. Other inputs, such as color or date, get the value set directly.
+- **`<textarea>`**: Filled as described below.
 - **`<select>`**: Selects the option with the matching value.
-- **`contenteditable`**: Focuses, clears, and types the value.
+- **Checkboxes, radio buttons and switches**: Clicked only when their checked state must change. Pass `true` or `false`. An empty string means unchecked and any other string means checked, so `"false"` checks the element.
+- **`contenteditable`**: Filled as described below.
+
+Values shorter than `TypingThreshold` (default `100`) are typed, and other values are set directly. See [LocatorFillOptions](#locatorfilloptions).
 
 ```cs
 await page.Locator("input[name='email']").FillAsync("user@example.com");
@@ -90,6 +93,18 @@ await page.Locator("input[name='email']").FillAsync("user@example.com");
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `CancellationToken` | `CancellationToken` | `default` | Token to cancel the action. |
+
+### LocatorFillOptions
+
+`LocatorFillOptions` has the properties of `LocatorActionOptions`, plus:
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `TypingThreshold` | `int` | `100` | Text shorter than this number of characters is typed into text fields. Other text is set directly. |
+
+```cs
+await page.Locator("textarea").FillAsync("Hello", new LocatorFillOptions { TypingThreshold = 0 });
+```
 
 ## ScrollAsync
 

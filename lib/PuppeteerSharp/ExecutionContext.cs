@@ -30,6 +30,7 @@ namespace PuppeteerSharp
 
         private readonly TaskQueue _puppeteerUtilQueue = new();
         private IJSHandle _puppeteerUtil;
+        private int _puppeteerUtilVersion;
 
         internal ExecutionContext(
             CDPSession client,
@@ -126,53 +127,51 @@ namespace PuppeteerSharp
             await _puppeteerUtilQueue
                 .Enqueue(async () =>
                 {
-                    if (_puppeteerUtil == null)
-                    {
-                        await Client
-                            .Connection.ScriptInjector.InjectAsync(
-                                async (script) =>
+                    _puppeteerUtilVersion = await Client
+                        .Connection.ScriptInjector.InjectAsync(
+                            async (script) =>
+                            {
+                                var ariaHandler = (QueryHandlers.AriaQueryHandler)
+                                    CustomQuerySelectorRegistry.Default.InternalQueryHandlers[
+                                        "aria"
+                                    ];
+
+                                await InstallGlobalBindingAsync(
+                                        new Binding(
+                                            "__ariaQuerySelector",
+                                            (Func<IElementHandle, string, Task<IElementHandle>>)
+                                                ariaHandler.QueryOneAsync,
+                                            string.Empty,
+                                            ownsArguments: true,
+                                            ownsResult: true
+                                        )
+                                    )
+                                    .ConfigureAwait(false);
+
+                                await InstallGlobalBindingAsync(
+                                        new Binding(
+                                            "__ariaQuerySelectorAll",
+                                            (Func<IElementHandle, string, Task<IJSHandle>>)
+                                                ariaHandler.QueryAllAsJSArrayAsync,
+                                            string.Empty,
+                                            ownsArguments: true,
+                                            ownsResult: true
+                                        )
+                                    )
+                                    .ConfigureAwait(false);
+
+                                var previous = _puppeteerUtil;
+                                _puppeteerUtil = await EvaluateExpressionHandleAsync(script)
+                                    .ConfigureAwait(false);
+
+                                if (previous != null)
                                 {
-                                    if (_puppeteerUtil != null)
-                                    {
-                                        await _puppeteerUtil.DisposeAsync().ConfigureAwait(false);
-                                    }
-
-                                    var ariaHandler = (QueryHandlers.AriaQueryHandler)
-                                        CustomQuerySelectorRegistry.Default.InternalQueryHandlers[
-                                            "aria"
-                                        ];
-
-                                    await InstallGlobalBindingAsync(
-                                            new Binding(
-                                                "__ariaQuerySelector",
-                                                (Func<IElementHandle, string, Task<IElementHandle>>)
-                                                    ariaHandler.QueryOneAsync,
-                                                string.Empty,
-                                                ownsArguments: true,
-                                                ownsResult: true
-                                            )
-                                        )
-                                        .ConfigureAwait(false);
-
-                                    await InstallGlobalBindingAsync(
-                                            new Binding(
-                                                "__ariaQuerySelectorAll",
-                                                (Func<IElementHandle, string, Task<IJSHandle>>)
-                                                    ariaHandler.QueryAllAsJSArrayAsync,
-                                                string.Empty,
-                                                ownsArguments: true,
-                                                ownsResult: true
-                                            )
-                                        )
-                                        .ConfigureAwait(false);
-
-                                    _puppeteerUtil = await EvaluateExpressionHandleAsync(script)
-                                        .ConfigureAwait(false);
-                                },
-                                _puppeteerUtil == null
-                            )
-                            .ConfigureAwait(false);
-                    }
+                                    await previous.DisposeAsync().ConfigureAwait(false);
+                                }
+                            },
+                            _puppeteerUtil == null ? null : _puppeteerUtilVersion
+                        )
+                        .ConfigureAwait(false);
                 })
                 .ConfigureAwait(false);
             return _puppeteerUtil;

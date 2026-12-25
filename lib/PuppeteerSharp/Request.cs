@@ -14,7 +14,7 @@ namespace PuppeteerSharp
         private readonly List<Func<IRequest, Task>> _interceptHandlers = [];
         private Payload _continueRequestOverrides = new();
         private ResponseData _responseForRequest;
-        private RequestAbortErrorCode _abortErrorReason;
+        private RequestAbortErrorCode? _abortErrorReason;
 
         /// <inheritdoc/>
         public string Id { get; internal init; }
@@ -76,15 +76,18 @@ namespace PuppeteerSharp
         /// <inheritdoc />
         public abstract InterceptResolutionState InterceptResolutionState { get; }
 
+        /// <inheritdoc />
+        public Payload ContinueRequestOverrides => _continueRequestOverrides;
+
+        /// <inheritdoc />
+        public ResponseData ResponseForRequest => _responseForRequest;
+
+        /// <inheritdoc />
+        public RequestAbortErrorCode? AbortErrorReason => _abortErrorReason;
+
         internal List<IRequest> RedirectChainList { get; init; }
 
         internal IRequest InternalInitiatorRequest { get; set; }
-
-        internal Payload ContinueRequestOverrides => _continueRequestOverrides;
-
-        internal ResponseData ResponseForRequest => _responseForRequest;
-
-        internal RequestAbortErrorCode AbortErrorReason => _abortErrorReason;
 
         internal bool FromMemoryCache { get; set; }
 
@@ -114,7 +117,7 @@ namespace PuppeteerSharp
 
             if (ClaimInterceptionPayload(InterceptResolutionAction.Continue, priority.Value))
             {
-                _continueRequestOverrides = payloadOverrides;
+                _continueRequestOverrides = payloadOverrides ?? new();
             }
 
             if (
@@ -254,7 +257,7 @@ namespace PuppeteerSharp
             switch (InterceptResolutionState.Action)
             {
                 case InterceptResolutionAction.Abort:
-                    await AbortInternalAsync(AbortErrorReason).ConfigureAwait(false);
+                    await AbortInternalAsync(AbortErrorReason.Value).ConfigureAwait(false);
                     return;
                 case InterceptResolutionAction.Respond:
                     if (ResponseForRequest is null)

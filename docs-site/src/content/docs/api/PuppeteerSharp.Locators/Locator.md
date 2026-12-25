@@ -23,10 +23,12 @@ Locators describe a strategy of locating elements and performing an action on
 them. If the action fails because the element is not ready for the action,
 the whole operation is retried. Various preconditions for a successful action
 are checked automatically.
+If the operation times out or is canceled, the error of the last failed
+attempt, if any, is available as the inner exception of the thrown exception.
 
 **Inheritance:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L18)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L20)
 
 ## Properties
 
@@ -176,6 +178,34 @@ Clones the locator.
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L153)
 
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_"></a>
+<a id="PuppeteerSharp_Locators_Locator_FillAsync_System_Boolean_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
+
+### FillAsync(bool, LocatorActionOptions)
+
+
+```csharp
+public Task FillAsync(bool value, LocatorActionOptions options = null)
+```
+
+
+Sets the checked state of the located checkbox, radio button or switch by clicking it. Native inputs and
+elements with the `checkbox`, `radio` or `switch` role are supported.
+The element is clicked only when its state differs from `value`.
+An element in the mixed (indeterminate) state is clicked once.
+The resulting state is not verified. Clicking a checked native radio button does not
+uncheck it, so `false` leaves it checked and the call still succeeds.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `value` | [bool](https://learn.microsoft.com/dotnet/api/system.boolean) | Whether the element should be checked. |
+| `options` | [LocatorActionOptions](/api/PuppeteerSharp.Locators/LocatorActionOptions/) | Optional action options. |
+
+**Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L356)
+
 <a id="PuppeteerSharp_Locators_Locator_FillAsync_System_String_PuppeteerSharp_Locators_LocatorActionOptions_"></a>
 
 ### FillAsync(string, LocatorActionOptions)
@@ -186,7 +216,12 @@ public Task FillAsync(string value, LocatorActionOptions options = null)
 ```
 
 
-Fills the located element with the provided value.
+Fills the located element with the provided value. The type of the element is
+determined at runtime and the appropriate fill-out method is chosen based on the type.
+`contenteditable`, select, textarea and input elements are supported.
+For checkboxes, radio buttons and switches use `Locator.FillAsync()`.
+On those elements an empty string requests the unchecked state and any other string the
+checked state. A checked native radio button stays checked.
 
 **Parameters**
 
@@ -197,7 +232,31 @@ Fills the located element with the provided value.
 
 **Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L327)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L332)
+
+<a id="PuppeteerSharp_Locators_Locator_FillAsync_System_String_PuppeteerSharp_Locators_LocatorFillOptions_"></a>
+
+### FillAsync(string, LocatorFillOptions)
+
+
+```csharp
+public Task FillAsync(string value, LocatorFillOptions options)
+```
+
+
+Fills the located element with the provided value, like
+`Locator.FillAsync()`, with options specific to filling.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `value` | [string](https://learn.microsoft.com/dotnet/api/system.string) | The value to fill. |
+| `options` | [LocatorFillOptions](/api/PuppeteerSharp.Locators/LocatorFillOptions/) | Fill options. |
+
+**Returns:** [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task) — A task that completes when the fill is performed.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Locators/Locator.cs#L342)
 
 <a id="PuppeteerSharp_Locators_Locator_Filter_"></a>
 <a id="PuppeteerSharp_Locators_Locator_Filter_System_String_System_Object___"></a>

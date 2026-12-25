@@ -120,73 +120,49 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     public override async Task<IElementHandle> AddStyleTagAsync(AddTagOptions options)
     {
-        if (options == null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        if (
-            string.IsNullOrEmpty(options.Url)
-            && string.IsNullOrEmpty(options.Path)
-            && string.IsNullOrEmpty(options.Content)
-        )
-        {
-            throw new ArgumentException(
-                "Provide options with a `Url`, `Path` or `Content` property"
-            );
-        }
+        EnsureExactlyOneTagSource(options);
 
         var content = options.Content;
 
         if (!string.IsNullOrEmpty(options.Path))
         {
             content = await AsyncFileHelper.ReadAllText(options.Path).ConfigureAwait(false);
-            content += "//# sourceURL=" + options.Path.Replace("\n", string.Empty);
+            content += "/*# sourceURL=" + options.Path.Replace("\n", string.Empty) + "*/";
         }
 
         var handle = await IsolatedRealm
             .EvaluateFunctionHandleAsync(
-                @"async (puppeteerUtil, url, id, type, content) => {
-                  const createDeferredPromise = puppeteerUtil.createDeferredPromise;
-                  const promise = createDeferredPromise();
-                  let element;
-                  if (!url) {
-                    element = document.createElement('style');
-                    element.appendChild(document.createTextNode(content));
-                  } else {
-                    const link = document.createElement('link');
-                    link.rel = 'stylesheet';
-                    link.href = url;
-                    element = link;
-                  }
-                  element.addEventListener(
-                    'load',
-                    () => {
-                      promise.resolve();
-                    },
-                    {once: true}
-                  );
-                  element.addEventListener(
-                    'error',
-                    event => {
-                      promise.reject(
-                        new Error(
-                          event.message ?? 'Could not load style'
-                        )
-                      );
-                    },
-                    {once: true}
-                  );
-                  document.head.appendChild(element);
-                  await promise;
-                  return element;
+                @"async (url, content) => {
+                  return await new Promise((resolve, reject) => {
+                    let element;
+                    if (!url) {
+                      element = document.createElement('style');
+                      element.appendChild(document.createTextNode(content));
+                    } else {
+                      const link = document.createElement('link');
+                      link.rel = 'stylesheet';
+                      link.href = url;
+                      element = link;
+                    }
+                    element.addEventListener(
+                      'load',
+                      () => {
+                        resolve(element);
+                      },
+                      {once: true}
+                    );
+                    element.addEventListener(
+                      'error',
+                      event => {
+                        reject(new Error(event.message ?? 'Could not load style'));
+                      },
+                      {once: true}
+                    );
+                    document.head.appendChild(element);
+                    return element;
+                  });
                 }",
-                new LazyArg(async context =>
-                    await context.GetPuppeteerUtilAsync().ConfigureAwait(false)
-                ),
                 options.Url,
-                options.Id,
-                options.Type,
                 content
             )
             .ConfigureAwait(false);
@@ -267,7 +243,7 @@ public class BidiFrame : Frame
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Clear the events trackers on navigation start to allow fresh events
-        BidiPage.ClearEventTrackers();
+        var navigationId = BidiPage.ClearEventTrackers();
 
         // Check if this is a same-document (fragment) navigation.
         // Firefox BiDi doesn't reliably fire navigation/historyUpdated events for
@@ -287,9 +263,12 @@ public class BidiFrame : Frame
                     options?.Timeout ?? TimeoutSettings.NavigationTimeout
                 );
             }
+            finally
+            {
+                BidiPage.EndNavigationAndClearTracker(navigationId);
+            }
 
             // For same-document navigations, there's no response
-            BidiPage.EndNavigationAndClearTracker();
             return null;
         }
 
@@ -327,11 +306,12 @@ public class BidiFrame : Frame
                 options?.Timeout ?? TimeoutSettings.NavigationTimeout
             );
         }
-
-        // End navigation mode and clear the request events tracker after navigation completes.
-        // This ensures duplicate sub-resource requests during navigation are filtered,
-        // while subsequent fetch/XHR calls are not deduplicated.
-        BidiPage.EndNavigationAndClearTracker();
+        finally
+        {
+            // Duplicate requests are only filtered during a navigation. Later fetch/XHR calls
+            // to the same URLs are not duplicates, however the navigation ended.
+            BidiPage.EndNavigationAndClearTracker(navigationId);
+        }
 
         return waitForNavigationTask.Result;
     }
@@ -1388,7 +1368,10 @@ public class BidiFrame : Frame
             }
 
             successFired = true;
-            ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            if (!httpRequest.IsResolvedAsDuplicate)
+            {
+                ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
+            }
         };
 
         coreRequest.Error += (o, eventArgs) =>
@@ -1401,7 +1384,10 @@ public class BidiFrame : Frame
 
             errorFired = true;
 
-            if (BidiPage.TryMarkFailedEventFired(httpRequest.Url))
+            if (
+                !httpRequest.IsResolvedAsDuplicate
+                && BidiPage.TryMarkFailedEventFired(httpRequest.DeduplicationKey)
+            )
             {
                 ((BidiPage)Page).OnRequestFailed(new RequestEventArgs(httpRequest));
             }

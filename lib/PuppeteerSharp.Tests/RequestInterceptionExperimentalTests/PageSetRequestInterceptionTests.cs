@@ -224,17 +224,33 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
     ]
     public async Task ShouldWorkWhenHeaderManipulationHeadersWithRedirect()
     {
-        Server.SetRedirect("/rredirect", "/empty.html");
+        Server.SetRedirect("/rrredirect", "/empty.html");
         await Page.SetRequestInterceptionAsync(true);
+        Exception requestError = null;
 
         Page.AddRequestInterceptor(async request =>
         {
             var headers = request.Headers.Clone();
             headers["foo"] = "bar";
             await request.ContinueAsync(new Payload { Headers = headers }, 0);
+
+            try
+            {
+                Assert.That(request.ContinueRequestOverrides.Headers, Is.EqualTo(headers));
+            }
+            catch (Exception ex)
+            {
+                requestError = ex;
+            }
         });
 
+        // Make sure that the goto does not time out.
         await Page.GoToAsync(TestConstants.ServerUrl + "/rrredirect");
+
+        if (requestError != null)
+        {
+            throw requestError;
+        }
     }
 
     [
@@ -460,18 +476,11 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
     {
         await Page.SetRequestInterceptionAsync(true);
         RequestAbortErrorCode? abortReason = null;
+        Page.AddRequestInterceptor(request => request.AbortAsync(RequestAbortErrorCode.Failed, 0));
         Page.AddRequestInterceptor(async request =>
         {
-            await request.AbortAsync(RequestAbortErrorCode.Failed, 0);
-
-            if (request is Cdp.CdpHttpRequest cdpRequest)
-            {
-                abortReason = cdpRequest.AbortErrorReason;
-            }
-            else if (request is Bidi.BidiHttpRequest bidiRequest)
-            {
-                abortReason = bidiRequest.AbortErrorReason;
-            }
+            abortReason = request.AbortErrorReason;
+            await request.ContinueAsync(new Payload(), 0);
         });
         try
         {
@@ -1099,7 +1108,12 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
             Page.AddRequestInterceptor(async request =>
             {
                 await Task.Yield();
-                calls.Add(index);
+                // Headful Chrome also requests the favicon.
+                if (request.Url == TestConstants.EmptyPage)
+                {
+                    calls.Add(index);
+                }
+
                 await request.ContinueAsync(priority: 0);
             });
         }

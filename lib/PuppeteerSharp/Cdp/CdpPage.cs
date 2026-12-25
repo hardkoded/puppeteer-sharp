@@ -27,6 +27,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -56,6 +57,7 @@ public class CdpPage : Page
         TaskCompletionSource<FileChooser>
     > _fileChooserInterceptors = new();
     private readonly ConcurrentDictionary<string, string> _exposedFunctions = new();
+    private readonly ConditionalWeakTable<CDPSession, StrongBox<bool>> _attachedSessions = new();
 
     private int _markedClosed;
 
@@ -1104,31 +1106,56 @@ public class CdpPage : Page
     {
         var session = e.Session as CDPSession;
         Debug.Assert(session != null, nameof(session) + " != null");
-        FrameManager.OnAttachedToTarget(session.Target);
 
-        if (session.Target.Type == TargetType.Worker)
+        // The target manager raises Ready on the connection thread, so it can race
+        // AttachExistingTargets for the same session. Upstream cannot interleave the two.
+        // The second caller waits for the first one: the target manager resumes the target
+        // after Ready returns, and the preload scripts must be sent and WorkerCreated must be
+        // raised before that.
+        var attached = _attachedSessions.GetValue(session, _ => new StrongBox<bool>());
+
+        CdpWebWorker worker = null;
+
+        lock (attached)
         {
-            CdpWebWorker worker = null;
-            worker = new CdpWebWorker(
-                session,
-                session.Target,
-                (type, values, stackTrace) =>
-                    AddConsoleMessageAsync(type, values, stackTrace, Client, worker: worker),
-                HandleException,
-                FrameManager.NetworkManager,
-                () => HasExceptionThrownListeners,
-                exception => OnExceptionThrown(new RemoteExceptionEventArgs(exception))
-            );
-            _workers[session.Id] = worker;
-            OnWorkerCreated(worker);
-        }
+            if (attached.Value)
+            {
+                return;
+            }
 
-        if (session.Target.Type == TargetType.IFrame)
-        {
-            session.MessageReceived += OopifSession_MessageReceived;
-        }
+            FrameManager.OnAttachedToTarget(session.Target);
 
-        session.Ready += OnAttachedToTarget;
+            if (session.Target.Type == TargetType.Worker)
+            {
+                worker = new CdpWebWorker(
+                    session,
+                    session.Target,
+                    (type, values, stackTrace) =>
+                        AddConsoleMessageAsync(type, values, stackTrace, Client, worker: worker),
+                    HandleException,
+                    FrameManager.NetworkManager,
+                    () => HasExceptionThrownListeners,
+                    exception => OnExceptionThrown(new RemoteExceptionEventArgs(exception))
+                );
+                _workers[session.Id] = worker;
+            }
+
+            if (session.Target.Type == TargetType.IFrame)
+            {
+                session.MessageReceived += OopifSession_MessageReceived;
+            }
+
+            session.Ready += OnAttachedToTarget;
+
+            // Set after the setup, so a setup that throws does not stop the other caller.
+            attached.Value = true;
+
+            // Not looked up in _workers: a detach can remove the worker at any time.
+            if (worker != null)
+            {
+                OnWorkerCreated(worker);
+            }
+        }
     }
 
     private async void OopifSession_MessageReceived(object sender, MessageEventArgs e)
