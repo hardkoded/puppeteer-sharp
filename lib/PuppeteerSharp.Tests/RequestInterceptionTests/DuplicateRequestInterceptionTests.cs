@@ -135,6 +135,45 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(frames.Distinct().Count(), Is.EqualTo(2));
         }
 
+        [Test]
+        public async Task ShouldNotFailFinishedRequestsWhenTheirFrameIsRemoved()
+        {
+            Server.SetRoute("/frame.html", context =>
+            {
+                context.Response.ContentType = "text/html";
+                return context.Response.WriteAsync("<link rel='stylesheet' href='duplicate.css'>");
+            });
+            Server.SetRoute("/duplicate.css", context =>
+            {
+                context.Response.ContentType = "text/css";
+                return context.Response.WriteAsync("p {}");
+            });
+            var failed = new ConcurrentQueue<IRequest>();
+            Page.RequestFailed += (_, e) => failed.Enqueue(e.Request);
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var finished = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            Page.RequestFinished += (_, e) =>
+            {
+                if (e.Request.Url.EndsWith("/duplicate.css"))
+                {
+                    finished.TrySetResult(true);
+                }
+            };
+            await FrameUtils.AttachFrameAsync(
+                Page,
+                "frame1",
+                TestConstants.ServerUrl + "/frame.html"
+            );
+            await finished.Task;
+
+            await FrameUtils.DetachFrameAsync(Page, "frame1");
+            await Page.EvaluateExpressionAsync("1");
+
+            Assert.That(failed, Is.Empty);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public async Task ShouldRaiseEventsForEveryRepeatedFetchDuringNavigation(bool abort)
