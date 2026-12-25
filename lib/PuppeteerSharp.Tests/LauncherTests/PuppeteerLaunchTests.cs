@@ -282,7 +282,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 );
                 Assert.That(
                     Puppeteer.GetDefaultArgs(new LaunchOptions { UserDataDir = "foo" }),
-                    Does.Contain("--user-data-dir=\"foo\"")
+                    Does.Contain($"--user-data-dir=\"{Path.GetFullPath("foo")}\"")
                 );
             }
             else
