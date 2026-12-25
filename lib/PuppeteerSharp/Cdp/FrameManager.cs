@@ -167,7 +167,7 @@ namespace PuppeteerSharp.Cdp
             await Task.WhenAll(
                     GetFrames()
                         .Select(frame => (CDPSession)((CdpFrame)frame).Client)
-                        // MUT
+                        .Concat(_sessionsOfUnknownFrames.Keys)
                         .Distinct()
                         .Select(client => RemoveScriptFromSessionAsync(client, preloadScript))
                 )
