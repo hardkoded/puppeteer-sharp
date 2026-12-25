@@ -75,7 +75,7 @@ public class CdpFrame : Frame
     /// </summary>
     internal long SwapSequence { get; set; }
 
-    internal Accessibility Accessibility { get; }
+    internal override Accessibility Accessibility { get; }
 
     internal CdpPage CdpPage => Page as CdpPage;
 

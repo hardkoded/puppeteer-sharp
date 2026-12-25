@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Input;
+using PuppeteerSharp.PageAccessibility;
 using PuppeteerSharp.QueryHandlers;
 
 namespace PuppeteerSharp
@@ -70,6 +71,8 @@ namespace PuppeteerSharp
         internal IsolatedWorld PuppeteerWorld => IsolatedRealm as IsolatedWorld;
 
         internal bool HasStartedLoading { get; private set; }
+
+        internal abstract Accessibility Accessibility { get; }
 
         internal abstract Frame ParentFrame { get; }
 

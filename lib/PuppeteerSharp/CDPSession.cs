@@ -55,7 +55,7 @@ namespace PuppeteerSharp
         internal event EventHandler<SessionEventArgs> Swapped;
 
         /// <inheritdoc/>
-        public string Id { get; init; }
+        public virtual string Id { get; init; }
 
         /// <inheritdoc/>
         public string CloseReason { get; protected set; }

@@ -151,9 +151,6 @@ public class CdpPage : Page
     /// <inheritdoc/>
     public override CdpWebMcp WebMcp => _webMcp;
 
-    /// <inheritdoc/>
-    internal override Accessibility Accessibility => ((CdpFrame)MainFrame)?.Accessibility;
-
     /// <summary>
     /// Completes when the page is initialized, or fails with the initialization error. A target
     /// that adopts this page waits for it, because the page is registered on its tab target as
