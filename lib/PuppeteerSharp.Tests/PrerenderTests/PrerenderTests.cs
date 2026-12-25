@@ -261,7 +261,7 @@ public class PrerenderTests : PuppeteerPageBaseTest
     [
         Test,
         PuppeteerTest(
-            "puppeteer-sharp",
+            "prerender.spec",
             "Prerender",
             "keeps preload scripts and exposed functions after activation"
         )

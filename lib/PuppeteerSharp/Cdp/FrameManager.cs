@@ -172,28 +172,31 @@ namespace PuppeteerSharp.Cdp
                                 return Task.CompletedTask;
                             }
 
-                            return cdpFrame
-                                .Client.SendAsync(
-                                    "Page.removeScriptToEvaluateOnNewDocument",
-                                    new PageRemoveScriptToEvaluateOnNewDocumentRequest
-                                    {
-                                        Identifier = frameIdentifier,
-                                    }
-                                )
-                                .ContinueWith(
-                                    task =>
-                                    {
-                                        if (task.IsFaulted)
-                                        {
-                                            _logger.ErrorMessage(task.Exception?.ToString());
-                                        }
-                                    },
-                                    TaskScheduler.Default
-                                );
+                            return RemoveScriptFromFrameAsync(cdpFrame, frameIdentifier);
                         })
                 )
                 .ConfigureAwait(false);
         }
+
+        internal bool HasScriptToEvaluateOnNewDocument(string identifier) =>
+            _scriptsToEvaluateOnNewDocument.ContainsKey(identifier);
+
+        internal Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
+            frame
+                .Client.SendAsync(
+                    "Page.removeScriptToEvaluateOnNewDocument",
+                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
+                )
+                .ContinueWith(
+                    task =>
+                    {
+                        if (task.IsFaulted)
+                        {
+                            _logger.ErrorMessage(task.Exception?.ToString());
+                        }
+                    },
+                    TaskScheduler.Default
+                );
 
         /// <summary>
         /// Sends the input visualization configuration to the session of the main frame and to the session

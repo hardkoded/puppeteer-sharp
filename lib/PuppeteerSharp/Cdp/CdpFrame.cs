@@ -338,6 +338,14 @@ public class CdpFrame : Frame
             )
             .ConfigureAwait(false);
         preloadScript.SetIdForFrame(this, response.Identifier);
+
+        // A removal that ran before the identifier was stored skipped this frame.
+        if (!FrameManager.HasScriptToEvaluateOnNewDocument(preloadScript.Id))
+        {
+            await FrameManager
+                .RemoveScriptFromFrameAsync(this, response.Identifier)
+                .ConfigureAwait(false);
+        }
     }
 
     internal async Task AddExposedFunctionBindingAsync(Binding binding)
