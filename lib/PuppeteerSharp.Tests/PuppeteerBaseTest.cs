@@ -15,12 +15,9 @@ namespace PuppeteerSharp.Tests
 {
     public class PuppeteerBaseTest
     {
-        // The browsers the current test launched, as browserCleanups in upstream's mocha-utils.
-        private static readonly List<IBrowser> _launchedBrowsers = [];
-        private static readonly Lock _launchedBrowsersLock = new();
-
-        // A test which timed out still runs, and can launch a browser after its tear down.
-        private static readonly HashSet<string> _finishedTests = [];
+        // SetUp creates a scope for each attempt of a test. It flows with the test, also after the
+        // test timed out, so a late launch cannot join the scope of another test or of a retry.
+        private static readonly AsyncLocal<CleanupScope> _cleanupScope = new();
 
         protected string BaseDirectory { get; set; }
 
@@ -42,24 +39,19 @@ namespace PuppeteerSharp.Tests
             Server.Reset();
             HttpsServer.Reset();
 
-            // [Retry] runs a test again with the same ID.
-            lock (_launchedBrowsersLock)
-            {
-                _finishedTests.Remove(TestContext.CurrentContext.Test.ID);
-            }
+            _cleanupScope.Value = new CleanupScope();
         }
 
         [TearDown]
         public async Task CloseLaunchedBrowsersAsync()
         {
+            var scope = _cleanupScope.Value;
             IBrowser[] browsers;
 
-            // Take the browsers of this test only. A cleanup which times out still runs.
-            lock (_launchedBrowsersLock)
+            lock (scope)
             {
-                _finishedTests.Add(TestContext.CurrentContext.Test.ID);
-                browsers = [.. _launchedBrowsers];
-                _launchedBrowsers.Clear();
+                scope.Finished = true;
+                browsers = [.. scope.Browsers];
             }
 
             var notClosed = false;
@@ -199,16 +191,14 @@ namespace PuppeteerSharp.Tests
 
         private static async Task<IBrowser> TrackAsync(Task<IBrowser> launch)
         {
-            // The context flows with the test, so this is the test which launches, also after
-            // that test timed out.
-            var test = TestContext.CurrentContext.Test.ID;
+            var scope = _cleanupScope.Value;
             var browser = await launch;
 
-            lock (_launchedBrowsersLock)
+            lock (scope)
             {
-                if (!_finishedTests.Contains(test))
+                if (!scope.Finished)
                 {
-                    _launchedBrowsers.Add(browser);
+                    scope.Browsers.Add(browser);
                     return browser;
                 }
             }
@@ -218,6 +208,14 @@ namespace PuppeteerSharp.Tests
             throw new InvalidOperationException(
                 "The test which launched the browser has finished."
             );
+        }
+
+        // The browsers one attempt of a test launched, as browserCleanups in upstream's mocha-utils.
+        private sealed class CleanupScope
+        {
+            public List<IBrowser> Browsers { get; } = [];
+
+            public bool Finished { get; set; }
         }
     }
 }

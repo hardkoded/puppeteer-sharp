@@ -45,10 +45,15 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     }
 
     [TearDown]
-    public Task TearDownBrowserAsync() =>
-        RunHookAsync(async () =>
+    public Task TearDownBrowserAsync()
+    {
+        // A teardown which times out still runs, after the next SetUp replaced the fields.
+        var browser = _browser;
+        var extensionWorker = _extensionWorker;
+
+        return RunHookAsync(async () =>
         {
-            if (_browser == null)
+            if (browser == null)
             {
                 return;
             }
@@ -63,7 +68,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
                 // Close the tabs that are still discarded. They have no page to close.
                 foreach (var url in _discardedUrls)
                 {
-                    await _extensionWorker.EvaluateFunctionAsync(
+                    await extensionWorker.EvaluateFunctionAsync(
                         "url => globalThis.closeTabs(url)",
                         url
                     );
@@ -71,9 +76,10 @@ public class DiscardedTabsTests : PuppeteerBaseTest
             }
             finally
             {
-                await _browser.DisposeAsync();
+                await browser.DisposeAsync();
             }
         });
+    }
 
     [
         Test,
