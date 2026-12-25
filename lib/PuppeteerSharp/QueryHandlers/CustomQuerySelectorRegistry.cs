@@ -18,7 +18,7 @@ namespace PuppeteerSharp.QueryHandlers
         > _queryHandlers = new();
 
         private readonly Regex _customQueryHandlerNameRegex = new(
-            "[a-zA-Z]+$",
+            @"^[a-zA-Z]+\z",
             RegexOptions.Compiled
         );
         private readonly QueryHandler _defaultHandler = new CssQueryHandler();
@@ -39,69 +39,61 @@ namespace PuppeteerSharp.QueryHandlers
 
         internal void RegisterCustomQueryHandler(string name, CustomQueryHandler queryHandler)
         {
-            if (InternalQueryHandlers.ContainsKey(name))
+            lock (_lock)
             {
-                throw new PuppeteerException($"A query handler named \"{name}\" already exists");
-            }
+                if (_queryHandlers.ContainsKey(name))
+                {
+                    throw new PuppeteerException($"Cannot register over existing handler: {name}");
+                }
 
-            var isValidName = _customQueryHandlerNameRegex.IsMatch(name);
-            if (!isValidName)
-            {
-                throw new PuppeteerException(
-                    $"Custom query handler names may only contain [a-zA-Z]"
-                );
-            }
+                if (!_customQueryHandlerNameRegex.IsMatch(name))
+                {
+                    throw new PuppeteerException(
+                        "Custom query handler names may only contain [a-zA-Z]"
+                    );
+                }
 
-            if (
-                string.IsNullOrEmpty(queryHandler.QueryAll)
-                && string.IsNullOrEmpty(queryHandler.QueryOne)
-            )
-            {
-                throw new PuppeteerException("At least one query method must be implemented.");
-            }
+                if (
+                    string.IsNullOrEmpty(queryHandler.QueryAll)
+                    && string.IsNullOrEmpty(queryHandler.QueryOne)
+                )
+                {
+                    throw new PuppeteerException("At least one query method must be implemented.");
+                }
 
-            // Create a QueryHandler that calls into PuppeteerUtil.customQuerySelectors
-            var jsonName = JsonHelper.Serialize(name);
-            var internalHandler = new QueryHandler
-            {
-                QuerySelector =
-                    $@"(node, selector, PuppeteerUtil) => {{
+                // Create a QueryHandler that calls into PuppeteerUtil.customQuerySelectors
+                var jsonName = JsonHelper.Serialize(name);
+                var internalHandler = new QueryHandler
+                {
+                    QuerySelector =
+                        $@"(node, selector, PuppeteerUtil) => {{
                     return PuppeteerUtil.customQuerySelectors
                         .get({jsonName})
                         .querySelector(node, selector);
                 }}",
-                QuerySelectorAll =
-                    $@"(node, selector, PuppeteerUtil) => {{
+                    QuerySelectorAll =
+                        $@"(node, selector, PuppeteerUtil) => {{
                     return PuppeteerUtil.customQuerySelectors
                         .get({jsonName})
                         .querySelectorAll(node, selector);
                 }}",
-            };
+                };
 
-            // Generate the registration script that will be injected
-            var queryAll = string.IsNullOrEmpty(queryHandler.QueryAll)
-                ? "undefined"
-                : queryHandler.QueryAll;
-            var queryOne = string.IsNullOrEmpty(queryHandler.QueryOne)
-                ? "undefined"
-                : queryHandler.QueryOne;
+                // Generate the registration script that will be injected
+                var queryAll = string.IsNullOrEmpty(queryHandler.QueryAll)
+                    ? "undefined"
+                    : queryHandler.QueryAll;
+                var queryOne = string.IsNullOrEmpty(queryHandler.QueryOne)
+                    ? "undefined"
+                    : queryHandler.QueryOne;
 
-            var registerScript =
-                $@"(PuppeteerUtil) => {{
+                var registerScript =
+                    $@"(PuppeteerUtil) => {{
                 PuppeteerUtil.customQuerySelectors.register({jsonName}, {{
                     queryAll: {queryAll},
                     queryOne: {queryOne},
                 }});
             }}";
-
-            lock (_lock)
-            {
-                if (_queryHandlers.ContainsKey(name))
-                {
-                    throw new PuppeteerException(
-                        $"A custom query handler named \"{name}\" already exists"
-                    );
-                }
 
                 _queryHandlers.Add(name, (registerScript, internalHandler));
 
@@ -202,25 +194,26 @@ namespace PuppeteerSharp.QueryHandlers
         {
             lock (_lock)
             {
-                if (_queryHandlers.TryGetValue(name, out var handler))
+                if (!_queryHandlers.TryGetValue(name, out var handler))
                 {
-                    ScriptInjector.Default.Pop(handler.RegisterScript);
-                    _queryHandlers.Remove(name);
+                    throw new PuppeteerException($"Cannot unregister unknown handler: {name}");
                 }
+
+                ScriptInjector.Default.Pop(handler.RegisterScript);
+                _queryHandlers.Remove(name);
             }
         }
 
         internal void ClearCustomQueryHandlers()
         {
-            string[] names;
             lock (_lock)
             {
-                names = _queryHandlers.Keys.ToArray();
-            }
+                foreach (var (registerScript, _) in _queryHandlers.Values)
+                {
+                    ScriptInjector.Default.Pop(registerScript);
+                }
 
-            foreach (var name in names)
-            {
-                UnregisterCustomQueryHandler(name);
+                _queryHandlers.Clear();
             }
         }
     }
