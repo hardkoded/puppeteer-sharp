@@ -31,7 +31,9 @@ namespace PuppeteerSharp.Bidi.Core;
 
 internal abstract class Realm(BrowsingContext context, string id, string origin) : IDisposable
 {
+    private readonly object _executionContextIdLock = new();
     private string _reason;
+    private int? _executionContextId;
 
     public event EventHandler<ClosedEventArgs> Destroyed;
 
@@ -105,10 +107,55 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
         return Session.Driver.Script.CallFunctionAsync(parameters);
     }
 
+    public async Task<int> ResolveExecutionContextIdAsync()
+    {
+        while (true)
+        {
+            if (Disposed)
+            {
+                throw new PuppeteerException(_reason);
+            }
+
+            string realmId;
+            lock (_executionContextIdLock)
+            {
+                if (_executionContextId is { } cached)
+                {
+                    return cached;
+                }
+
+                realmId = Id;
+            }
+
+            var result = await Session
+                .Driver.ExecuteCommandAsync(new GoogCdpResolveRealmParameters(realmId))
+                .ConfigureAwait(false);
+
+            lock (_executionContextIdLock)
+            {
+                // A navigation can replace the realm while the request is pending.
+                if (realmId == Id)
+                {
+                    _executionContextId = result.ExecutionContextId;
+                    return result.ExecutionContextId;
+                }
+            }
+        }
+    }
+
     public Task DisownAsync(string[] handleIds) =>
         Session.Driver.Script.DisownAsync(new DisownCommandParameters(Target, handleIds));
 
-    protected virtual void OnUpdated() => Updated?.Invoke(this, EventArgs.Empty);
+    protected virtual void OnUpdated()
+    {
+        // The execution context belongs to the realm that was just replaced.
+        lock (_executionContextIdLock)
+        {
+            _executionContextId = null;
+        }
+
+        Updated?.Invoke(this, EventArgs.Empty);
+    }
 
     private void OnDestroyed() => Destroyed?.Invoke(this, new ClosedEventArgs(_reason));
 }

@@ -14,7 +14,15 @@ namespace PuppeteerSharp.Tests.LauncherTests
 {
     public class PuppeteerLaunchTests : PuppeteerBaseTest
     {
-        [Test, PuppeteerTest("launcher.spec", "PuppeteerSharp", "should work in real life")]
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should work in real life",
+                Timeout = 30_000
+            )
+        ]
         public async Task ShouldWorkInRealLife()
         {
             var options = TestConstants.DefaultBrowserOptions();
@@ -34,7 +42,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should reject all promises when browser is closed"
+                "should reject all promises when browser is closed",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldRejectAllPromisesWhenBrowserIsClosed()
@@ -55,7 +64,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should reject if executable path is invalid"
+                "should reject if executable path is invalid",
+                Timeout = 30_000
             )
         ]
         public void ShouldRejectIfExecutablePathIsInvalid()
@@ -79,7 +89,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "throws an error if executable path is not valid with pipe=true"
+                "throws an error if executable path is not valid with pipe=true",
+                Timeout = 30_000
             )
         ]
         public void ThrowsAnErrorIfExecutablePathIsNotValidWithPipeTrue()
@@ -104,7 +115,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir option"
+                "userDataDir option",
+                Timeout = 30_000
             )
         ]
         public async Task UserDataDirOption()
@@ -125,7 +137,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir argument"
+                "userDataDir argument",
+                Timeout = 30_000
             )
         ]
         public async Task UserDataDirArgument()
@@ -160,7 +173,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir option should restore state"
+                "userDataDir option should restore state",
+                Timeout = 30_000
             )
         ]
         public async Task UserDataDirOptionShouldRestoreState()
@@ -207,7 +221,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir option should restore cookies"
+                "userDataDir option should restore cookies",
+                Timeout = 30_000
             )
         ]
         [Ignore("This mysteriously fails on Windows.")]
@@ -251,7 +266,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should return the default arguments"
+                "should return the default arguments",
+                Timeout = 30_000
             )
         ]
         public void ShouldReturnTheDefaultArguments()
@@ -326,7 +342,12 @@ namespace PuppeteerSharp.Tests.LauncherTests
 
         [TestCase(false)]
         [TestCase(true)]
-        [PuppeteerTest("launcher.spec", "PuppeteerSharp", "chrome should be closed")]
+        [PuppeteerTest(
+            "launcher.spec",
+            "PuppeteerSharp",
+            "chrome should be closed",
+            Timeout = 30_000
+        )]
         public async Task ChromeShouldBeClosed(bool useDisposeAsync)
         {
             var options = TestConstants.DefaultBrowserOptions();
@@ -388,7 +409,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should filter out ignored default arguments in Chrome"
+                "should filter out ignored default arguments in Chrome",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldFilterOutIgnoredDefaultArguments()
@@ -408,7 +430,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should have default URL when launching browser"
+                "should have default URL when launching browser",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldHaveDefaultUrlWhenLaunchingBrowser()
@@ -426,7 +449,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should close browser with beforeunload page"
+                "should close browser with beforeunload page",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldCloseBrowserWithBeforeunloadPage()
@@ -447,7 +471,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should have custom URL when launching browser"
+                "should have custom URL when launching browser",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldHaveCustomUrlWhenLaunchingBrowser()
@@ -472,7 +497,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should set the default viewport"
+                "should set the default viewport",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSetTheDefaultViewport()
@@ -497,7 +523,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should disable the default viewport"
+                "should disable the default viewport",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldDisableTheDefaultViewport()
@@ -515,7 +542,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should take fullPage screenshots when defaultViewport is null"
+                "should take fullPage screenshots when defaultViewport is null",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldTakeFullPageScreenshotsWhenDefaultViewportIsNull()
@@ -532,7 +560,15 @@ namespace PuppeteerSharp.Tests.LauncherTests
             );
         }
 
-        [Test, PuppeteerTest("launcher.spec", "PuppeteerSharp", "should support custom websocket")]
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should support custom websocket",
+                Timeout = 30_000
+            )
+        ]
         public async Task ShouldSupportCustomWebSocket()
         {
             var options = TestConstants.DefaultBrowserOptions();
@@ -558,7 +594,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Browser.close",
-                "should support custom transport"
+                "should support custom transport",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSupportCustomTransport()
@@ -582,7 +619,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir option restores preferences"
+                "userDataDir option restores preferences",
+                Timeout = 30_000
             )
         ]
         public async Task UserDataDirOptionRestoresPreferences()
@@ -626,7 +664,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "can launch and close the browser"
+                "can launch and close the browser",
+                Timeout = 30_000
             )
         ]
         public async Task CanLaunchAndCloseTheBrowser()
@@ -643,7 +682,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "tmp profile should be cleaned up"
+                "tmp profile should be cleaned up",
+                Timeout = 30_000
             )
         ]
         public async Task TmpProfileShouldBeCleanedUp()
@@ -672,7 +712,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "userDataDir argument with non-existent dir"
+                "userDataDir argument with non-existent dir",
+                Timeout = 30_000
             )
         ]
         public async Task UserDataDirArgumentWithNonExistentDir()
@@ -713,7 +754,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should filter out ignored default argument in Firefox"
+                "should filter out ignored default argument in Firefox",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldFilterOutIgnoredDefaultArgumentInFirefox()
@@ -733,7 +775,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should pass the timeout parameter to browser.waitForTarget"
+                "should pass the timeout parameter to browser.waitForTarget",
+                Timeout = 30_000
             )
         ]
         public void ShouldPassTheTimeoutParameterToBrowserWaitForTarget()
@@ -751,7 +794,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should work with timeout = 0"
+                "should work with timeout = 0",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldWorkWithTimeoutEqualTo0()
@@ -770,7 +814,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should launch Chrome properly with --no-startup-window and waitForInitialPage=false"
+                "should launch Chrome properly with --no-startup-window and waitForInitialPage=false",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldLaunchChromeProperlyWithNoStartupWindowAndWaitForInitialPageFalse()
@@ -792,7 +837,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should support targetFilter option in puppeteer.launch"
+                "should support targetFilter option in puppeteer.launch",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSupportTargetFilterOptionInPuppeteerLaunch()
@@ -817,7 +863,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.executablePath",
-                "returns executablePath for channel"
+                "returns executablePath for channel",
+                Timeout = 30_000
             )
         ]
         public void ReturnsExecutablePathForChannel()
@@ -841,7 +888,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.executablePath when executable path is configured",
-                "its value is used"
+                "its value is used",
+                Timeout = 30_000
             )
         ]
         public void WhenExecutablePathIsConfiguredItsValueIsUsed()
@@ -860,7 +908,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "can launch multiple instances without node warnings"
+                "can launch multiple instances without node warnings",
+                Timeout = 30_000
             )
         ]
         public async Task CanLaunchMultipleInstancesWithoutWarnings()
@@ -888,7 +937,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.launch",
-                "should set the debugging port"
+                "should set the debugging port",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSetTheDebuggingPort()
@@ -910,7 +960,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.executablePath",
-                "should work"
+                "should work",
+                Timeout = 30_000
             )
         ]
         public void ExecutablePathShouldWork()

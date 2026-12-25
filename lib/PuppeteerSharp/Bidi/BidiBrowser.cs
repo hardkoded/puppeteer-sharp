@@ -34,6 +34,7 @@ using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
 using WebDriverBiDi;
 using WebDriverBiDi.Session;
+using CdpConnection = PuppeteerSharp.Cdp.Connection;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -116,7 +117,12 @@ public class BidiBrowser : Browser
 
     internal override ProtocolType Protocol => ProtocolType.WebdriverBiDi;
 
-    // TODO: Implement
+    /// <summary>
+    /// Gets or sets the CDP connection the browser is driven through, when BiDi runs over CDP.
+    /// </summary>
+    internal CdpConnection CdpConnection { get; set; }
+
+    // TODO: Implement. Only BidiCdpSession uses CdpConnection so far.
     internal bool CdpSupported => false;
 
     internal string BrowserVersion => BrowserCore.Session.Info.Capabilities.BrowserVersion;

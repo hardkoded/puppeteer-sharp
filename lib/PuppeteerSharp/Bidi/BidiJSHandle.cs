@@ -51,7 +51,7 @@ internal class BidiJSHandle(RemoteValue value, BidiRealm realm) : JSHandle
         }
     }
 
-    internal string Id => (RemoteValue as IObjectReferenceRemoteValue)?.Handle;
+    internal override string Id => (RemoteValue as IObjectReferenceRemoteValue)?.Handle;
 
     internal override Realm Realm { get; } = realm;
 

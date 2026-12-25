@@ -48,7 +48,9 @@ namespace PuppeteerSharp.PageAccessibility
                         "DOM.describeNode",
                         new DomDescribeNodeRequest
                         {
-                            ObjectId = ((ICdpHandle)options.Root).RemoteObject.ObjectId,
+                            ObjectId = options.Root is ICdpHandle cdpRoot
+                                ? cdpRoot.RemoteObject.ObjectId
+                                : ((JSHandle)options.Root).Id,
                         }
                     )
                     .ConfigureAwait(false);
@@ -128,14 +130,14 @@ namespace PuppeteerSharp.PageAccessibility
                     {
                         var frame = await handle.ContentFrameAsync().ConfigureAwait(false);
 
-                        if (frame is not CdpFrame cdpFrame)
+                        if (frame is not Frame childFrame)
                         {
                             return;
                         }
 
                         // Scope `Root` to the originating frame; child frames snapshot
                         // their own full subtrees.
-                        var iframeSnapshot = await cdpFrame
+                        var iframeSnapshot = await childFrame
                             .Accessibility.SnapshotAsync(
                                 new AccessibilitySnapshotOptions
                                 {

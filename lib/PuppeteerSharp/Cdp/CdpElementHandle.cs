@@ -64,7 +64,7 @@ public class CdpElementHandle : ElementHandle, ICdpHandle
     internal override CustomQuerySelectorRegistry CustomQuerySelectorRegistry =>
         CustomQuerySelectorRegistry.Default;
 
-    internal string Id => RemoteObject.ObjectId;
+    internal override string Id => RemoteObject.ObjectId;
 
     /// <inheritdoc/>
     protected override Page Page => _cdpFrame.FrameManager.Page;

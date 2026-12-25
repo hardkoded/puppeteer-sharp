@@ -104,9 +104,11 @@ namespace PuppeteerSharp.QueryHandlers
                 }
 
                 _queryHandlers.Add(name, (registerScript, internalHandler));
-            }
 
-            ScriptInjector.Default.Append(registerScript);
+                // Upstream is single-threaded. Here the registry and the injector have to change
+                // together, or a concurrent unregister can leave the amendment behind.
+                ScriptInjector.Default.Append(registerScript);
+            }
         }
 
         internal (
@@ -198,19 +200,13 @@ namespace PuppeteerSharp.QueryHandlers
 
         internal void UnregisterCustomQueryHandler(string name)
         {
-            string registerScript = null;
             lock (_lock)
             {
                 if (_queryHandlers.TryGetValue(name, out var handler))
                 {
-                    registerScript = handler.RegisterScript;
+                    ScriptInjector.Default.Pop(handler.RegisterScript);
                     _queryHandlers.Remove(name);
                 }
-            }
-
-            if (registerScript != null)
-            {
-                ScriptInjector.Default.Pop(registerScript);
             }
         }
 

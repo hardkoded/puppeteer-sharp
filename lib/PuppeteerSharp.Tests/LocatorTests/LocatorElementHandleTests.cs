@@ -104,5 +104,45 @@ namespace PuppeteerSharp.Tests.LocatorTests
 
             Assert.That(((JSHandle)button).Disposed, Is.False);
         }
+
+        [Test]
+        public async Task ShouldNotDisposeTheWinningHandleWhenALosingBranchReturnsIt()
+        {
+            await Page.SetContentAsync("<div>test</div><button>test</button>");
+            var shared = await Page.QuerySelectorAsync("div");
+            var button = await Page.QuerySelectorAsync("button");
+            var entered = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+
+            // Continuations run inline on purpose. The losing branch maps a caller-owned
+            // handle, so it has no input to release asynchronously and completing this
+            // task also completes it.
+            var release = new TaskCompletionSource<IJSHandle>();
+
+            var winner = await Locator
+                .Race(
+                    Page.Locator("div")
+                        .MapHandle(async _ =>
+                        {
+                            await entered.Task;
+                            return shared;
+                        }),
+                    button
+                        .AsLocator()
+                        .MapHandle(_ =>
+                        {
+                            entered.TrySetResult(true);
+                            return release.Task;
+                        })
+                )
+                .WaitHandleAsync();
+
+            // A thread pool thread has no synchronization context to defer the continuations.
+            await Task.Run(() => release.SetResult(shared));
+
+            Assert.That(winner, Is.SameAs(shared));
+            Assert.That(((JSHandle)winner).Disposed, Is.False);
+        }
     }
 }

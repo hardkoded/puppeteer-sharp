@@ -12,7 +12,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "should open devtools when \"devtools: true\" option is given"
+                "should open devtools when \"devtools: true\" option is given",
+                Timeout = 20_000
             )
         ]
         public async Task ShouldOpenDevtoolsWhenDevtoolsTrueOptionIsGiven()
@@ -27,7 +28,15 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             );
         }
 
-        [Test, PuppeteerTest("devtools.spec", "DevTools", "should expose DevTools as a page")]
+        [
+            Test,
+            PuppeteerTest(
+                "devtools.spec",
+                "DevTools",
+                "should expose DevTools as a page",
+                Timeout = 20_000
+            )
+        ]
         public async Task ShouldExposeDevToolsAsAPage()
         {
             var headfulOptions = TestConstants.DefaultBrowserOptions();
@@ -50,7 +59,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "target.page() should return a DevTools page if custom isPageTarget is provided"
+                "target.page() should return a DevTools page if custom isPageTarget is provided",
+                Timeout = 20_000
             )
         ]
         public async Task TargetPageShouldReturnADevToolsPageIfCustomIsPageTargetIsProvided()
@@ -86,7 +96,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "browser.pages() should return a DevTools page if handleDevToolsAsPage is provided in connect()"
+                "browser.pages() should return a DevTools page if handleDevToolsAsPage is provided in connect()",
+                Timeout = 20_000
             )
         ]
         public async Task BrowserPagesShouldReturnADevToolsPageIfHandleDevToolsAsPageIsProvidedInConnect()
@@ -124,7 +135,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "browser.pages() should return a DevTools page if handleDevToolsAsPage is provided in launch()"
+                "browser.pages() should return a DevTools page if handleDevToolsAsPage is provided in launch()",
+                Timeout = 20_000
             )
         ]
         public async Task BrowserPagesShouldReturnADevToolsPageIfHandleDevToolsAsPageIsProvidedInLaunch()
@@ -153,7 +165,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "target.page() should return Page when calling asPage on DevTools target"
+                "target.page() should return Page when calling asPage on DevTools target",
+                Timeout = 20_000
             )
         ]
         public async Task TargetPageShouldReturnADevToolsPageIfAsPageIsUsed()
@@ -179,7 +192,12 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
 
         [
             Test,
-            PuppeteerTest("devtools.spec", "DevTools", "should support opening DevTools on a page")
+            PuppeteerTest(
+                "devtools.spec",
+                "DevTools",
+                "should support opening DevTools on a page",
+                Timeout = 20_000
+            )
         ]
         public async Task ShouldSupportOpeningDevToolsOnAPage()
         {
@@ -198,7 +216,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools",
-                "should retrun same object when calling openDevTools twice"
+                "should retrun same object when calling openDevTools twice",
+                Timeout = 20_000
             )
         ]
         public async Task ShouldReturnSameObjectWhenCallingOpenDevToolsTwice()
@@ -219,7 +238,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools > hasDevTools",
-                "should report correctly after DevTools is opened"
+                "should report correctly after DevTools is opened",
+                Timeout = 20_000
             )
         ]
         public async Task HasDevToolsShouldReportCorrectlyAfterDevToolsIsOpened()
@@ -240,7 +260,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools > hasDevTools",
-                "should report when DevTools is attached by default"
+                "should report when DevTools is attached by default",
+                Timeout = 20_000
             )
         ]
         public async Task HasDevToolsShouldReportWhenDevToolsIsAttachedByDefault()
@@ -259,7 +280,8 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             PuppeteerTest(
                 "devtools.spec",
                 "DevTools > hasDevTools",
-                "should report when DevTools has been attached to a page with devtools:false"
+                "should report when DevTools has been attached to a page with devtools:false",
+                Timeout = 20_000
             )
         ]
         public async Task HasDevToolsShouldReportWhenDevToolsHasBeenAttachedToAPageWithDevtoolsFalse()

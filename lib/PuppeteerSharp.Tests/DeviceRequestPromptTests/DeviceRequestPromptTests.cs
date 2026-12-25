@@ -19,6 +19,8 @@ public class DeviceRequestPromptTests : PuppeteerPageBaseTest
         ];
     }
 
+    // Upstream sets a 1 s timeout here. It is too short for the first HTTPS navigation of a new
+    // browser on a Windows runner, so this test has the default timeout.
     [Test, PuppeteerTest("device-request-prompt.spec", "device request prompt", "does not crash")]
     public void DoesNotCrash()
     {

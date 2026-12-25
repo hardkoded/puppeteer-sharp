@@ -8,6 +8,7 @@ using System.Text.Json;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
+using NUnit.Framework.Internal.Commands;
 using PuppeteerSharp.Helpers.Json;
 using PuppeteerSharp.Nunit.TestExpectations;
 
@@ -17,8 +18,11 @@ namespace PuppeteerSharp.Nunit
     /// Enables decorating test facts with information about the corresponding test in the upstream repository.
     /// </summary>
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-    public class PuppeteerTestAttribute : NUnitAttribute, IApplyToTest
+    public class PuppeteerTestAttribute : NUnitAttribute, IApplyToTest, IWrapTestMethod
     {
+        // The timeouts of upstream's .mocharc.js.
+        private static readonly int DefaultTimeout = OperatingSystem.IsWindows() ? 30_000 : 15_000;
+
         private static TestExpectation[] _localExpectations;
         private static TestExpectation[] _canaryExpectations;
         private static TestExpectation[] _upstreamExpectations;
@@ -92,8 +96,31 @@ namespace PuppeteerSharp.Nunit
         /// </summary>
         public string Describe { get; }
 
+        /// <summary>
+        /// Timeout of the test method in milliseconds. Set it when the upstream test calls <c>this.timeout</c>.
+        /// </summary>
+        public int Timeout { get; set; } = DefaultTimeout;
+
         public override string ToString() =>
             Describe == null ? $"[FileName] {TestName}" : $"[{FileName}] {Describe} {TestName}";
+
+        /// <inheritdoc/>
+        public TestCommand Wrap(TestCommand command)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+
+            // A method can have several of these attributes. It gets one timeout, the longest.
+            if (command is TestTimeoutCommand)
+            {
+                return command;
+            }
+
+            var timeout = command
+                .Test.Method.GetCustomAttributes<PuppeteerTestAttribute>(true)
+                .Max(attribute => attribute.Timeout);
+
+            return new TestTimeoutCommand(command, timeout);
+        }
 
         public void ApplyToTest(Test test)
         {

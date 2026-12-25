@@ -95,6 +95,7 @@ The library uses a base class pattern with protocol-specific implementations:
 - Headless mode variations (headless, headful, headless-shell)
 - Local and upstream expectation merging
 - Tests should always match the code in upstream. Tests should never be changed to match the code local code.
+- Every test method has a timeout, as in upstream's `.mocharc.js`: 15 s, 30 s on Windows, none with a debugger attached. When the upstream test or its `describe` calls `this.timeout(N)`, set `Timeout = N` on `PuppeteerTest`. `test.runsettings` has a longer `DefaultTimeout` as a backstop for a hung `SetUp` or `TearDown`.
 
 **IMPORTANT: Test Expectations Files Rules:**
 - `TestExpectations.upstream.json`: This file should NEVER be edited unless syncing with the upstream Puppeteer project. It contains expectations that match the upstream Puppeteer test expectations.
@@ -129,6 +130,10 @@ If you are fixing one single test, then you must run the entire test suite to co
 ## Testing & Debugging
 
 When investigating flaky tests, always look for root causes (race conditions, non-deterministic ordering like ConcurrentDictionary enumeration, frame ordering assumptions) rather than skipping the test or adding it to expected failures.
+
+### Known flake: headful Chrome quits after its last page closes
+
+`ShouldKeepConnectedAfterTheLastPageIsClosed` can fail on headful Linux with `Failed to open a new tab` or `Target closed`. Chrome itself quits when its last window closes, so the test passes only if `NewPageAsync` reaches the browser first. Upstream Puppeteer fails the same way with the same Chrome binary, and relies on retries. Keep the test and page-close behavior as upstream has them: do not change the test, add a launch argument, or add a Linux expectation (issue #4132). Re-run the job if every retry fails.
 
 ## Continuous improvement
 

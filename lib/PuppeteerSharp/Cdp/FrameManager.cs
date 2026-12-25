@@ -338,19 +338,73 @@ namespace PuppeteerSharp.Cdp
                             .ToArray()
                         : Array.Empty<Task>();
 
+                // The target of an out-of-process frame can attach before the frame is known,
+                // for example while the events of the parent session wait for the frame tree of
+                // another out-of-process frame. The scripts cannot wait for the frame, because the
+                // target resumes as soon as this method yields, so they are sent to the session of
+                // the target. Deliberately unlike upstream, which skips them.
+                var isFrameUnknown = frame == null && client != Client;
+                var earlyScripts = isFrameUnknown
+                    ? _scriptsToEvaluateOnNewDocument
+                        .Values.Select(script =>
+                            (
+                                Script: script,
+                                Task: client.SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
+                                    "Page.addScriptToEvaluateOnNewDocument",
+                                    new PageAddScriptToEvaluateOnNewDocumentRequest
+                                    {
+                                        Source = script.Source,
+                                    }
+                                )
+                            )
+                        )
+                        .ToArray()
+                    : [];
+
                 await pageEnableTask.ConfigureAwait(false);
 
                 var getFrameTreeTask = client.SendAsync<PageGetFrameTreeResponse>(
                     "Page.getFrameTree"
                 );
                 await Task.WhenAll(
-                        new Task[] { getFrameTreeTask, autoAttachTask }.Concat(preloadScriptTasks)
+                        new Task[] { getFrameTreeTask, autoAttachTask }
+                            .Concat(preloadScriptTasks)
+                            .Concat(earlyScripts.Select(script => script.Task))
                     )
                     .ConfigureAwait(false);
 
                 _frameTreeHandled.TrySetResult(true);
                 await HandleFrameTreeAsync(client, getFrameTreeTask.Result.FrameTree)
                     .ConfigureAwait(false);
+
+                if (isFrameUnknown)
+                {
+                    // The frame tree of the target has made the frame known.
+                    frame = GetFrame(getFrameTreeTask.Result.FrameTree.Frame.Id);
+
+                    if (frame != null)
+                    {
+                        foreach (var (script, task) in earlyScripts)
+                        {
+                            script.SetIdForFrame(frame, task.Result.Identifier);
+
+                            // A removal that ran before the identifier was stored skipped this frame.
+                            if (!_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
+                            {
+                                await RemoveScriptFromFrameAsync(frame, task.Result.Identifier)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+
+                        // Adds the scripts that were registered after the target attached.
+                        await Task.WhenAll(
+                                _scriptsToEvaluateOnNewDocument.Values.Select(script =>
+                                    frame.AddPreloadScriptAsync(script)
+                                )
+                            )
+                            .ConfigureAwait(false);
+                    }
+                }
 
                 var tasks = new List<Task>
                 {
@@ -384,9 +438,22 @@ namespace PuppeteerSharp.Cdp
 
                 if (frame != null)
                 {
+                    // AddExposedFunctionBindingAsync skips a frame that has not reported that it
+                    // started loading. An out-of-process frame has a document to load, and its
+                    // preload scripts define the functions, so only the CDP bindings are missing.
+                    // Deliberately unlike upstream, which skips the bindings too.
+                    var isNotStarted = client != Client && !frame.HasStartedLoading;
                     await Task.WhenAll(
                             _bindings.Select(binding =>
-                                frame.AddExposedFunctionBindingAsync(binding)
+                                isNotStarted
+                                    ? client.SendAsync(
+                                        "Runtime.addBinding",
+                                        new RuntimeAddBindingRequest
+                                        {
+                                            Name = BindingUtils.CdpBindingPrefix + binding.Name,
+                                        }
+                                    )
+                                    : frame.AddExposedFunctionBindingAsync(binding)
                             )
                         )
                         .ConfigureAwait(false);
@@ -1075,6 +1142,23 @@ namespace PuppeteerSharp.Cdp
                 )
                 .ConfigureAwait(false);
         }
+
+        private Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
+            frame
+                .Client.SendAsync(
+                    "Page.removeScriptToEvaluateOnNewDocument",
+                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
+                )
+                .ContinueWith(
+                    task =>
+                    {
+                        if (task.IsFaulted)
+                        {
+                            _logger.ErrorMessage(task.Exception?.ToString());
+                        }
+                    },
+                    TaskScheduler.Default
+                );
 
         private async Task CreateIsolatedWorldAsync(CDPSession session, string name)
         {

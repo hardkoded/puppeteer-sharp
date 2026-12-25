@@ -7,17 +7,20 @@ namespace PuppeteerSharp.Tests
         [PuppeteerTest(
             "navigation.spec",
             "Page.goto",
-            "should not leak listeners during navigation"
+            "should not leak listeners during navigation",
+            Timeout = 25_000
         )]
         [PuppeteerTest(
             "navigation.spec",
             "Page.goto",
-            "should not leak listeners during bad navigation"
+            "should not leak listeners during bad navigation",
+            Timeout = 25_000
         )]
         [PuppeteerTest(
             "navigation.spec",
             "Page.goto",
-            "should not leak listeners during navigation of 11 pages"
+            "should not leak listeners during navigation of 11 pages",
+            Timeout = 25_000
         )]
         // The listener counts (FrameEvent.FrameDetached listenerCount, getEventListeners on an AbortSignal) have no C# equivalent: events are not counted and CancellationToken has no listener list
         [PuppeteerTest(
@@ -38,12 +41,14 @@ namespace PuppeteerSharp.Tests
         [PuppeteerTest(
             "launcher.spec",
             "Launcher specs Puppeteer Puppeteer.launch",
-            "should report the correct product"
+            "should report the correct product",
+            Timeout = 30_000
         )] //We don't use the product in this way
         [PuppeteerTest(
             "launcher.spec",
             "Launcher specs Puppeteer Puppeteer.launch",
-            "falls back to launching chrome if there is an unknown product but logs a warning"
+            "falls back to launching chrome if there is an unknown product but logs a warning",
+            Timeout = 30_000
         )]
         [PuppeteerTest("tracing.spec", "Tracing", "should return null in case of Buffer error")]
         [PuppeteerTest(
@@ -216,13 +221,15 @@ namespace PuppeteerSharp.Tests
         [PuppeteerTest(
             "launcher.spec",
             "Launcher specs Puppeteer Puppeteer.launch",
-            "should not allow setting debuggingPort and pipe"
+            "should not allow setting debuggingPort and pipe",
+            Timeout = 30_000
         )]
         // AbortSignal is a JS concept; C# uses CancellationToken which is not yet wired into LaunchAsync
         [PuppeteerTest(
             "launcher.spec",
             "Launcher specs Puppeteer Puppeteer.launch",
-            "should support the AbortSignal"
+            "should support the AbortSignal",
+            Timeout = 30_000
         )]
         // fromAbortSignal is an rxjs Observable helper over AbortSignal. C# uses CancellationToken, whose registration already runs at once when the token is cancelled (see #3763)
         [PuppeteerTest(

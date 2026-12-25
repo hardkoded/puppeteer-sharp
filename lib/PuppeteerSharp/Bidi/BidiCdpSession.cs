@@ -20,24 +20,34 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
+#if !CDP_ONLY
+
 using System;
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-
-#if !CDP_ONLY
+using PuppeteerSharp.Bidi.Core;
+using PuppeteerSharp.Helpers.Json;
+using WebDriverBiDi;
 
 namespace PuppeteerSharp.Bidi;
 
 /// <inheritdoc />
 public class BidiCdpSession : CDPSession
 {
+    private const string CdpNotSupportedMessage =
+        "CDP support is required for this feature. The current browser does not support CDP.";
+
     // I don't like the idea of having this static field. But this is the original implementation.
     private static readonly ConcurrentDictionary<string, BidiCdpSession> _sessions = new();
+
+    private readonly object _sessionIdLock = new();
+    private Task<string> _sessionIdTask;
+    private volatile bool _detached;
 
     internal BidiCdpSession(BidiFrame bidiFrame, ILoggerFactory loggerFactory)
     {
@@ -49,7 +59,11 @@ public class BidiCdpSession : CDPSession
     public override ILoggerFactory LoggerFactory { get; }
 
     /// <inheritdoc />
-    public override bool Detached { get; }
+    public override bool Detached => _detached;
+
+    /// <inheritdoc />
+    public override string Id =>
+        _sessionIdTask?.Status == TaskStatus.RanToCompletion ? _sessionIdTask.Result : string.Empty;
 
     internal static IEnumerable<BidiCdpSession> Sessions => _sessions.Values;
 
@@ -57,19 +71,69 @@ public class BidiCdpSession : CDPSession
 
     internal BidiFrame Frame { get; set; }
 
+    private bool CdpSupported => Frame.BidiPage.BidiBrowser.CdpConnection != null;
+
     /// <inheritdoc />
-    public override Task<JsonElement?> SendAsync(
+    public override async Task<JsonElement?> SendAsync(
         string method,
         object args = null,
         bool waitForCallback = true,
         CommandOptions options = null
-    ) =>
-        throw new PuppeteerException(
-            "CDP support is required for this feature. The current browser does not support CDP."
-        );
+    )
+    {
+        if (!CdpSupported)
+        {
+            throw new PuppeteerException(CdpNotSupportedMessage);
+        }
+
+        if (Detached)
+        {
+            throw new TargetClosedException(
+                $"Protocol error ({method}): Session closed. Most likely the page has been closed.",
+                CloseReason
+            );
+        }
+
+        var task = SendCommandAsync(method, args, options);
+
+        if (!waitForCallback)
+        {
+            _ = task.ContinueWith(
+                t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default
+            );
+            return null;
+        }
+
+        return await task.ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
-    public override Task DetachAsync() => throw new NotImplementedException();
+    public override async Task DetachAsync()
+    {
+        if (
+            !CdpSupported
+            || Frame.BidiPage.BidiBrowser.BrowserCore.Session.Driver.IsClosed
+            || Detached
+        )
+        {
+            return;
+        }
+
+        try
+        {
+            var sessionId = await GetSessionIdAsync().ConfigureAwait(false);
+            await Frame
+                .Client.SendAsync("Target.detachFromTarget", new { sessionId })
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            OnClose();
+        }
+    }
 
     /// <inheritdoc />
     public override void Close(string reason = null)
@@ -80,7 +144,71 @@ public class BidiCdpSession : CDPSession
 
     internal void OnClose()
     {
-        throw new NotImplementedException();
+        _sessions.TryRemove(Id, out _);
+        _detached = true;
+    }
+
+    private Task<string> GetSessionIdAsync()
+    {
+        lock (_sessionIdLock)
+        {
+            // A failed request is not cached, so the next command asks again.
+            if (_sessionIdTask is null || _sessionIdTask.IsFaulted || _sessionIdTask.IsCanceled)
+            {
+                _sessionIdTask = RequestSessionIdAsync();
+            }
+
+            return _sessionIdTask;
+        }
+    }
+
+    private async Task<string> RequestSessionIdAsync()
+    {
+        var result = await Frame
+            .BidiPage.BidiBrowser.Driver.ExecuteCommandAsync(
+                new GoogCdpGetSessionParameters(Frame.Id)
+            )
+            .ConfigureAwait(false);
+        _sessions[result.Session] = this;
+
+        // The frame can be closed while the request is pending, after its sessions were closed.
+        if (Frame.Detached)
+        {
+            _sessions.TryRemove(result.Session, out _);
+            _detached = true;
+        }
+
+        return result.Session;
+    }
+
+    private async Task<JsonElement?> SendCommandAsync(
+        string method,
+        object args,
+        CommandOptions options
+    )
+    {
+        try
+        {
+            var sessionId = await GetSessionIdAsync().ConfigureAwait(false);
+            JsonElement? parameters = null;
+            if (args != null)
+            {
+                using var document = JsonDocument.Parse(JsonHelper.SerializeToUtf8Bytes(args));
+                parameters = document.RootElement.Clone();
+            }
+
+            var result = await Frame
+                .BidiPage.BidiBrowser.Driver.ExecuteCommandAsync(
+                    new GoogCdpSendCommandParameters(method, parameters, sessionId),
+                    options?.Timeout > 0 ? TimeSpan.FromMilliseconds(options.Timeout) : null
+                )
+                .ConfigureAwait(false);
+            return result.Result;
+        }
+        catch (WebDriverBiDiException ex)
+        {
+            throw new PuppeteerException($"Protocol error ({method}): {ex.Message}", ex);
+        }
     }
 }
 

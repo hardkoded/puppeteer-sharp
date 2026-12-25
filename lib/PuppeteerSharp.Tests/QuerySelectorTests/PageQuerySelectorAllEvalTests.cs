@@ -76,7 +76,12 @@ namespace PuppeteerSharp.Tests.PageTests
 
         [
             Test,
-            PuppeteerTest("queryselector.spec", "Page.$$eval", "$$eval should handle many elements")
+            PuppeteerTest(
+                "queryselector.spec",
+                "Page.$$eval",
+                "$$eval should handle many elements",
+                Timeout = 25_000
+            )
         ]
         public async Task ShouldHandleManyElements()
         {

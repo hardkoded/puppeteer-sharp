@@ -12,14 +12,14 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
     {
         private static void Track<T>(ConcurrentQueue<T> queue, string url, T item)
         {
-            if (url.EndsWith("/duplicate.txt"))
+            if (url.EndsWith("/duplicate.css"))
             {
                 queue.Enqueue(item);
             }
         }
 
-        // Firefox BiDi raises the Request event once for both fetches, other browsers twice.
-        // Either way the interceptor's decision has to reach both of them.
+        // Firefox BiDi raises the Request event once for both stylesheet requests, other browsers may
+        // raise it more often. Either way the interceptor's decision has to reach all of them.
         [TestCase("abort", "aborted")]
         [TestCase("respond", "mocked")]
         [TestCase("continue", "overridden")]
@@ -32,20 +32,22 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             {
                 context.Response.ContentType = "text/html";
                 return context.Response.WriteAsync(
-                    @"<img src='slow.png'><script>
-                            window.results = Promise.all([1, 2].map(() =>
-                                fetch('duplicate.txt', { cache: 'no-store' })
-                                    .then(response => response.text(), () => 'aborted')
-                            ));
-                        </script>"
+                    @"<script>
+                            window.results = [];
+                            function load(link) { results.push(link.sheet.cssRules[0].selectorText.slice(1)); }
+                        </script>
+                        <link rel='stylesheet' href='duplicate.css' onload='load(this)' onerror='results.push(""aborted"")'>
+                        <link rel='stylesheet' href='duplicate.css' onload='load(this)' onerror='results.push(""aborted"")'>"
                 );
             });
-            // Holds the load event, so both fetches happen while the navigation is in progress.
-            Server.SetRoute("/slow.png", _ => Task.Delay(1000));
-            Server.SetRoute("/duplicate.txt", context =>
+            Server.SetRoute("/duplicate.css", context =>
             {
+                context.Response.ContentType = "text/css";
+                context.Response.Headers["Cache-Control"] = "no-store";
                 var header = context.Request.Headers["x-override"].ToString();
-                return context.Response.WriteAsync(header.Length == 0 ? "original" : header);
+                return context.Response.WriteAsync(
+                    "." + (header.Length == 0 ? "original" : header) + " {}"
+                );
             });
             var requests = new ConcurrentQueue<IRequest>();
             var responses = new ConcurrentQueue<IResponse>();
@@ -56,7 +58,7 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request =>
             {
-                if (!request.Url.EndsWith("/duplicate.txt"))
+                if (!request.Url.EndsWith("/duplicate.css"))
                 {
                     return request.ContinueAsync();
                 }
@@ -65,7 +67,12 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 {
                     "abort" => request.AbortAsync(),
                     "respond" => request.RespondAsync(
-                        new ResponseData { Status = HttpStatusCode.OK, Body = "mocked" }
+                        new ResponseData
+                        {
+                            Status = HttpStatusCode.OK,
+                            ContentType = "text/css",
+                            Body = ".mocked {}",
+                        }
                     ),
                     _ => request.ContinueAsync(
                         new Payload
@@ -93,26 +100,29 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
         [Test]
         public async Task ShouldInterceptTheSameUrlSeparatelyForEachFrame()
         {
-            const string FetchScript =
-                "<script>fetch('duplicate.txt', { cache: 'no-store' })</script>";
+            const string Stylesheet = "<link rel='stylesheet' href='duplicate.css'>";
             Server.SetRoute("/frames.html", context =>
             {
                 context.Response.ContentType = "text/html";
                 return context.Response.WriteAsync(
-                    "<iframe src='frame.html'></iframe>" + FetchScript
+                    "<iframe src='frame.html'></iframe>" + Stylesheet
                 );
             });
             Server.SetRoute("/frame.html", context =>
             {
                 context.Response.ContentType = "text/html";
-                return context.Response.WriteAsync(FetchScript);
+                return context.Response.WriteAsync(Stylesheet);
             });
-            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
+            Server.SetRoute("/duplicate.css", context =>
+            {
+                context.Response.ContentType = "text/css";
+                return context.Response.WriteAsync("p {}");
+            });
             var frames = new ConcurrentQueue<IFrame>();
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request =>
             {
-                if (request.Url.EndsWith("/duplicate.txt"))
+                if (request.Url.EndsWith("/duplicate.css"))
                 {
                     frames.Enqueue(request.Frame);
                 }
@@ -125,22 +135,77 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(frames.Distinct().Count(), Is.EqualTo(2));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ShouldRaiseEventsForEveryRepeatedFetchDuringNavigation(bool abort)
+        {
+            Server.SetRoute("/duplicates.html", context =>
+            {
+                context.Response.ContentType = "text/html";
+                return context.Response.WriteAsync(
+                    @"<img src='slow.png'><script>
+                            window.results = Promise.all([1, 2].map(() =>
+                                fetch('duplicate.css', { cache: 'no-store' }).catch(() => {})
+                            ));
+                        </script>"
+                );
+            });
+            // Holds the load event, so both fetches happen while the navigation is in progress.
+            Server.SetRoute("/slow.png", _ => Task.Delay(1000));
+            Server.SetRoute("/duplicate.css", context => context.Response.WriteAsync("original"));
+            var requests = new ConcurrentQueue<IRequest>();
+            var outcomes = new ConcurrentQueue<IRequest>();
+            Page.Request += (_, e) => Track(requests, e.Request.Url, e.Request);
+            Page.RequestFinished += (_, e) => Track(outcomes, e.Request.Url, e.Request);
+            Page.RequestFailed += (_, e) => Track(outcomes, e.Request.Url, e.Request);
+            await Page.SetRequestInterceptionAsync(true);
+            Page.AddRequestInterceptor(request =>
+                abort && request.Url.EndsWith("/duplicate.css")
+                    ? request.AbortAsync()
+                    : request.ContinueAsync()
+            );
+
+            await Page.GoToAsync(TestConstants.ServerUrl + "/duplicates.html");
+            await Page.EvaluateExpressionAsync("window.results");
+
+            Assert.That(requests, Has.Count.EqualTo(2));
+            Assert.That(outcomes, Has.Count.EqualTo(2));
+        }
+
         [Test]
         public async Task ShouldRaiseRequestEventsForRepeatedRequestsAfterAReload()
         {
             var requests = new ConcurrentQueue<IRequest>();
             Page.Request += (_, e) => Track(requests, e.Request.Url, e.Request);
-            Server.SetRoute("/duplicate.txt", context => context.Response.WriteAsync("original"));
+            // A stylesheet that fails to load is requested again, a loaded one can be reused.
+            Server.SetRoute("/duplicate.css", context =>
+            {
+                context.Response.StatusCode = 404;
+                return Task.CompletedTask;
+            });
             await Page.GoToAsync(TestConstants.EmptyPage);
             await Page.ReloadAsync();
             await Page.SetRequestInterceptionAsync(true);
             Page.AddRequestInterceptor(request => request.ContinueAsync());
 
+            // One after the other, because a browser can share a single request between two links.
             await Page.EvaluateExpressionAsync(
-                @"Promise.all([1, 2].map(() => fetch('duplicate.txt', { cache: 'no-store' })))"
+                @"(async () => {
+                    for (let i = 0; i < 2; i++) {
+                        const link = document.createElement('link');
+                        link.rel = 'stylesheet';
+                        link.href = 'duplicate.css';
+                        await new Promise(resolve => {
+                            link.onerror = resolve;
+                            document.head.appendChild(link);
+                        });
+                        link.remove();
+                    }
+                })()"
             );
 
-            Assert.That(requests, Has.Count.EqualTo(2));
+            // Firefox BiDi may report each of them twice.
+            Assert.That(requests, Has.Count.GreaterThanOrEqualTo(2));
         }
     }
 }

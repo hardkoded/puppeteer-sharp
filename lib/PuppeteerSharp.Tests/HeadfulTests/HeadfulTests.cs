@@ -12,7 +12,8 @@ namespace PuppeteerSharp.Tests.HeadfulTests
             PuppeteerTest(
                 "headful.spec",
                 "headful tests HEADFUL",
-                "headless should be able to read cookies written by headful"
+                "headless should be able to read cookies written by headful",
+                Timeout = 20_000
             )
         ]
         public async Task HeadlessShouldBeAbleToReadCookiesWrittenByHeadful()

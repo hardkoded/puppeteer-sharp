@@ -198,10 +198,7 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
             // request IDs for the same URL during navigation; on a cold load the phantom duplicate
             // can report fromCache=true even though the real request was served from the network.
             // Reporting that phantom would wrongly mark the resource as served from cache.
-            if (
-                _request.RequestEventEmitted
-                && _request.BidiPage.TryMarkCacheEventFired(_request.DeduplicationKey)
-            )
+            if (_request.RequestEventEmitted && _request.BidiPage.TryMarkCacheEventFired(_request))
             {
                 ((Page)_request.Frame.Page).OnRequestServedFromCache(
                     new RequestEventArgs(_request)

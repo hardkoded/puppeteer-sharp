@@ -26,8 +26,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.QueryHandlers;
+using WebDriverBiDi.Script;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -88,6 +90,38 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
         return _puppeteerUtil;
     }
 
+    internal override async Task<IElementHandle> AdoptBackendNodeAsync(object backendNodeId)
+    {
+        var response = await frame
+            .Client.SendAsync<DomResolveNodeResponse>(
+                "DOM.resolveNode",
+                new DomResolveNodeRequest
+                {
+                    BackendNodeId = backendNodeId,
+                    ExecutionContextId = await _realm
+                        .ResolveExecutionContextIdAsync()
+                        .ConfigureAwait(false),
+                }
+            )
+            .ConfigureAwait(false);
+        var objectId = response.Object.ObjectId;
+
+        try
+        {
+            // We need the sharedId, so we perform the following to obtain it.
+            return (IElementHandle)
+                await EvaluateFunctionHandleAsync(
+                        "element => element",
+                        new RemoteObjectReference(objectId)
+                    )
+                    .ConfigureAwait(false);
+        }
+        finally
+        {
+            await DisownAsync(objectId).ConfigureAwait(false);
+        }
+    }
+
     protected override void ThrowIfDetached()
     {
         if (Frame.Detached)
@@ -108,6 +142,18 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
             _puppeteerUtil = null;
             _bindingsInstalled = false;
         };
+    }
+
+    private async Task DisownAsync(string handleId)
+    {
+        try
+        {
+            await _realm.DisownAsync([handleId]).ConfigureAwait(false);
+        }
+        catch (WebDriverBiDi.WebDriverBiDiException)
+        {
+            // The page can be navigated or closed meanwhile, which already releases the handle.
+        }
     }
 
     private async Task InstallAriaBindingsAsync()
