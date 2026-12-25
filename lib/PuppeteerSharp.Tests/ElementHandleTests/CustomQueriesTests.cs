@@ -371,6 +371,25 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             Assert.That(await Page.QuerySelectorAsync("pierce/foo"), Is.Not.Null);
         }
 
+        // Not in upstream: XPathAsync and WaitForXPathAsync don't exist upstream.
+        [Test]
+        [Obsolete]
+        public async Task ShouldKeepXPathMethodsWhenACustomHandlerIsNamedXPath()
+        {
+            await Page.SetContentAsync("<div id='foo'></div>");
+            Browser.RegisterCustomQueryHandler(
+                "xpath",
+                new CustomQueryHandler { QueryOne = "() => null", QueryAll = "() => []" }
+            );
+
+            Assert.That(await Page.XPathAsync("//div"), Has.Length.EqualTo(1));
+            var body = await Page.QuerySelectorAsync("body");
+            Assert.That(await body.XPathAsync("//div"), Has.Length.EqualTo(1));
+#pragma warning disable CS0618 // WaitForXPathAsync is obsolete
+            Assert.That(await Page.WaitForXPathAsync("//div"), Is.Not.Null);
+#pragma warning restore CS0618
+        }
+
         // Not in upstream: a context that already holds PuppeteerUtil gets handlers registered later.
         [Test]
         public async Task ShouldUseAHandlerRegisteredAfterTheContextInjectedPuppeteerUtil()

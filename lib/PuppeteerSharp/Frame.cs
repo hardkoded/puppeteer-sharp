@@ -160,7 +160,10 @@ namespace PuppeteerSharp
                 xpath = $".{xpath}";
             }
 
-            return WaitForSelectorAsync($"xpath/{xpath}", options);
+            // Not an "xpath/" selector: a custom handler named "xpath" takes precedence over the built-in one.
+            return CustomQuerySelectorRegistry
+                .Default.InternalQueryHandlers["xpath"]
+                .WaitForAsync(this, null, xpath, options, WaitForFunctionPollingOption.Mutation);
         }
 
         /// <inheritdoc/>
