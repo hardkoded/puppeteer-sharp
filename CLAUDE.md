@@ -137,6 +137,10 @@ When investigating flaky tests, always look for root causes (race conditions, no
 
 `ShouldKeepConnectedAfterTheLastPageIsClosed` can fail on headful Linux with `Failed to open a new tab` or `Target closed`. Chrome itself quits when its last window closes, so the test passes only if `NewPageAsync` reaches the browser first. Upstream Puppeteer fails the same way with the same Chrome binary, and relies on retries. Keep the test and page-close behavior as upstream has them: do not change the test, add a launch argument, or add a Linux expectation (issue #4132). Re-run the job if every retry fails.
 
+### Known flake: Chrome can drop a click right after a cross-site navigation
+
+`ShouldEvaluateBeforeMouseEvent` can time out on any platform. The click reaches the page before the `Runtime.callFunctionOn` that adds the listener, so the promise never resolves. Upstream Puppeteer hangs the same way with the same Chrome binary (about 1 in 10 repeats), and relies on retries. Keep the test as upstream has it: do not add a wait or an expectation (issue #4142). Re-run the job if every retry fails.
+
 ## Continuous improvement
 
 Every time you find a code style error during builds, for instance rules failures like "SA1648". Update this document to include the new rule and a brief description of how the codebase adheres to it. This will help maintain a high standard of code quality and consistency throughout the project.
