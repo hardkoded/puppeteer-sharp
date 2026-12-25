@@ -20,30 +20,36 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
+using System;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using PuppeteerSharp.Cdp.Messaging;
 
 namespace PuppeteerSharp.Cdp;
 
 /// <summary>
 /// Represents a preload script that is added via Page.addScriptToEvaluateOnNewDocument.
-/// This tracks the CDP identifiers for the script across multiple frames,
+/// This tracks the CDP identifiers for the script across multiple sessions,
 /// since out-of-process frames get their own CDP session and identifier.
 /// </summary>
 internal class CdpPreloadScript
 {
-    private readonly ConditionalWeakTable<CdpFrame, StrongBox<string>> _frameToId = new();
+    // Upstream tracks an identifier per frame, and stores it once Chrome replies. A registration
+    // belongs to a session, though: a frame gets a new one when it moves out of process again.
+    // The pending task stops a second registration and lets a removal wait for the identifier.
+    private readonly ConditionalWeakTable<CDPSession, Lazy<Task<string>>> _sessionToId = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CdpPreloadScript"/> class.
     /// </summary>
-    /// <param name="mainFrame">The main frame where the script was first registered.</param>
+    /// <param name="mainSession">The session of the main frame where the script was first registered.</param>
     /// <param name="id">The CDP identifier returned by Page.addScriptToEvaluateOnNewDocument.</param>
     /// <param name="source">The source code of the script.</param>
-    internal CdpPreloadScript(CdpFrame mainFrame, string id, string source)
+    internal CdpPreloadScript(CDPSession mainSession, string id, string source)
     {
         Id = id;
         Source = source;
-        SetIdForFrame(mainFrame, id);
+        _sessionToId.Add(mainSession, new Lazy<Task<string>>(() => Task.FromResult(id)));
     }
 
     /// <summary>
@@ -60,28 +66,40 @@ internal class CdpPreloadScript
     internal string Source { get; }
 
     /// <summary>
-    /// Gets the CDP identifier for this script in the given frame.
+    /// Gets the CDP identifier for this script in the given session.
     /// </summary>
-    /// <param name="frame">The frame to look up.</param>
-    /// <returns>The CDP identifier, or null if not registered for this frame.</returns>
-    internal string GetIdForFrame(CdpFrame frame)
-    {
-        if (_frameToId.TryGetValue(frame, out var box))
-        {
-            return box.Value;
-        }
-
-        return null;
-    }
+    /// <param name="session">The session to look up.</param>
+    /// <returns>A task with the CDP identifier, or null if the script was not sent to this session.</returns>
+    internal Task<string> GetIdForSession(CDPSession session) =>
+        _sessionToId.TryGetValue(session, out var id) ? id.Value : null;
 
     /// <summary>
-    /// Sets the CDP identifier for this script in the given frame.
+    /// Registers this script in the given session, unless it was already sent to it.
     /// </summary>
-    /// <param name="frame">The frame to register.</param>
-    /// <param name="identifier">The CDP identifier for this frame.</param>
-    internal void SetIdForFrame(CdpFrame frame, string identifier)
+    /// <param name="session">The session.</param>
+    /// <returns>A task with the CDP identifier for this session.</returns>
+    internal Task<string> AddToSessionAsync(CDPSession session) =>
+        // Only the value that the table keeps is evaluated, so concurrent callers send one command.
+        _sessionToId.GetValue(session, key => new Lazy<Task<string>>(() => SendAsync(key))).Value;
+
+    private async Task<string> SendAsync(CDPSession session)
     {
-        _frameToId.Remove(frame);
-        _frameToId.Add(frame, new StrongBox<string>(identifier));
+        try
+        {
+            var response = await session
+                .SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
+                    "Page.addScriptToEvaluateOnNewDocument",
+                    new PageAddScriptToEvaluateOnNewDocumentRequest { Source = Source }
+                )
+                .ConfigureAwait(false);
+
+            return response.Identifier;
+        }
+        catch
+        {
+            // Nothing was registered, so a later call can try again.
+            _sessionToId.Remove(session);
+            throw;
+        }
     }
 }

@@ -318,26 +318,13 @@ public class CdpFrame : Frame
 
     internal async Task AddPreloadScriptAsync(CdpPreloadScript preloadScript)
     {
-        if (!IsOopFrame() && this != FrameManager.MainFrame)
+        // A frame that shares the session of its parent gets the script from that registration.
+        if (ParentFrame is CdpFrame parentFrame && Client == parentFrame.Client)
         {
             return;
         }
 
-        if (preloadScript.GetIdForFrame(this) != null)
-        {
-            return;
-        }
-
-        var response = await Client
-            .SendAsync<Messaging.PageAddScriptToEvaluateOnNewDocumentResponse>(
-                "Page.addScriptToEvaluateOnNewDocument",
-                new Messaging.PageAddScriptToEvaluateOnNewDocumentRequest
-                {
-                    Source = preloadScript.Source,
-                }
-            )
-            .ConfigureAwait(false);
-        preloadScript.SetIdForFrame(this, response.Identifier);
+        await preloadScript.AddToSessionAsync((CDPSession)Client).ConfigureAwait(false);
     }
 
     internal async Task AddExposedFunctionBindingAsync(Binding binding)

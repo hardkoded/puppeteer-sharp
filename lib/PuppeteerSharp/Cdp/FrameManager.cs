@@ -135,15 +135,15 @@ namespace PuppeteerSharp.Cdp
 
         internal async Task<NewDocumentScriptEvaluation> EvaluateOnNewDocumentAsync(string source)
         {
-            var mainFrame = (CdpFrame)MainFrame;
-            var response = await mainFrame
-                .Client.SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
+            var mainSession = (CDPSession)MainFrame.Client;
+            var response = await mainSession
+                .SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
                     "Page.addScriptToEvaluateOnNewDocument",
                     new PageAddScriptToEvaluateOnNewDocumentRequest { Source = source }
                 )
                 .ConfigureAwait(false);
 
-            var preloadScript = new CdpPreloadScript(mainFrame, response.Identifier, source);
+            var preloadScript = new CdpPreloadScript(mainSession, response.Identifier, source);
             _scriptsToEvaluateOnNewDocument.TryAdd(response.Identifier, preloadScript);
 
             await ForEachFrameAsync(frame => frame.AddPreloadScriptAsync(preloadScript))
@@ -163,17 +163,9 @@ namespace PuppeteerSharp.Cdp
 
             await Task.WhenAll(
                     GetFrames()
-                        .Select(frame =>
-                        {
-                            var cdpFrame = (CdpFrame)frame;
-                            var frameIdentifier = preloadScript.GetIdForFrame(cdpFrame);
-                            if (frameIdentifier == null)
-                            {
-                                return Task.CompletedTask;
-                            }
-
-                            return RemoveScriptFromFrameAsync(cdpFrame, frameIdentifier);
-                        })
+                        .Select(frame => (CDPSession)((CdpFrame)frame).Client)
+                        .Distinct()
+                        .Select(client => RemoveScriptFromSessionAsync(client, preloadScript))
                 )
                 .ConfigureAwait(false);
         }
@@ -325,21 +317,11 @@ namespace PuppeteerSharp.Cdp
                 // the target. Deliberately unlike upstream, which skips them.
                 var isFrameUnknown = frame == null && client != Client;
                 var earlyScripts = isFrameUnknown
-                    ? _scriptsToEvaluateOnNewDocument
-                        .Values.Select(script =>
-                            (
-                                Script: script,
-                                Task: client.SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
-                                    "Page.addScriptToEvaluateOnNewDocument",
-                                    new PageAddScriptToEvaluateOnNewDocumentRequest
-                                    {
-                                        Source = script.Source,
-                                    }
-                                )
-                            )
-                        )
-                        .ToArray()
+                    ? _scriptsToEvaluateOnNewDocument.Values.ToArray()
                     : [];
+                var earlyScriptTasks = earlyScripts
+                    .Select(script => (Task)script.AddToSessionAsync(client))
+                    .ToArray();
 
                 await pageEnableTask.ConfigureAwait(false);
 
@@ -349,7 +331,7 @@ namespace PuppeteerSharp.Cdp
                 await Task.WhenAll(
                         new Task[] { getFrameTreeTask, autoAttachTask }
                             .Concat(preloadScriptTasks)
-                            .Concat(earlyScripts.Select(script => script.Task))
+                            .Concat(earlyScriptTasks)
                     )
                     .ConfigureAwait(false);
 
@@ -364,14 +346,12 @@ namespace PuppeteerSharp.Cdp
 
                     if (frame != null)
                     {
-                        foreach (var (script, task) in earlyScripts)
+                        // A removal that ran before the frame was known skipped it.
+                        foreach (var script in earlyScripts)
                         {
-                            script.SetIdForFrame(frame, task.Result.Identifier);
-
-                            // A removal that ran before the identifier was stored skipped this frame.
                             if (!_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
                             {
-                                await RemoveScriptFromFrameAsync(frame, task.Result.Identifier)
+                                await RemoveScriptFromSessionAsync(client, script)
                                     .ConfigureAwait(false);
                             }
                         }
@@ -1115,22 +1095,35 @@ namespace PuppeteerSharp.Cdp
                 .ConfigureAwait(false);
         }
 
-        private Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
-            frame
-                .Client.SendAsync(
-                    "Page.removeScriptToEvaluateOnNewDocument",
-                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
-                )
-                .ContinueWith(
-                    task =>
-                    {
-                        if (task.IsFaulted)
+        private async Task RemoveScriptFromSessionAsync(
+            CDPSession client,
+            CdpPreloadScript preloadScript
+        )
+        {
+            var registration = preloadScript.GetIdForSession(client);
+            if (registration == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var identifier = await registration.ConfigureAwait(false);
+                await client
+                    .SendAsync(
+                        "Page.removeScriptToEvaluateOnNewDocument",
+                        new PageRemoveScriptToEvaluateOnNewDocumentRequest
                         {
-                            _logger.ErrorMessage(task.Exception?.ToString());
+                            Identifier = identifier,
                         }
-                    },
-                    TaskScheduler.Default
-                );
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.ErrorMessage(ex.ToString());
+            }
+        }
 
         private async Task CreateIsolatedWorldAsync(CDPSession session, string name)
         {
