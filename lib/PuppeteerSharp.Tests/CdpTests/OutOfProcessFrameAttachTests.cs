@@ -230,6 +230,23 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         Assert.That(await first, Is.Not.Empty);
     }
 
+    [Test]
+    public async Task ShouldNotSendAScriptThatWasRemoved()
+    {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test covers how CDP sessions are tracked.");
+        }
+
+        var session = (CDPSession)await Page.CreateCDPSessionAsync();
+        var script = new CdpPreloadScript(((CdpFrame)Page.MainFrame).CdpCDPSession, "main", "1");
+
+        script.MarkRemoved();
+
+        Assert.That(await script.AddToSessionAsync(session), Is.Null);
+        Assert.That(script.GetIdForSession(session), Is.Null);
+    }
+
     private Task NavigateChildAsync(string url) =>
         Page.EvaluateFunctionAsync(
             @"url => new Promise(resolve => {

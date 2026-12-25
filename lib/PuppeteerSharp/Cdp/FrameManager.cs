@@ -164,10 +164,15 @@ namespace PuppeteerSharp.Cdp
                 );
             }
 
+            preloadScript.MarkRemoved();
+
+            // Read before the frames: a session leaves this list only after its frame is known.
+            var unknownSessions = _sessionsOfUnknownFrames.Keys;
+
             await Task.WhenAll(
                     GetFrames()
                         .Select(frame => (CDPSession)((CdpFrame)frame).Client)
-                        .Concat(_sessionsOfUnknownFrames.Keys)
+                        .Concat(unknownSessions)
                         .Distinct()
                         .Select(client => RemoveScriptFromSessionAsync(client, preloadScript))
                 )
@@ -332,14 +337,7 @@ namespace PuppeteerSharp.Cdp
                     : [];
                 var earlyScriptTasks = earlyScripts
                     .Select(script => (Task)script.AddToSessionAsync(client))
-                    .ToList();
-
-                // A removal that ran while the scripts were being sent did not find them.
-                earlyScriptTasks.AddRange(
-                    earlyScripts
-                        .Where(script => !_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
-                        .Select(script => RemoveScriptFromSessionAsync(client, script))
-                );
+                    .ToArray();
 
                 await pageEnableTask.ConfigureAwait(false);
 

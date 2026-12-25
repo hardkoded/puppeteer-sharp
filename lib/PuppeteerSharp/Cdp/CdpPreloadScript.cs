@@ -38,6 +38,8 @@ internal class CdpPreloadScript
     // belongs to a session, though: a frame gets a new one when it moves out of process again.
     // The pending task stops a second registration and lets a removal wait for the identifier.
     private readonly ConditionalWeakTable<CDPSession, Lazy<Task<string>>> _sessionToId = new();
+    private readonly object _lock = new();
+    private bool _isRemoved;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CdpPreloadScript"/> class.
@@ -74,13 +76,36 @@ internal class CdpPreloadScript
         _sessionToId.TryGetValue(session, out var id) ? id.Value : null;
 
     /// <summary>
+    /// Stops further registrations. Those made before this call can be found by their session.
+    /// </summary>
+    internal void MarkRemoved()
+    {
+        lock (_lock)
+        {
+            _isRemoved = true;
+        }
+    }
+
+    /// <summary>
     /// Registers this script in the given session, unless it was already sent to it.
     /// </summary>
     /// <param name="session">The session.</param>
-    /// <returns>A task with the CDP identifier for this session.</returns>
-    internal Task<string> AddToSessionAsync(CDPSession session) =>
-        // Only the value that the table keeps is evaluated, so concurrent callers send one command.
-        _sessionToId.GetValue(session, key => new Lazy<Task<string>>(() => SendAsync(key))).Value;
+    /// <returns>A task with the CDP identifier for this session, or with null if the script was removed.</returns>
+    internal Task<string> AddToSessionAsync(CDPSession session)
+    {
+        lock (_lock)
+        {
+            if (_isRemoved)
+            {
+                return Task.FromResult<string>(null);
+            }
+
+            // Only the value that the table keeps is evaluated, so concurrent callers send one command.
+            return _sessionToId
+                .GetValue(session, key => new Lazy<Task<string>>(() => SendAsync(key)))
+                .Value;
+        }
+    }
 
     private async Task<string> SendAsync(CDPSession session)
     {
