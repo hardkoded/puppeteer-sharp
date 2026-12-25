@@ -193,23 +193,10 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
         {
             _request.FromMemoryCache = true;
 
-            // Only fire RequestServedFromCache for the canonical request that actually emitted the
-            // Request event. Firefox BiDi sends duplicate BeforeRequestSent events with different
-            // request IDs for the same URL during navigation; on a cold load the phantom duplicate
-            // can report fromCache=true even though the real request was served from the network.
-            // Reporting that phantom would wrongly mark the resource as served from cache.
-            if (_request.RequestEventEmitted && _request.BidiPage.TryMarkCacheEventFired(_request))
-            {
-                ((Page)_request.Frame.Page).OnRequestServedFromCache(
-                    new RequestEventArgs(_request)
-                );
-            }
+            ((Page)_request.Frame.Page).OnRequestServedFromCache(new RequestEventArgs(_request));
         }
 
-        if (!_request.IsResolvedAsDuplicate)
-        {
-            _request.BidiPage.OnResponse(new ResponseCreatedEventArgs(this));
-        }
+        _request.BidiPage.OnResponse(new ResponseCreatedEventArgs(this));
     }
 }
 

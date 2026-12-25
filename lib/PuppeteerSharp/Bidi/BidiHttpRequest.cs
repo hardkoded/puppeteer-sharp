@@ -40,12 +40,6 @@ namespace PuppeteerSharp.Bidi;
 public class BidiHttpRequest : Request<BidiHttpResponse>
 {
     private readonly Request _request;
-
-    // Set while this request owns its URL during a navigation and has not been resolved yet.
-    private RequestResolution _resolution;
-
-    // Set on a duplicate, which did not emit the Request event, until it is resolved.
-    private RequestResolution _canonicalResolution;
     private bool _authenticationHandled;
 
     private BidiHttpRequest(Request request, BidiFrame frame, BidiHttpRequest redirect)
@@ -119,26 +113,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
-    // Firefox sends a second request, with its own id, for a single stylesheet. It does not do that for
-    // other resources, so their repeated requests are real ones and raise their own events, as upstream does.
-    internal bool MayBeFirefoxDuplicate => _request.Destination == "style";
-
-    // Stylesheet requests sharing this key during a navigation are treated as Firefox duplicates.
-    internal string DeduplicationKey => $"{((BidiFrame)Frame).Id} {Method} {Url}";
-
-    // Whether the browser paused the request before sending it. IsBlocked changes later, for
-    // instance once a response arrives or an authentication challenge pauses the request.
-    internal bool WasBlockedBeforeSend { get; private set; }
-
-    // True only for the canonical request that actually emitted the Request event.
-    // Firefox sends duplicate (phantom) BeforeRequestSent events for the same URL during navigation;
-    // those phantoms are deduplicated and must not drive page-level events like RequestServedFromCache.
-    internal bool RequestEventEmitted { get; private set; }
-
-    // True for a duplicate that was resolved like its canonical request. The canonical request
-    // reports the outcome, so the duplicate raises no response, finished or failed events.
-    internal bool IsResolvedAsDuplicate { get; private set; }
-
     internal WebDriverBiDi.Network.FetchTimingInfo Timings => _request.Timings;
 
     internal ConcurrentDictionary<string, string> ExtraHttpHeaders => BidiPage.ExtraHttpHeaders;
@@ -188,40 +162,15 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                 isNavigationRequest
             ),
         };
-        request.WasBlockedBeforeSend = bidiRequest.IsBlocked;
         request.Initialize();
         return request;
     }
 
     internal Task<byte[]> GetResponseContentAsync() => _request.GetResponseContentAsync();
 
-    internal override Task FinalizeInterceptionsAsync()
-    {
-        var canonicalResolution = _canonicalResolution;
-        if (canonicalResolution == null)
-        {
-            return base.FinalizeInterceptionsAsync();
-        }
-
-        _canonicalResolution = null;
-
-        // Firefox phantom requests never raise the Request event, so no handler will ever
-        // resolve them. This must not be awaited: it would hold the interception queue until
-        // the user resolves the canonical request.
-        if (CanBeIntercepted())
-        {
-            _ = ResolveAsCanonicalRequestAsync(canonicalResolution);
-        }
-
-        return Task.CompletedTask;
-    }
-
     internal override async Task ContinueInternalAsync(Payload overrides = null)
     {
         IsInterceptResolutionHandled = true;
-
-        // Taken before any await: the caller owns the payload and may change it afterwards.
-        var replayPayload = _resolution == null ? null : SnapshotPayload(overrides);
 
         try
         {
@@ -249,12 +198,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     body: body
                 )
                 .ConfigureAwait(false);
-            PublishResolution(duplicate => duplicate.ContinueInternalAsync(replayPayload));
         }
         catch (Exception ex)
         {
             IsInterceptResolutionHandled = false;
-            ReleaseDuplicatesIfFailed();
             HandleError(ex);
         }
     }
@@ -266,12 +213,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         try
         {
             await _request.FailRequestAsync().ConfigureAwait(false);
-            PublishResolution(duplicate => duplicate.AbortInternalAsync(errorCode));
         }
         catch (Exception ex)
         {
             IsInterceptResolutionHandled = false;
-            ReleaseDuplicatesIfFailed();
             HandleError(ex);
         }
     }
@@ -349,8 +294,31 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             body = BytesValue.FromByteArray(response.BodyData);
         }
 
-        await ProvideResponseAsync((uint)statusCode, reasonPhrase, responseHeaders, body)
-            .ConfigureAwait(false);
+        IsInterceptResolutionHandled = true;
+
+        try
+        {
+            await _request
+                .ProvideResponseAsync(
+                    statusCode: (uint)statusCode,
+                    reasonPhrase: reasonPhrase,
+                    headers: responseHeaders.Count > 0 ? responseHeaders : null,
+                    body: body
+                )
+                .ConfigureAwait(false);
+        }
+        catch (WebDriverBiDi.WebDriverBiDiConnectionException)
+        {
+            // Port-only: upstream lets this rejection surface as an unhandled promise rejection,
+            // which is benign in Node. In .NET it would crash the process from an async void
+            // event handler, so we tolerate responding to a request after the connection closed.
+            IsInterceptResolutionHandled = false;
+        }
+        catch (Exception ex)
+        {
+            IsInterceptResolutionHandled = false;
+            HandleError(ex);
+        }
     }
 
     /// <inheritdoc/>
@@ -462,123 +430,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         return headers;
     }
 
-    private async Task ProvideResponseAsync(
-        uint statusCode,
-        string reasonPhrase,
-        List<Header> headers,
-        BytesValue body
-    )
-    {
-        IsInterceptResolutionHandled = true;
-
-        try
-        {
-            await _request
-                .ProvideResponseAsync(
-                    statusCode: statusCode,
-                    reasonPhrase: reasonPhrase,
-                    headers: headers.Count > 0 ? headers : null,
-                    body: body
-                )
-                .ConfigureAwait(false);
-            PublishResolution(duplicate =>
-                duplicate.ProvideResponseAsync(statusCode, reasonPhrase, headers, body)
-            );
-        }
-        catch (WebDriverBiDi.WebDriverBiDiConnectionException)
-        {
-            // Port-only: upstream lets this rejection surface as an unhandled promise rejection,
-            // which is benign in Node. In .NET it would crash the process from an async void
-            // event handler, so we tolerate responding to a request after the connection closed.
-            IsInterceptResolutionHandled = false;
-            PublishResolution(null);
-        }
-        catch (Exception ex)
-        {
-            IsInterceptResolutionHandled = false;
-            ReleaseDuplicatesIfFailed();
-            HandleError(ex);
-        }
-    }
-
-    // Only the headers the caller changed are replayed, so a duplicate keeps its own ones.
-    private Payload SnapshotPayload(Payload overrides)
-    {
-        if (overrides == null)
-        {
-            return null;
-        }
-
-        var ownHeaders = Headers;
-        var changedHeaders = new Dictionary<string, string>();
-
-        if (overrides.Headers != null)
-        {
-            foreach (var header in overrides.Headers)
-            {
-                if (
-                    header.Value == null
-                    || !ownHeaders.TryGetValue(header.Key, out var value)
-                    || value != header.Value
-                )
-                {
-                    changedHeaders[header.Key] = header.Value;
-                }
-            }
-        }
-
-        return new Payload
-        {
-            Url = overrides.Url,
-            Method = overrides.Method,
-            PostData = overrides.PostData,
-            Headers = changedHeaders,
-        };
-    }
-
-    private void PublishResolution(Func<BidiHttpRequest, Task> resolve)
-    {
-        _resolution?.Completion.TrySetResult(resolve);
-        _resolution = null;
-    }
-
-    // A request the browser already failed will not be resolved again.
-    private void ReleaseDuplicatesIfFailed()
-    {
-        if (_request.HasError)
-        {
-            PublishResolution(null);
-        }
-    }
-
-    private async Task ResolveAsCanonicalRequestAsync(RequestResolution canonical)
-    {
-        try
-        {
-            var resolution = canonical.Completion.Task;
-
-            // A request that was never paused will not be resolved, so there is nothing to wait for.
-            if (resolution.IsCompleted || canonical.Request.WasBlockedBeforeSend)
-            {
-                var resolve = await resolution.ConfigureAwait(false);
-                if (resolve != null)
-                {
-                    IsResolvedAsDuplicate = true;
-                    await resolve(this).ConfigureAwait(false);
-                    return;
-                }
-            }
-
-            await ContinueInternalAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            BidiPage
-                .BidiBrowser.LoggerFactory?.CreateLogger<BidiHttpRequest>()
-                .ErrorWithException(ex, ex.ToString());
-        }
-    }
-
     private void Initialize()
     {
         _request.Redirect += (sender, e) =>
@@ -600,10 +451,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                 }
 
                 successFired = true;
-                if (!httpRequest.IsResolvedAsDuplicate)
-                {
-                    BidiPage.OnRequestFinished(new RequestEventArgs(httpRequest));
-                }
+                BidiPage.OnRequestFinished(new RequestEventArgs(httpRequest));
             };
 
             request.Error += (_, args) =>
@@ -623,13 +471,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                     httpRequest.FailureText = args.Error;
                 }
 
-                if (
-                    !httpRequest.IsResolvedAsDuplicate
-                    && BidiPage.TryMarkFailedEventFired(httpRequest)
-                )
-                {
-                    BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
-                }
+                BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
             };
 
             // Use the request interception queue to serialize handler execution for redirects.
@@ -656,13 +498,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             {
                 FailureText = args.Error;
             }
-
-            // The browser canceled the request before anybody resolved it, so its duplicates
-            // have nothing to copy. While a command is in flight, that command reports it.
-            if (!IsInterceptResolutionHandled)
-            {
-                PublishResolution(null);
-            }
         };
 
         _request.Authenticate += HandleAuthentication;
@@ -677,24 +512,10 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             });
         }
 
-        // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for
-        // stylesheets during navigation.
-        // Deduplicate them by frame, method and URL during navigation. The tracker is cleared after navigation completes
-        // (in GoToAsync) so that subsequent fetch/XHR calls to the same URLs work correctly.
-        var resolution = BidiPage.TryMarkRequestEventFired(this);
-        if (resolution != null && resolution.Request != this)
-        {
-            _canonicalResolution = resolution;
-        }
-        else
-        {
-            _resolution = resolution;
-            RequestEventEmitted = true;
-            BidiPage.OnRequest(this);
-            var requestArgs = new RequestEventArgs(this);
-            ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
-            BidiPage.BidiBrowser.OnRequest(requestArgs);
-        }
+        BidiPage.OnRequest(this);
+        var requestArgs = new RequestEventArgs(this);
+        ((BidiBrowserContext)BidiPage.BrowserContext).OnRequest(requestArgs);
+        BidiPage.BidiBrowser.OnRequest(requestArgs);
     }
 
     private void HandleAuthentication(object sender, EventArgs e)

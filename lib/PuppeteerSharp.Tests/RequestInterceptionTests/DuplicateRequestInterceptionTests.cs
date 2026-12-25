@@ -18,8 +18,8 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             }
         }
 
-        // Firefox BiDi raises the Request event once for both stylesheet requests, other browsers may
-        // raise it more often. Either way the interceptor's decision has to reach all of them.
+        // A browser may make one request or two for the two links. Either way the interceptor's
+        // decision has to reach both of them.
         [TestCase("abort", "aborted")]
         [TestCase("respond", "mocked")]
         [TestCase("continue", "overridden")]
@@ -204,7 +204,7 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 })()"
             );
 
-            // Firefox BiDi may report each of them twice.
+            // A browser may make more than one request per link.
             Assert.That(requests, Has.Count.GreaterThanOrEqualTo(2));
         }
     }

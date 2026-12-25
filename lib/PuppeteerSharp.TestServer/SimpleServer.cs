@@ -137,6 +137,8 @@ namespace PuppeteerSharp.TestServer
                             {
                                 OnPrepareResponse = fileResponseContext =>
                                 {
+                                    AddCharset(fileResponseContext.Context.Response);
+
                                     if (
                                         _csp.TryGetValue(
                                             fileResponseContext.Context.Request.Path,
@@ -256,6 +258,24 @@ namespace PuppeteerSharp.TestServer
         }
 
         public Task WaitForRequest(string path) => WaitForRequest(path, _ => true);
+
+        // Like upstream's test server. Without a charset, Firefox requests a page's stylesheets twice.
+        private static void AddCharset(HttpResponse response)
+        {
+            var contentType = response.ContentType;
+            if (
+                contentType != null
+                && (
+                    contentType.StartsWith("text/", StringComparison.Ordinal)
+                    || contentType.StartsWith("application/javascript", StringComparison.Ordinal)
+                    || contentType.StartsWith("application/json", StringComparison.Ordinal)
+                )
+                && !contentType.Contains("charset")
+            )
+            {
+                response.ContentType = contentType + "; charset=utf-8";
+            }
+        }
 
         private static bool Authenticate(string username, string password, HttpContext context)
         {

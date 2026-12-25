@@ -246,9 +246,6 @@ public class BidiFrame : Frame
     {
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
-        // Clear the events trackers on navigation start to allow fresh events
-        var navigationId = BidiPage.ClearEventTrackers();
-
         // Check if this is a same-document (fragment) navigation.
         // Firefox BiDi doesn't reliably fire navigation/historyUpdated events for
         // fragment navigations in OOPIFs, so we handle them specially.
@@ -266,10 +263,6 @@ public class BidiFrame : Frame
                     url,
                     options?.Timeout ?? TimeoutSettings.NavigationTimeout
                 );
-            }
-            finally
-            {
-                BidiPage.EndNavigationAndClearTracker(navigationId);
             }
 
             // For same-document navigations, there's no response
@@ -309,12 +302,6 @@ public class BidiFrame : Frame
                 url,
                 options?.Timeout ?? TimeoutSettings.NavigationTimeout
             );
-        }
-        finally
-        {
-            // Duplicate requests are only filtered during a navigation. Later fetch/XHR calls
-            // to the same URLs are not duplicates, however the navigation ended.
-            BidiPage.EndNavigationAndClearTracker(navigationId);
         }
 
         return waitForNavigationTask.Result;
@@ -1372,10 +1359,7 @@ public class BidiFrame : Frame
             }
 
             successFired = true;
-            if (!httpRequest.IsResolvedAsDuplicate)
-            {
-                ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
-            }
+            ((BidiPage)Page).OnRequestFinished(new RequestEventArgs(httpRequest));
         };
 
         coreRequest.Error += (o, eventArgs) =>
@@ -1388,10 +1372,7 @@ public class BidiFrame : Frame
 
             errorFired = true;
 
-            if (!httpRequest.IsResolvedAsDuplicate && BidiPage.TryMarkFailedEventFired(httpRequest))
-            {
-                ((BidiPage)Page).OnRequestFailed(new RequestEventArgs(httpRequest));
-            }
+            ((BidiPage)Page).OnRequestFailed(new RequestEventArgs(httpRequest));
         };
     }
 
