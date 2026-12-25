@@ -35,7 +35,7 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
         [Test, PuppeteerTest("elementhandle.spec", "PuppeteerSharp", "should work headful")]
         public async Task ShouldWorkHeadful()
         {
-            await using var browser = await Puppeteer.LaunchAsync(_headfulOptions);
+            await using var browser = await LaunchAsync(_headfulOptions);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync($"{TestConstants.ServerUrl}/frame-example.html");
             var elementHandle = await page.QuerySelectorAsync("iframe");

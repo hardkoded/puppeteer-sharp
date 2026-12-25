@@ -25,10 +25,7 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             options.Protocol = ProtocolType.WebdriverBiDi;
             options.Pipe = false;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             var frameTask = page.WaitForFrameAsync(frame => frame.Url.Contains("button.html"));

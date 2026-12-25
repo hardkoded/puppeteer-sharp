@@ -58,7 +58,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/title.html";
@@ -95,7 +95,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/title.html";
@@ -125,7 +125,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/title.html";
@@ -162,7 +162,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/title.html");
@@ -196,7 +196,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/empty/sw.js",
         ];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/title.html";
@@ -233,7 +233,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/serviceworkers/fetch/style.css"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var context = await browser.CreateBrowserContextAsync();
         var page = await context.NewPageAsync();
 
@@ -278,7 +278,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/pptr.png"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/one-style.css";
@@ -320,7 +320,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
     ]
     public async Task ShouldDetachFromTargetsViolatingBlocklistWhenConnectingToRunningBrowser()
     {
-        await using var originalBrowser = await Puppeteer.LaunchAsync(
+        await using var originalBrowser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -364,7 +364,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
     ]
     public async Task ShouldEnforceBlocklistOnRequestsFromAPreExistingDisallowedServiceWorkerWhenConnectingToARunningBrowser()
     {
-        await using var originalBrowser = await Puppeteer.LaunchAsync(
+        await using var originalBrowser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -435,7 +435,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
     ]
     public async Task ShouldEnforceAllowlistOnRequestsFromAPreExistingServiceWorkerOutsideTheAllowlistWhenConnectingToARunningBrowser()
     {
-        await using var originalBrowser = await Puppeteer.LaunchAsync(
+        await using var originalBrowser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -506,7 +506,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = [blockedUrl];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         Exception error = null;
@@ -538,7 +538,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/empty.html";
@@ -576,7 +576,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/empty.html";
@@ -608,7 +608,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
@@ -637,7 +637,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/empty.html";
@@ -673,7 +673,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/empty.html";
@@ -710,7 +710,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html", "*://*:*/one-style.css"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var allowedUrl = TestConstants.ServerUrl + "/one-style.css";
@@ -752,7 +752,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
     ]
     public async Task ShouldDetachFromTargetsViolatingAllowlistWhenConnectingToRunningBrowser()
     {
-        await using var originalBrowser = await Puppeteer.LaunchAsync(
+        await using var originalBrowser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -803,10 +803,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         Exception launchError = null;
         try
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                launchOptions,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(launchOptions, TestConstants.LoggerFactory);
         }
         catch (Exception ex)
         {
@@ -819,7 +816,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
             Does.Contain("Cannot specify both blocklist and allowlist")
         );
 
-        await using var originalBrowser = await Puppeteer.LaunchAsync(
+        await using var originalBrowser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -865,10 +862,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         Exception error = null;
         try
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         }
         catch (Exception ex)
         {
@@ -891,7 +885,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/frames/one-frame.html");
@@ -986,9 +980,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
             BlockList = ["https://example.com/*"],
         };
 
-        var error = Assert.ThrowsAsync<PuppeteerException>(async () =>
-            await Puppeteer.LaunchAsync(options)
-        );
+        var error = Assert.ThrowsAsync<PuppeteerException>(async () => await LaunchAsync(options));
 
         Assert.That(
             error.Message,
@@ -1009,7 +1001,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/frames/frame.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/frames/one-frame.html");
@@ -1034,7 +1026,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         options.BlockList = ["*://*:*/frames/frame.html"];
         options.Args = ["--site-per-process"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.EmptyPage);
@@ -1061,7 +1053,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/empty.html"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var session = await page.CreateCDPSessionAsync();
@@ -1115,7 +1107,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         options.BlockList = ["*://*:*/empty.html"];
         options.Pipe = true;
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         var manifestId = $"{TestConstants.ServerUrl}/pwa/";
 
         var installError = Assert.ThrowsAsync<PuppeteerException>(async () =>
@@ -1171,7 +1163,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         options.Allowlist = ["*://*:*/empty.html"];
         options.Pipe = true;
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         var manifestId = $"{TestConstants.ServerUrl}/pwa/";
 
         var installError = Assert.ThrowsAsync<PuppeteerException>(async () =>
@@ -1226,7 +1218,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/serviceworkers/fetch/style.css"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var blockedUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/style.css";
@@ -1265,7 +1257,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/serviceworkers/fetch-on-install/blocked.json"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/fetch-on-install/sw.html");
@@ -1302,7 +1294,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch/sw.js",
         ];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         var blockedUrl = TestConstants.ServerUrl + "/serviceworkers/fetch/style.css";
@@ -1346,7 +1338,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch-on-install/allowed.json",
         ];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/fetch-on-install/sw.html");
@@ -1378,7 +1370,7 @@ public class NetworkRestrictionsTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
 
         await page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/fetch-on-install/sw.html");

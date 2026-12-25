@@ -477,7 +477,7 @@ namespace PuppeteerSharp.Cdp
             Client.MessageReceived += Client_MessageReceived;
             Client.Disconnected += (sender, e) => _ = OnClientDisconnectAsync(client);
 
-            await InitializeAsync(client).ConfigureAwait(false);
+            await InitializeAsync(client, frame).ConfigureAwait(false);
             await NetworkManager.AddClientAsync(client).ConfigureAwait(false);
 
             frame?.OnFrameSwappedByActivation();

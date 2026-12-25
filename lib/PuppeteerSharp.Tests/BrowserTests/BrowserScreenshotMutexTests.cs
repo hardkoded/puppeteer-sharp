@@ -12,7 +12,7 @@ using PuppeteerSharp.Transport;
 
 namespace PuppeteerSharp.Tests.BrowserTests
 {
-    public class BrowserScreenshotMutexTests
+    public class BrowserScreenshotMutexTests : PuppeteerBaseTest
     {
         [
             Test,
@@ -209,7 +209,7 @@ namespace PuppeteerSharp.Tests.BrowserTests
                 );
 
             await using var browser = (Browser)
-                await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+                await LaunchAsync(options, TestConstants.LoggerFactory);
             var pageTargetDestroyed = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );

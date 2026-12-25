@@ -10,22 +10,24 @@ namespace PuppeteerSharp.Tests
         protected IPage Page { get; set; }
 
         [SetUp]
-        public async Task CreatePageAsync()
-        {
-            Page = await Context.NewPageAsync();
-            Page.DefaultTimeout = Debugger.IsAttached
-                ? TestConstants.DebuggerAttachedTestTimeout
-                : TestConstants.DefaultPuppeteerTimeout;
-        }
+        public Task CreatePageAsync() =>
+            RunHookAsync(async () =>
+            {
+                Page = await Context.NewPageAsync();
+                Page.DefaultTimeout = Debugger.IsAttached
+                    ? TestConstants.DebuggerAttachedTestTimeout
+                    : TestConstants.DefaultPuppeteerTimeout;
+            });
 
         [TearDown]
-        public async Task ClosePageAsync()
-        {
-            if (Page is not null)
+        public Task ClosePageAsync() =>
+            RunHookAsync(async () =>
             {
-                await Page.CloseAsync();
-            }
-        }
+                if (Page is not null)
+                {
+                    await Page.CloseAsync();
+                }
+            });
 
         protected Task WaitForError()
         {

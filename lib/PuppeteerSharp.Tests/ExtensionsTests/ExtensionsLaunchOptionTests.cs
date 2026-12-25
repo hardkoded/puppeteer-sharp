@@ -24,7 +24,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldFinishInstallingExtensionsBeforeLaunchResolves()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 new LaunchOptions { EnableExtensions = new[] { _extensionPath } },
                 TestConstants.LoggerFactory
             );
@@ -44,7 +44,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         {
             var invalidPath = Path.Combine(_extensionPath, "non-existent");
             Assert.ThrowsAsync<ProcessException>(() =>
-                Puppeteer.LaunchAsync(
+                LaunchAsync(
                     new LaunchOptions { EnableExtensions = new[] { invalidPath } },
                     TestConstants.LoggerFactory
                 )

@@ -167,10 +167,7 @@ namespace PuppeteerSharp.Tests.CookiesTests
             var options = TestConstants.DefaultBrowserOptions();
             options.AcceptInsecureCerts = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var context = browser.DefaultContext;
             var page = await context.NewPageAsync();
 

@@ -20,9 +20,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldTerminateNetworkWaiters()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             await using var remote = await Puppeteer.ConnectAsync(
                 new ConnectOptions
                 {
@@ -62,7 +60,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 Assert.Ignore("There is no BiDi connection to break on CDP.");
             }
 
-            var browser = await Puppeteer.LaunchAsync(TestConstants.DefaultBrowserOptions());
+            var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var launcher = ((Browser)browser).Launcher;
             try
             {
@@ -91,7 +89,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
 
             var tempUserDataDir = ((Browser)browser).Launcher.TempUserDataDir;
             Assert.That(tempUserDataDir.Path, Does.Exist);

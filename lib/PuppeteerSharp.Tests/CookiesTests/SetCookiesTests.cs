@@ -243,10 +243,7 @@ namespace PuppeteerSharp.Tests.CookiesTests
             var options = TestConstants.DefaultBrowserOptions();
             options.AcceptInsecureCerts = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
             var url = new Uri(page.Url);
@@ -588,10 +585,7 @@ namespace PuppeteerSharp.Tests.CookiesTests
             var options = TestConstants.DefaultBrowserOptions();
             options.AcceptInsecureCerts = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.HttpsPrefix + "/grid.html");
             await page.EvaluateFunctionAsync(

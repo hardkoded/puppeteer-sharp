@@ -70,7 +70,7 @@ namespace PuppeteerSharp.Tests.FixturesTests
         public async Task ShouldCloseTheBrowserWhenTheLaunchedProcessCloses()
         {
             var browserClosedTaskWrapper = new TaskCompletionSource<bool>();
-            var browser = await Puppeteer.LaunchAsync(
+            var browser = await LaunchAsync(
                 new LaunchOptions
                 {
                     Headless = true,

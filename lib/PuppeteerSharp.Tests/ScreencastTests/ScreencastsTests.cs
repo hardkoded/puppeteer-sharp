@@ -120,7 +120,7 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                 options.Args = [.. options.Args ?? [], "--force-device-scale-factor=1.15"];
                 options.DefaultViewport = new ViewPortOptions { Width = 800, Height = 600 };
 
-                await using (var browser = await Puppeteer.LaunchAsync(options))
+                await using (var browser = await LaunchAsync(options))
                 {
                     var page = await browser.NewPageAsync();
                     var recorder = await page.ScreencastAsync(

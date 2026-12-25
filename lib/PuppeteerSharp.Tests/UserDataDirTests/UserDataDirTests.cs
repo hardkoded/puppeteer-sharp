@@ -25,7 +25,7 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             options.UserDataDir = userDataDir.Path;
 
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
 
             // Open a page to make sure its functional.
             await browser.NewPageAsync();
@@ -34,7 +34,7 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             var secondLauncher = new Launcher(TestConstants.LoggerFactory);
             var exception = Assert.ThrowsAsync<ProcessException>(async () =>
             {
-                await using var secondBrowser = await secondLauncher.LaunchAsync(options);
+                await using var secondBrowser = await LaunchAsync(secondLauncher, options);
             });
             Assert.That(exception.Message, Does.StartWith("The browser is already running for"));
 
@@ -57,7 +57,7 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             options.Pipe = true;
 
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
 
             // Open a page to make sure its functional.
             await browser.NewPageAsync();
@@ -66,7 +66,7 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             var secondLauncher = new Launcher(TestConstants.LoggerFactory);
             Assert.ThrowsAsync<ProcessException>(async () =>
             {
-                await using var secondBrowser = await secondLauncher.LaunchAsync(options);
+                await using var secondBrowser = await LaunchAsync(secondLauncher, options);
             });
 
             await browser.CloseAsync();
@@ -110,7 +110,7 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
                 options.UserDataDir = userDataDir.Path;
 
                 var launcher = new Launcher(TestConstants.LoggerFactory);
-                await using var browser = await launcher.LaunchAsync(options);
+                await using var browser = await LaunchAsync(launcher, options);
                 Assert.Fail("Not reached");
             }
             catch (ProcessException ex)

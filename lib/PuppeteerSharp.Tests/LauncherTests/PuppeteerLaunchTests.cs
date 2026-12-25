@@ -28,10 +28,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.AcceptInsecureCerts = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var page = await browser.NewPageAsync();
             var response = await page.GoToAsync("https://www.github.com");
             Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
@@ -48,7 +45,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldRejectAllPromisesWhenBrowserIsClosed()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -74,7 +71,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.ExecutablePath = "random-invalid-path";
 
             var exception = Assert.ThrowsAsync<ProcessException>(() =>
-                Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
+                LaunchAsync(options, TestConstants.LoggerFactory)
             );
             Assert.That(
                 exception!.Message,
@@ -100,7 +97,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.Pipe = true;
 
             var exception = Assert.ThrowsAsync<ProcessException>(() =>
-                Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
+                LaunchAsync(options, TestConstants.LoggerFactory)
             );
             Assert.That(
                 exception!.Message,
@@ -126,7 +123,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.UserDataDir = userDataDir.Path;
 
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
             Assert.That(Directory.GetFiles(userDataDir.Path), Is.Not.Empty);
             await browser.CloseAsync();
             Assert.That(Directory.GetFiles(userDataDir.Path), Is.Not.Empty);
@@ -160,7 +157,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                     .ToArray();
             }
 
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
             // Open a page to make sure its functional.
             await browser.NewPageAsync();
             Assert.That(Directory.GetFiles(userDataDir.Path), Is.Not.Empty);
@@ -196,16 +193,14 @@ namespace PuppeteerSharp.Tests.LauncherTests
                     .ToArray();
             }
 
-            await using (var browser = await launcher.LaunchAsync(options))
+            await using (var browser = await LaunchAsync(launcher, options))
             {
                 var page = await browser.NewPageAsync();
                 await page.GoToAsync(TestConstants.EmptyPage);
                 await page.EvaluateExpressionAsync("localStorage.hey = 'hello'");
             }
 
-            await using (
-                var browser2 = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
-            )
+            await using (var browser2 = await LaunchAsync(options, TestConstants.LoggerFactory))
             {
                 var page2 = await browser2.NewPageAsync();
                 await page2.GoToAsync(TestConstants.EmptyPage);
@@ -235,7 +230,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 .Args.Concat(new[] { $"--user-data-dir=\"{userDataDir}\"" })
                 .ToArray();
 
-            await using (var browser = await launcher.LaunchAsync(options))
+            await using (var browser = await LaunchAsync(launcher, options))
             {
                 var page = await browser.NewPageAsync();
                 await page.GoToAsync(TestConstants.EmptyPage);
@@ -248,9 +243,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 "doSomethingOnlyOnce"
             );
 
-            await using (
-                var browser2 = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
-            )
+            await using (var browser2 = await LaunchAsync(options, TestConstants.LoggerFactory))
             {
                 var page2 = await browser2.NewPageAsync();
                 await page2.GoToAsync(TestConstants.EmptyPage);
@@ -353,7 +346,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             var launcher = new Launcher(TestConstants.LoggerFactory);
 
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
             await using var page = await browser.NewPageAsync();
             var response = await page.GoToAsync(TestConstants.EmptyPage);
             Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
@@ -377,7 +370,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             var launcher = new Launcher(TestConstants.LoggerFactory);
 
-            await using (var browser = await launcher.LaunchAsync(options))
+            await using (var browser = await LaunchAsync(launcher, options))
             await using (var page = await browser.NewPageAsync())
             {
                 var response = await page.GoToAsync(TestConstants.EmptyPage);
@@ -392,10 +385,10 @@ namespace PuppeteerSharp.Tests.LauncherTests
         public async Task ShouldNotOpenTwoChromesUsingTheSameLauncher()
         {
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using (await launcher.LaunchAsync(TestConstants.DefaultBrowserOptions()))
+            await using (await LaunchAsync(launcher, TestConstants.DefaultBrowserOptions()))
             {
                 var exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    launcher.LaunchAsync(TestConstants.DefaultBrowserOptions())
+                    LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
                 );
                 Assert.That(
                     exception!.Message,
@@ -418,7 +411,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var defaultArgs = Puppeteer.GetDefaultArgs(TestConstants.DefaultBrowserOptions());
             var options = TestConstants.DefaultBrowserOptions();
             options.IgnoredDefaultArgs = [defaultArgs[0], defaultArgs[2]];
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var spawnArgs = browser.Process.StartInfo.Arguments;
             Assert.That(spawnArgs, Does.Not.Contain(defaultArgs[0]));
             Assert.That(spawnArgs, Does.Contain(defaultArgs[1]));
@@ -436,7 +429,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldHaveDefaultUrlWhenLaunchingBrowser()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -457,7 +450,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Headless = false;
-            await using var browser = await Puppeteer.LaunchAsync(headfulOptions);
+            await using var browser = await LaunchAsync(headfulOptions);
             await using (var page = await browser.NewPageAsync())
             {
                 await page.GoToAsync(TestConstants.ServerUrl + "/beforeunload.html");
@@ -479,10 +472,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Args = options.Args.Prepend(TestConstants.EmptyPage).ToArray();
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var pages = await browser.PagesAsync();
             Assert.That(pages, Has.Exactly(1).Items);
             if (pages[0].Url != TestConstants.EmptyPage)
@@ -506,7 +496,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = new ViewPortOptions { Width = 456, Height = 789 };
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             await using var page = await browser.NewPageAsync();
             Assert.That(
                 await page.EvaluateExpressionAsync<int>("window.innerWidth"),
@@ -532,7 +522,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             await using var page = await browser.NewPageAsync();
             Assert.That(page.Viewport, Is.Null);
         }
@@ -551,7 +541,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
             Assert.That(
@@ -583,7 +573,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 );
             };
 
-            await using (await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory))
+            await using (await LaunchAsync(options, TestConstants.LoggerFactory))
             {
                 Assert.That(customSocketCreated, Is.True);
             }
@@ -608,7 +598,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 return WebSocketTransport.DefaultTransportFactory(url, opt, cancellationToken);
             };
 
-            await using (await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory))
+            await using (await LaunchAsync(options, TestConstants.LoggerFactory))
             {
                 Assert.That(customTransportCreated, Is.True);
             }
@@ -636,10 +626,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.UserDataDir = userDataDir.Path;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await browser.NewPageAsync();
 
             Assert.That(userDataDirInfo.GetFiles(), Is.Not.Empty);
@@ -670,7 +657,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task CanLaunchAndCloseTheBrowser()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -690,7 +677,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            await using var browser = await launcher.LaunchAsync(options);
+            await using var browser = await LaunchAsync(launcher, options);
 
             var tempUserDataDir = launcher.Process.TempUserDataDir?.Path;
             Assert.That(tempUserDataDir, Is.Not.Null);
@@ -740,10 +727,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                     .ToArray();
             }
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             Assert.That(Directory.GetFiles(userDataDirPath), Is.Not.Empty);
             await browser.CloseAsync();
             Assert.That(Directory.GetFiles(userDataDirPath), Is.Not.Empty);
@@ -765,7 +749,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             // When IgnoredDefaultArgs has specific items, those are excluded but the rest remain.
             // Use a non-existent arg to filter so all real defaults are still present.
             options.IgnoredDefaultArgs = ["--non-existent-flag"];
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var spawnArgs = browser.Process.StartInfo.Arguments;
             Assert.That(spawnArgs, Does.Contain(defaultArgs[0]));
         }
@@ -785,7 +769,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.Timeout = 1;
 
             Assert.ThrowsAsync<ProcessException>(() =>
-                Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
+                LaunchAsync(options, TestConstants.LoggerFactory)
             );
         }
 
@@ -802,10 +786,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Timeout = 0;
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await browser.CloseAsync();
         }
 
@@ -824,10 +805,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.Args = options.Args.Concat(new[] { "--no-startup-window" }).ToArray();
             options.WaitForInitialPage = false;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var page = await browser.NewPageAsync();
             Assert.That(await page.EvaluateExpressionAsync<int>("2 + 2"), Is.EqualTo(4));
         }
@@ -849,10 +827,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 target.Type != TargetType.Page && target.Type != TargetType.Tab;
             options.WaitForInitialPage = false;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var targets = browser.Targets();
             Assert.That(targets, Has.Exactly(1).Items);
             Assert.That(targets.Any(t => t.Type == TargetType.Page), Is.False);
@@ -898,7 +873,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.ExecutablePath = "SOME_CUSTOM_EXECUTABLE";
 
             var exception = Assert.CatchAsync(() =>
-                Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory)
+                LaunchAsync(options, TestConstants.LoggerFactory)
             );
             Assert.That(exception, Is.Not.Null);
         }
@@ -917,7 +892,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var tasks = new Task<IBrowser>[2];
             for (var i = 0; i < 2; i++)
             {
-                tasks[i] = Puppeteer.LaunchAsync(
+                tasks[i] = LaunchAsync(
                     TestConstants.DefaultBrowserOptions(),
                     TestConstants.LoggerFactory
                 );
@@ -947,10 +922,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             options.DefaultViewport = null;
             options.Args = options.Args.Concat(new[] { "--remote-debugging-port=9999" }).ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var url = new Uri(browser.WebSocketEndpoint);
             Assert.That(url.Port, Is.EqualTo(9999));
         }
@@ -973,7 +945,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             // launching a browser succeeds, which implies the executable path is valid.
             Assert.DoesNotThrowAsync(async () =>
             {
-                await using var browser = await launcher.LaunchAsync(options);
+                await using var browser = await LaunchAsync(launcher, options);
                 var executablePath = browser.Process.StartInfo.FileName;
                 Assert.That(File.Exists(executablePath), Is.True);
                 Assert.That(Path.GetFullPath(executablePath), Is.EqualTo(executablePath));

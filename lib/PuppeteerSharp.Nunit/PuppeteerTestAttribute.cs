@@ -20,8 +20,10 @@ namespace PuppeteerSharp.Nunit
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
     public class PuppeteerTestAttribute : NUnitAttribute, IApplyToTest, IWrapTestMethod
     {
-        // The timeouts of upstream's .mocharc.js.
-        private static readonly int DefaultTimeout = OperatingSystem.IsWindows() ? 30_000 : 15_000;
+        /// <summary>
+        /// Timeout in milliseconds of a test and of each of its hooks, as in upstream's <c>.mocharc.js</c>.
+        /// </summary>
+        public static readonly int DefaultTimeout = OperatingSystem.IsWindows() ? 30_000 : 15_000;
 
         private static TestExpectation[] _localExpectations;
         private static TestExpectation[] _canaryExpectations;

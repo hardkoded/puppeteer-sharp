@@ -8,9 +8,7 @@ namespace PuppeteerSharp.Tests
         protected IBrowserContext Context { get; set; }
 
         [SetUp]
-        public async Task CreateContextAsync()
-        {
-            Context = await Browser.CreateBrowserContextAsync();
-        }
+        public Task CreateContextAsync() =>
+            RunHookAsync(async () => Context = await Browser.CreateBrowserContextAsync());
     }
 }

@@ -11,10 +11,11 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
             : base() { }
 
         [SetUp]
-        public async Task SetDefaultContentAsync()
-        {
-            await Page.SetContentAsync(
-                @"
+        public Task SetDefaultContentAsync() =>
+            RunHookAsync(async () =>
+            {
+                await Page.SetContentAsync(
+                    @"
                 <script>
                 const div = document.createElement('div');
                 const shadowRoot = div.attachShadow({mode: 'open'});
@@ -29,8 +30,8 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
                 document.documentElement.appendChild(div);
                 </script>
                 "
-            );
-        }
+                );
+            });
 
         [TearDown]
         public void ClearCustomQueryHandlers()
