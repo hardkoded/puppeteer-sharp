@@ -105,7 +105,22 @@ namespace PuppeteerSharp.Nunit
             Describe == null ? $"[FileName] {TestName}" : $"[{FileName}] {Describe} {TestName}";
 
         /// <inheritdoc/>
-        public TestCommand Wrap(TestCommand command) => new TestTimeoutCommand(command, Timeout);
+        public TestCommand Wrap(TestCommand command)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+
+            // A method can have several of these attributes. It gets one timeout, the longest.
+            if (command is TestTimeoutCommand)
+            {
+                return command;
+            }
+
+            var timeout = command
+                .Test.Method.GetCustomAttributes<PuppeteerTestAttribute>(true)
+                .Max(attribute => attribute.Timeout);
+
+            return new TestTimeoutCommand(command, timeout);
+        }
 
         public void ApplyToTest(Test test)
         {
