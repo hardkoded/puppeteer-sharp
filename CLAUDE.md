@@ -131,6 +131,10 @@ If you are fixing one single test, then you must run the entire test suite to co
 
 When investigating flaky tests, always look for root causes (race conditions, non-deterministic ordering like ConcurrentDictionary enumeration, frame ordering assumptions) rather than skipping the test or adding it to expected failures.
 
+### Known flake: headful Chrome quits after its last page closes
+
+`ShouldKeepConnectedAfterTheLastPageIsClosed` can fail on headful Linux with `Failed to open a new tab` or `Target closed`. Chrome itself quits when its last window closes, so the test passes only if `NewPageAsync` reaches the browser first. Upstream Puppeteer fails the same way with the same Chrome binary, and relies on retries. Keep the test and page-close behavior as upstream has them: do not change the test, add a launch argument, or add a Linux expectation (issue #4132). Re-run the job if every retry fails.
+
 ## Continuous improvement
 
 Every time you find a code style error during builds, for instance rules failures like "SA1648". Update this document to include the new rule and a brief description of how the codebase adheres to it. This will help maintain a high standard of code quality and consistency throughout the project.
