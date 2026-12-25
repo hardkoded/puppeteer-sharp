@@ -246,7 +246,7 @@ namespace PuppeteerSharp.TestServer
                     return;
                 }
 
-                taskCompletion.SetResult(selector(httpRequest));
+                taskCompletion.TrySetResult(selector(httpRequest));
             });
 
             var request = await taskCompletion.Task;
