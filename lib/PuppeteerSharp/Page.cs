@@ -248,7 +248,7 @@ namespace PuppeteerSharp
             || ((BrowserContext)BrowserContext).HasConsoleListeners
             || ((Browser)Browser).HasConsoleListeners;
 
-        internal Accessibility Accessibility { get; init; }
+        internal virtual Accessibility Accessibility => null;
 
         internal Keyboard Keyboard { get; init; }
 

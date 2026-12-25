@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
@@ -353,6 +354,30 @@ namespace PuppeteerSharp.Tests.AccessibilityTests
             }
 
             return null;
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "Accessibility iframes",
+                "should include cross-origin iframe content"
+            )
+        ]
+        public async Task ShouldIncludeCrossOriginIframeContent()
+        {
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var frameTask = Page.WaitForFrameAsync(frame => frame.Url.Contains("button.html"));
+            await Page.SetContentAsync(
+                $"<iframe src='{TestConstants.CrossProcessHttpPrefix}/input/button.html'></iframe>"
+            );
+            var frame = await frameTask;
+            await frame.WaitForSelectorAsync("button");
+
+            var snapshot = await Page.Accessibility.SnapshotAsync(
+                new AccessibilitySnapshotOptions { IncludeIframes = true }
+            );
+            Assert.That(JsonSerializer.Serialize(snapshot), Does.Contain("Click target"));
         }
     }
 }
