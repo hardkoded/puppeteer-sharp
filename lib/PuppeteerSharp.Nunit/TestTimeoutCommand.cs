@@ -25,8 +25,20 @@ namespace PuppeteerSharp.Nunit
                 return innerCommand.Execute(context);
             }
 
-            // .NET cannot abort a thread, so a test which times out is abandoned.
-            var execution = Task.Run(() => innerCommand.Execute(context));
+            // The test gets a result of its own. .NET cannot abort a thread, so a test which times
+            // out is abandoned, and it must not change the reported result if it ends later.
+            var testResult = context.CurrentTest.MakeTestResult();
+            testResult.OutWriter.Write(context.CurrentResult.Output);
+
+            var execution = Task.Run(() =>
+            {
+                using (new TestExecutionContext.IsolatedContext())
+                {
+                    var testContext = TestExecutionContext.CurrentContext;
+                    testContext.CurrentResult = testResult;
+                    return innerCommand.Execute(testContext);
+                }
+            });
 
             if (Task.WaitAny([execution], _timeout) == -1)
             {
@@ -37,7 +49,8 @@ namespace PuppeteerSharp.Nunit
                 return context.CurrentResult;
             }
 
-            // Rethrows the exception of the test as is.
+            // Set before GetResult, which rethrows the exception of the test as is.
+            context.CurrentResult = testResult;
             return execution.GetAwaiter().GetResult();
         }
     }
