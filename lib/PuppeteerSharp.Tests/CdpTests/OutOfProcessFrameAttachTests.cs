@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -107,18 +108,19 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         // Once for the main frame and once for the iframe.
         var deadline = DateTime.UtcNow + _timeout;
-        while (CountRemovals() < 2 && DateTime.UtcNow < deadline)
+        while (RemovalSessions().Count < 2 && DateTime.UtcNow < deadline)
         {
             await Task.Delay(20);
         }
 
         Assert.That(released, Is.True);
-        Assert.That(CountRemovals(), Is.EqualTo(2));
+        Assert.That(
+            RemovalSessions(),
+            Is.EquivalentTo(new[] { tab.Page.SessionId, "session-child" })
+        );
 
-        int CountRemovals() =>
-            h.Transport.SentMethods.Count(method =>
-                method == "Page.removeScriptToEvaluateOnNewDocument"
-            );
+        List<string> RemovalSessions() =>
+            h.Transport.SessionsOf("Page.removeScriptToEvaluateOnNewDocument");
     }
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)

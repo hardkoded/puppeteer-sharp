@@ -966,6 +966,7 @@ public class UnloadedTabsTests
         );
 
         private readonly List<string> _sentMethods = [];
+        private readonly List<(string Method, string SessionId)> _sentSessions = [];
 
         public event EventHandler<TransportClosedEventArgs> Closed;
 
@@ -1011,6 +1012,20 @@ public class UnloadedTabsTests
             }
         }
 
+        // Sessions that sent the given command, in order.
+        public List<string> SessionsOf(string method)
+        {
+            lock (_sentMethods)
+            {
+                return
+                [
+                    .. _sentSessions
+                        .Where(sent => sent.Method == method)
+                        .Select(sent => sent.SessionId),
+                ];
+            }
+        }
+
         public void StopReading() { }
 
         public Task SendAsync(byte[] message)
@@ -1029,6 +1044,7 @@ public class UnloadedTabsTests
             lock (_sentMethods)
             {
                 _sentMethods.Add(method);
+                _sentSessions.Add((method, sessionId));
             }
 
             _ = Task.Run(() =>
