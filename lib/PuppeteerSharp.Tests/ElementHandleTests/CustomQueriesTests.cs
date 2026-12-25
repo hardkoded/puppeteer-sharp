@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
@@ -283,6 +284,41 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
                 );
 
             Assert.That(txtContents, Is.EqualTo("textcontent"));
+        }
+
+        // Not in upstream: upstream is single-threaded.
+        [Test]
+        public async Task ShouldNotKeepTheScriptOfAHandlerUnregisteredWhileRegistering()
+        {
+            const string name = "concurrentHandler";
+            var handler = new CustomQueryHandler { QueryOne = "(element) => element" };
+            using var done = new CancellationTokenSource();
+
+            var unregistering = Task.Run(() =>
+            {
+                while (!done.IsCancellationRequested)
+                {
+                    Browser.UnregisterCustomQueryHandler(name);
+                }
+            });
+
+            for (var i = 0; i < 20_000; i++)
+            {
+                try
+                {
+                    Browser.RegisterCustomQueryHandler(name, handler);
+                }
+                catch (PuppeteerException)
+                {
+                    // The previous registration is still there.
+                }
+            }
+
+            done.Cancel();
+            await unregistering;
+            Browser.UnregisterCustomQueryHandler(name);
+
+            Assert.That(ScriptInjector.Default.Get(), Does.Not.Contain(name));
         }
     }
 }
