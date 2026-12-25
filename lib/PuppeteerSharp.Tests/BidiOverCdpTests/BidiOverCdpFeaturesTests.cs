@@ -1,0 +1,208 @@
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using PuppeteerSharp.Nunit;
+
+namespace PuppeteerSharp.Tests.BidiOverCdpTests
+{
+    // The CI matrix has no Chrome over WebDriver BiDi run, so these tests launch one themselves.
+    public class BidiOverCdpFeaturesTests : PuppeteerBaseTest
+    {
+        private IBrowser _browser;
+        private IPage _page;
+
+        [SetUp]
+        public async Task LaunchBrowserAsync()
+        {
+            if (!TestConstants.IsChrome)
+            {
+                Assert.Ignore("Only Chrome offers CDP over WebDriver BiDi.");
+            }
+
+            _browser = await LaunchAsync(BidiOptions(), TestConstants.LoggerFactory);
+            _page = await _browser.NewPageAsync();
+        }
+
+        [TearDown]
+        public async Task CloseBrowserAsync()
+        {
+            if (_browser != null)
+            {
+                await _browser.CloseAsync();
+                _browser = null;
+            }
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should create CDP sessions")]
+        public async Task ShouldCreateCdpSessions()
+        {
+            var session = await _page.CreateCDPSessionAsync();
+            var consoleEvent = new TaskCompletionSource<string>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            session.MessageReceived += (_, e) =>
+            {
+                if (e.MessageID == "Runtime.consoleAPICalled")
+                {
+                    consoleEvent.TrySetResult(e.MessageData.GetProperty("type").GetString());
+                }
+            };
+
+            await session.SendAsync("Runtime.enable");
+            await session.SendAsync("Runtime.evaluate", new { expression = "console.log(1)" });
+
+            Assert.That(await consoleEvent.Task, Is.EqualTo("log"));
+            await session.DetachAsync();
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should collect coverage")]
+        public async Task ShouldCollectCoverage()
+        {
+            await _page.Coverage.StartJSCoverageAsync();
+            await _page.Coverage.StartCSSCoverageAsync();
+            await _page.GoToAsync(TestConstants.ServerUrl + "/jscoverage/simple.html");
+            var js = await _page.Coverage.StopJSCoverageAsync();
+            var css = await _page.Coverage.StopCSSCoverageAsync();
+
+            Assert.That(js, Has.Length.EqualTo(1));
+            Assert.That(js[0].Url, Does.Contain("/jscoverage/simple.html"));
+            Assert.That(css, Is.Empty);
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should record traces")]
+        public async Task ShouldRecordTraces()
+        {
+            await _page.Tracing.StartAsync();
+            await _page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var trace = await _page.Tracing.StopAsync();
+
+            Assert.That(trace, Does.Contain("traceEvents"));
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should use backend node ids")]
+        public async Task ShouldUseBackendNodeIds()
+        {
+            await _page.SetContentAsync("<button>Save</button>");
+            await using var button = await _page.QuerySelectorAsync("button");
+
+            Assert.That(await button.BackendNodeIdAsync(), Is.GreaterThan(0));
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should query objects")]
+        public async Task ShouldQueryObjects()
+        {
+            await _page.EvaluateFunctionAsync("() => window.set = new Set(['hello'])");
+            await using var prototype = await _page.EvaluateFunctionHandleAsync(
+                "() => Set.prototype"
+            );
+            await using var objects = await _page.QueryObjectsAsync(prototype);
+
+            Assert.That(
+                await _page.EvaluateFunctionAsync<int>("objects => objects.length", objects),
+                Is.EqualTo(1)
+            );
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should emulate client hints")]
+        public async Task ShouldEmulateClientHints()
+        {
+            await _page.SetUserAgentAsync(
+                "MockBrowser",
+                new UserAgentMetadata
+                {
+                    Brands = [new UserAgentBrandVersion { Brand = "Mock", Version = "1" }],
+                    Platform = "MockOS",
+                    PlatformVersion = "1",
+                    Architecture = "x86",
+                    Model = string.Empty,
+                    Mobile = true,
+                }
+            );
+            await _page.GoToAsync(TestConstants.EmptyPage);
+
+            Assert.That(
+                await _page.EvaluateExpressionAsync<string>("navigator.userAgentData.platform"),
+                Is.EqualTo("MockOS")
+            );
+            Assert.That(
+                await _page.EvaluateExpressionAsync<bool>("navigator.userAgentData.mobile"),
+                Is.True
+            );
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should report security details")]
+        public async Task ShouldReportSecurityDetails()
+        {
+            var options = BidiOptions();
+            options.AcceptInsecureCerts = true;
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
+            await using var page = await browser.NewPageAsync();
+            var response = await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
+
+            Assert.That(response.SecurityDetails.Protocol, Does.StartWith("TLS"));
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should emulate offline mode")]
+        public async Task ShouldEmulateOfflineMode()
+        {
+            await _page.SetOfflineModeAsync(true);
+            Assert.That(await _page.EvaluateExpressionAsync<bool>("navigator.onLine"), Is.False);
+
+            await _page.SetOfflineModeAsync(false);
+            Assert.That(await _page.EvaluateExpressionAsync<bool>("navigator.onLine"), Is.True);
+        }
+
+        [
+            Test,
+            PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should connect to a CDP endpoint")
+        ]
+        public async Task ShouldConnectToACdpEndpoint()
+        {
+            var options = TestConstants.DefaultBrowserOptions();
+            options.Protocol = ProtocolType.Cdp;
+            options.Pipe = false;
+            await using var cdpBrowser = await LaunchAsync(options, TestConstants.LoggerFactory);
+            await using var cdpPage = await cdpBrowser.NewPageAsync();
+            await cdpPage.SetContentAsync($"<iframe src='{TestConstants.EmptyPage}'></iframe>");
+            var targets = cdpBrowser.Targets().Length;
+
+            var bidiBrowser = await Puppeteer.ConnectAsync(
+                new ConnectOptions
+                {
+                    BrowserWSEndpoint = cdpBrowser.WebSocketEndpoint,
+                    Protocol = ProtocolType.WebdriverBiDi,
+                },
+                TestConstants.LoggerFactory
+            );
+            var bidiPage = await bidiBrowser.NewPageAsync();
+            var session = await bidiPage.CreateCDPSessionAsync();
+            var response = await session.SendAsync<JsonElement>(
+                "Runtime.evaluate",
+                new { expression = "1 + 2", returnByValue = true }
+            );
+            Assert.That(
+                response.GetProperty("result").GetProperty("value").GetInt32(),
+                Is.EqualTo(3)
+            );
+            await bidiPage.CloseAsync();
+            bidiBrowser.Disconnect();
+
+            // The mapper tab does not stay behind in the browser.
+            while (cdpBrowser.Targets().Length != targets)
+            {
+                await Task.Delay(100);
+            }
+
+            Assert.That(cdpBrowser.Targets().Any(target => target.Url == "about:blank"), Is.True);
+        }
+
+        private static LaunchOptions BidiOptions()
+        {
+            var options = TestConstants.DefaultBrowserOptions();
+            options.Protocol = ProtocolType.WebdriverBiDi;
+            options.Pipe = false;
+            return options;
+        }
+    }
+}

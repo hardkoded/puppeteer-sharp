@@ -225,20 +225,19 @@ internal sealed class Browser(Session session) : IDisposable
             var tree = await Session
                 .Driver.BrowsingContext.GetTreeAsync(new GetTreeCommandParameters())
                 .ConfigureAwait(false);
-            var contexts = tree.ContextTree;
+            // The tree is read-only, so the children to visit are queued in a copy.
+            var contexts = new List<BrowsingContextInfo>(tree.ContextTree);
 
             // Simulating events so contexts are created naturally.
-            foreach (var info in contexts)
+            for (var i = 0; i < contexts.Count; i++)
             {
+                var info = contexts[i];
                 if (!contextIds.Contains(info.BrowsingContextId))
                 {
                     Session.OnBrowsingContextContextCreated(new BrowsingContextEventArgs(info));
                 }
 
-                foreach (var child in info.Children)
-                {
-                    contexts.Add(child);
-                }
+                contexts.AddRange(info.Children);
             }
         }
         finally

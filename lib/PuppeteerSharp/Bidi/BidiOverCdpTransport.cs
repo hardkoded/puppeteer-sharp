@@ -53,17 +53,21 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
 
     private readonly CdpConnection _cdpConnection;
     private readonly CDPSession _mapperSession;
+    private readonly string _mapperTargetId;
     private readonly ILogger _logger;
     private int _isClosed;
+    private int _isDisposed;
 
     private BidiOverCdpTransport(
         CdpConnection cdpConnection,
         CDPSession mapperSession,
+        string mapperTargetId,
         ILogger logger
     )
     {
         _cdpConnection = cdpConnection;
         _mapperSession = mapperSession;
+        _mapperTargetId = mapperTargetId;
         _logger = logger;
 
         // Listen for BiDi responses from the mapper via Runtime.bindingCalled
@@ -123,7 +127,11 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
     public void Dispose()
     {
         Close();
-        _cdpConnection.Dispose();
+
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 0)
+        {
+            _ = CloseMapperTabAsync();
+        }
     }
 
     /// <summary>
@@ -140,12 +148,27 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         ILoggerFactory loggerFactory
     )
     {
-        var logger = loggerFactory.CreateLogger<BidiOverCdpTransport>();
-
         // 1. Establish CDP connection to Chrome
         var cdpConnection = await CdpConnection
             .Create(cdpEndpoint, options, loggerFactory)
             .ConfigureAwait(false);
+
+        return await CreateAsync(cdpConnection, loggerFactory).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Creates a new BidiOverCdpTransport on an established CDP connection. The transport
+    /// takes ownership of the connection.
+    /// </summary>
+    /// <param name="cdpConnection">The CDP connection to the browser.</param>
+    /// <param name="loggerFactory">Logger factory.</param>
+    /// <returns>A configured BidiOverCdpTransport ready for BiDi communication.</returns>
+    internal static async Task<BidiOverCdpTransport> CreateAsync(
+        CdpConnection cdpConnection,
+        ILoggerFactory loggerFactory
+    )
+    {
+        var logger = loggerFactory.CreateLogger<BidiOverCdpTransport>();
 
         try
         {
@@ -220,7 +243,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
 
             logger.BidiMapperInitialized(mapperTargetId);
 
-            return new BidiOverCdpTransport(cdpConnection, mapperSession, logger);
+            return new BidiOverCdpTransport(cdpConnection, mapperSession, mapperTargetId, logger);
         }
         catch
         {
@@ -242,6 +265,29 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
 
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    // A browser we disconnect from keeps running, so the mapper tab must not stay in it.
+    private async Task CloseMapperTabAsync()
+    {
+        try
+        {
+            if (!_cdpConnection.IsClosed)
+            {
+                await _cdpConnection
+                    .SendAsync("Target.closeTarget", new { targetId = _mapperTargetId })
+                    .WithTimeout(5_000)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.ErrorProcessingMapperBindingCall(ex);
+        }
+        finally
+        {
+            _cdpConnection.Dispose();
+        }
     }
 
     private void OnCdpDisconnected(object sender, EventArgs e) => Close();

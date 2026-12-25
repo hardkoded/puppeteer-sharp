@@ -47,6 +47,7 @@ public class BidiCdpSession : CDPSession
 
     private readonly object _sessionIdLock = new();
     private Task<string> _sessionIdTask;
+    private string _sessionId = string.Empty;
     private volatile bool _detached;
 
     internal BidiCdpSession(BidiFrame bidiFrame, ILoggerFactory loggerFactory)
@@ -62,8 +63,7 @@ public class BidiCdpSession : CDPSession
     public override bool Detached => _detached;
 
     /// <inheritdoc />
-    public override string Id =>
-        _sessionIdTask?.Status == TaskStatus.RanToCompletion ? _sessionIdTask.Result : string.Empty;
+    public override string Id => Volatile.Read(ref _sessionId);
 
     internal static IEnumerable<BidiCdpSession> Sessions => _sessions.Values;
 
@@ -142,11 +142,20 @@ public class BidiCdpSession : CDPSession
         OnClose();
     }
 
+    internal static bool TryGetSession(string sessionId, out BidiCdpSession session) =>
+        _sessions.TryGetValue(sessionId, out session);
+
     internal void OnClose()
     {
-        _sessions.TryRemove(Id, out _);
-        _detached = true;
+        lock (_sessionIdLock)
+        {
+            _detached = true;
+            _sessions.TryRemove(_sessionId, out _);
+        }
     }
+
+    internal void Emit(string method, JsonElement parameters) =>
+        OnMessageReceived(new MessageEventArgs { MessageID = method, MessageData = parameters });
 
     private Task<string> GetSessionIdAsync()
     {
@@ -169,13 +178,19 @@ public class BidiCdpSession : CDPSession
                 new GoogCdpGetSessionParameters(Frame.Id)
             )
             .ConfigureAwait(false);
-        _sessions[result.Session] = this;
-
-        // The frame can be closed while the request is pending, after its sessions were closed.
-        if (Frame.Detached)
+        lock (_sessionIdLock)
         {
-            _sessions.TryRemove(result.Session, out _);
-            _detached = true;
+            Volatile.Write(ref _sessionId, result.Session);
+
+            // The session can be closed, or its frame detached, while the request is pending.
+            if (_detached || Frame.Detached)
+            {
+                _detached = true;
+            }
+            else
+            {
+                _sessions[result.Session] = this;
+            }
         }
 
         return result.Session;

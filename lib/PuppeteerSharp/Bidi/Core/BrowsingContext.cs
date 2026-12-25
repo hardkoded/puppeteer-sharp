@@ -41,6 +41,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
     private readonly object _childrenLock = new();
     private string _reason;
     private Navigation _navigation;
+    private bool _clientHintsAreSet;
 
     private BrowsingContext(
         UserContext userContext,
@@ -321,6 +322,30 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         var parameters = new SetUserAgentOverrideCommandParameters { UserAgent = userAgent };
         parameters.Contexts.Add(Id);
         await Session.Driver.Emulation.SetUserAgentOverrideAsync(parameters).ConfigureAwait(false);
+    }
+
+    internal async Task SetClientHintsOverrideAsync(
+        WebDriverBiDi.UserAgentClientHints.ClientHintsMetadata clientHints
+    )
+    {
+        if (clientHints == null && !_clientHintsAreSet)
+        {
+            // Ignore the call, as the client hints are not supposed to be changed. Required to
+            // avoid breakage with browsers that don't support client hints emulation.
+            return;
+        }
+
+        _clientHintsAreSet = true;
+
+        var parameters =
+            new WebDriverBiDi.UserAgentClientHints.SetClientHintsOverrideCommandParameters
+            {
+                ClientHints = clientHints,
+            };
+        parameters.Contexts.Add(Id);
+        await Session
+            .Driver.UserAgentClientHints.SetClientHintsOverrideAsync(parameters)
+            .ConfigureAwait(false);
     }
 
     internal async Task SetOfflineModeAsync(bool enabled)

@@ -37,12 +37,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Media;
+using PuppeteerSharp.PageCoverage;
 using WebDriverBiDi.BrowsingContext;
 using WebDriverBiDi.Input;
 using WebDriverBiDi.JsonConverters;
 using WebDriverBiDi.Network;
 using WebDriverBiDi.Protocol;
 using WebDriverBiDi.Script;
+using WebDriverBiDi.UserAgentClientHints;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -90,6 +92,8 @@ public class BidiPage : Page
         BidiMainFrame = BidiFrame.From(this, null, browsingContext);
         Client = (CDPSession)BidiMainFrame.Client;
         _cdpEmulationManager = new CdpEmulationManager(BidiMainFrame.Client);
+        Tracing = new Tracing(Client);
+        Coverage = new Coverage(Client);
         Mouse = new BidiMouse(this);
         Keyboard = new BidiKeyboard(this);
         Touchscreen = new BidiTouchscreen(this);
@@ -499,6 +503,18 @@ public class BidiPage : Page
     /// <inheritdoc />
     public override async Task SetCacheEnabledAsync(bool enabled = true)
     {
+        if (BidiBrowser.CdpSupported)
+        {
+            // TODO: handle CDP-specific cases such as MPArch.
+            await BidiMainFrame
+                .Client.SendAsync(
+                    "Network.setCacheDisabled",
+                    new Cdp.Messaging.NetworkSetCacheDisabledRequest(!enabled)
+                )
+                .ConfigureAwait(false);
+            return;
+        }
+
         var commandParameters = new SetCacheBehaviorCommandParameters(
             enabled ? CacheBehavior.Default : CacheBehavior.Bypass
         );
@@ -523,31 +539,13 @@ public class BidiPage : Page
         UserAgentMetadata userAgentMetadata = null
     )
     {
-        if (!BidiBrowser.CdpSupported && userAgentMetadata != null)
-        {
-            throw new PuppeteerException("Current Browser does not support `userAgentMetadata`");
-        }
-
-        var enable = !string.IsNullOrEmpty(userAgent);
-
-        await BidiMainFrame
-            .BrowsingContext.SetUserAgentAsync(enable ? userAgent : null)
-            .ConfigureAwait(false);
+        await SetUserAgentAsync(userAgent, userAgentMetadata, platform: null).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public override async Task SetUserAgentAsync(SetUserAgentOptions options)
     {
-        if (!BidiBrowser.CdpSupported && options?.UserAgentMetadata != null)
-        {
-            throw new PuppeteerException("Current Browser does not support `userAgentMetadata`");
-        }
-
-        var userAgent = options?.UserAgent;
-        var enable = !string.IsNullOrEmpty(userAgent);
-
-        await BidiMainFrame
-            .BrowsingContext.SetUserAgentAsync(enable ? userAgent : null)
+        await SetUserAgentAsync(options?.UserAgent, options?.UserAgentMetadata, options?.Platform)
             .ConfigureAwait(false);
     }
 
@@ -854,8 +852,38 @@ public class BidiPage : Page
     }
 
     /// <inheritdoc />
-    public override Task<IJSHandle> QueryObjectsAsync(IJSHandle prototypeHandle) =>
-        throw new NotImplementedException();
+    public override async Task<IJSHandle> QueryObjectsAsync(IJSHandle prototypeHandle)
+    {
+        if (prototypeHandle == null)
+        {
+            throw new ArgumentNullException(nameof(prototypeHandle));
+        }
+
+        var handle = (JSHandle)prototypeHandle;
+
+        if (handle.Disposed)
+        {
+            throw new PuppeteerException("Prototype JSHandle is disposed!");
+        }
+
+        if (handle.Id == null)
+        {
+            throw new PuppeteerException(
+                "Prototype JSHandle must not be referencing primitive value"
+            );
+        }
+
+        var response = await BidiMainFrame
+            .Client.SendAsync<Cdp.Messaging.RuntimeQueryObjectsResponse>(
+                "Runtime.queryObjects",
+                new Cdp.Messaging.RuntimeQueryObjectsRequest { PrototypeObjectId = handle.Id }
+            )
+            .ConfigureAwait(false);
+        var realm = (BidiRealm)BidiMainFrame.MainRealm;
+        return await realm
+            .CreateHandleFromObjectIdAsync(response.Objects.ObjectId)
+            .ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     public override Task<IPage> OpenDevToolsAsync() => throw new NotImplementedException();
@@ -1353,6 +1381,38 @@ public class BidiPage : Page
         base.Dispose(disposing);
     }
 
+    private static ClientHintsMetadata ToClientHints(UserAgentMetadata metadata, string platform)
+    {
+        // Empty string platform should be interpreted as "no override".
+        if (metadata == null && string.IsNullOrEmpty(platform))
+        {
+            return null;
+        }
+
+        var clientHints = new ClientHintsMetadata
+        {
+            Brands = metadata
+                ?.Brands?.Select(brand => new BrandVersion(brand.Brand, brand.Version))
+                .ToList(),
+            Platform = metadata?.Platform,
+            PlatformVersion = metadata?.PlatformVersion,
+            Architecture = metadata?.Architecture,
+            Model = metadata?.Model,
+            Mobile = metadata?.Mobile,
+            Bitness = metadata?.Bitness,
+            Wow64 = metadata?.Wow64,
+        };
+
+        // Work-around until https://github.com/w3c/webdriver-bidi/issues/1065 is resolved.
+        // Set platform via client hints override.
+        if (!string.IsNullOrEmpty(platform))
+        {
+            clientHints.Platform = platform;
+        }
+
+        return clientHints;
+    }
+
     /// <summary>
     /// Creates an evaluation expression for preload scripts.
     /// Similar to upstream's evaluationExpression function which wraps the function
@@ -1561,6 +1621,21 @@ public class BidiPage : Page
             WebDriverBiDiJsonSerializerContext.Default.RemoteValue
         );
         return new BidiElementHandle(remoteValue, (BidiFrameRealm)frame.MainRealm);
+    }
+
+    private async Task SetUserAgentAsync(
+        string userAgent,
+        UserAgentMetadata userAgentMetadata,
+        string platform
+    )
+    {
+        // In WebDriver BiDi null is used to restore the original user agent.
+        await BidiMainFrame
+            .BrowsingContext.SetUserAgentAsync(string.IsNullOrEmpty(userAgent) ? null : userAgent)
+            .ConfigureAwait(false);
+        await BidiMainFrame
+            .BrowsingContext.SetClientHintsOverrideAsync(ToClientHints(userAgentMetadata, platform))
+            .ConfigureAwait(false);
     }
 
     private void Initialize()

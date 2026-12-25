@@ -23,6 +23,7 @@
 #if !CDP_ONLY
 
 using System;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using WebDriverBiDi;
@@ -36,10 +37,18 @@ namespace PuppeteerSharp.Bidi;
 /// </summary>
 internal sealed class BidiConnection : BiDiDriver
 {
+    private const string CdpEventPrefix = "goog:cdp.";
+
     private readonly ClosableTransport _transport;
 
     private BidiConnection(TimeSpan commandTimeout, ClosableTransport transport)
-        : base(commandTimeout, transport) => _transport = transport;
+        : base(commandTimeout, transport)
+    {
+        _transport = transport;
+
+        // CDP events are not part of WebDriver BiDi, so the driver reports them as unknown messages.
+        OnUnknownMessageReceived.AddObserver(e => DispatchCdpEvent(e.Message));
+    }
 
     /// <summary>
     /// Occurs once, when the connection is closed by the remote end or the driver is stopped.
@@ -66,6 +75,31 @@ internal sealed class BidiConnection : BiDiDriver
 #pragma warning disable CA2000 // Ownership is transferred to the driver
         new(commandTimeout, new ClosableTransport(connection));
 #pragma warning restore CA2000
+
+    private static void DispatchCdpEvent(string message)
+    {
+        using var document = JsonDocument.Parse(message);
+        var root = document.RootElement;
+
+        if (
+            !root.TryGetProperty("method", out var method)
+            || method.GetString()?.StartsWith(CdpEventPrefix, StringComparison.Ordinal) != true
+            || !root.TryGetProperty("params", out var parameters)
+            || !parameters.TryGetProperty("session", out var session)
+            || !parameters.TryGetProperty("event", out var cdpEvent)
+            || !BidiCdpSession.TryGetSession(session.GetString(), out var cdpSession)
+        )
+        {
+            return;
+        }
+
+        cdpSession.Emit(
+            cdpEvent.GetString(),
+            parameters.TryGetProperty("params", out var eventParameters)
+                ? eventParameters.Clone()
+                : default
+        );
+    }
 
     private sealed class ClosableTransport(Connection connection) : BidiTransport(connection)
     {

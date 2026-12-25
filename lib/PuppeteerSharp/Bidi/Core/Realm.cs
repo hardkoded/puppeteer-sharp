@@ -146,11 +146,13 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
     public Task DisownAsync(string[] handleIds) =>
         Session.Driver.Script.DisownAsync(new DisownCommandParameters(Target, handleIds));
 
-    protected virtual void OnUpdated()
+    protected virtual void OnUpdated(string id, string origin)
     {
-        // The execution context belongs to the realm that was just replaced.
+        // The execution context belongs to the realm that was just replaced, so both change at once.
         lock (_executionContextIdLock)
         {
+            Id = id;
+            Origin = origin;
             _executionContextId = null;
         }
 

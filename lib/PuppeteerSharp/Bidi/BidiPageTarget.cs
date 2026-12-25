@@ -45,7 +45,7 @@ internal class BidiPageTarget(BidiPage page) : Target
 
     // Page.CreateCDPSessionAsync calls this method, so this must not call back into the page.
     public override Task<ICDPSession> CreateCDPSessionAsync() =>
-        throw new PuppeteerException("Not supported");
+        page.BidiMainFrame.CreateCDPSessionAsync();
 
     public override Task CloseAsync() => page.CloseAsync();
 }

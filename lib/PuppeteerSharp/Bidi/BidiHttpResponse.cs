@@ -24,10 +24,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Text.Json;
 using System.Threading.Tasks;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -81,6 +84,16 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
 
         // Convert headers
         Headers = BuildHeaders(data.Headers);
+
+        // Non-standard property.
+        if (
+            cdpSupported
+            && data.AdditionalData.TryGetValue("goog:securityDetails", out var securityDetails)
+            && securityDetails != null
+        )
+        {
+            SecurityDetails = ToSecurityDetails(securityDetails);
+        }
     }
 
     // Internal constructor for synthetic responses (e.g., cached history navigation)
@@ -185,6 +198,30 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
         }
 
         return result;
+    }
+
+    private static SecurityDetails ToSecurityDetails(object securityDetails)
+    {
+        if (securityDetails is JsonElement element)
+        {
+            return element.ToObject<SecurityDetails>();
+        }
+
+        if (securityDetails is not IReadOnlyDictionary<string, object> values)
+        {
+            return null;
+        }
+
+        object Get(string name) => values.TryGetValue(name, out var value) ? value : null;
+
+        return new SecurityDetails
+        {
+            SubjectName = Get("subjectName") as string,
+            Issuer = Get("issuer") as string,
+            ValidFrom = Convert.ToInt64(Get("validFrom"), CultureInfo.InvariantCulture),
+            ValidTo = Convert.ToInt64(Get("validTo"), CultureInfo.InvariantCulture),
+            Protocol = Get("protocol") as string,
+        };
     }
 
     private void Initialize()

@@ -58,8 +58,7 @@ internal class BidiFrameTarget : Target
 
     public override Task<IPage> AsPageAsync() => Task.FromResult<IPage>(_frame.Page as BidiPage);
 
-    public override Task<ICDPSession> CreateCDPSessionAsync() =>
-        throw new PuppeteerException("Not supported");
+    public override Task<ICDPSession> CreateCDPSessionAsync() => _frame.CreateCDPSessionAsync();
 
     public override Task CloseAsync() =>
         Task.FromException(
