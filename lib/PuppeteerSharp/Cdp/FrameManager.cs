@@ -35,6 +35,9 @@ namespace PuppeteerSharp.Cdp
             CdpPreloadScript
         > _scriptsToEvaluateOnNewDocument = new();
         private readonly HashSet<Binding> _bindings = new();
+
+        // Sessions that got preload scripts before their frame was known, so GetFrames lacks them.
+        private readonly ConcurrentDictionary<CDPSession, bool> _sessionsOfUnknownFrames = new();
         private TaskCompletionSource<bool> _frameTreeHandled = new(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
@@ -164,6 +167,7 @@ namespace PuppeteerSharp.Cdp
             await Task.WhenAll(
                     GetFrames()
                         .Select(frame => (CDPSession)((CdpFrame)frame).Client)
+                        // MUT
                         .Distinct()
                         .Select(client => RemoveScriptFromSessionAsync(client, preloadScript))
                 )
@@ -239,6 +243,8 @@ namespace PuppeteerSharp.Cdp
             {
                 return;
             }
+
+            _sessionsOfUnknownFrames.TryRemove(target.Session, out _);
 
             var frame = GetFrame(target.TargetInfo.TargetId);
             if (frame != null)
@@ -316,12 +322,24 @@ namespace PuppeteerSharp.Cdp
                 // target resumes as soon as this method yields, so they are sent to the session of
                 // the target. Deliberately unlike upstream, which skips them.
                 var isFrameUnknown = frame == null && client != Client;
+                if (isFrameUnknown)
+                {
+                    _sessionsOfUnknownFrames.TryAdd(client, true);
+                }
+
                 var earlyScripts = isFrameUnknown
                     ? _scriptsToEvaluateOnNewDocument.Values.ToArray()
                     : [];
                 var earlyScriptTasks = earlyScripts
                     .Select(script => (Task)script.AddToSessionAsync(client))
-                    .ToArray();
+                    .ToList();
+
+                // A removal that ran while the scripts were being sent did not find them.
+                earlyScriptTasks.AddRange(
+                    earlyScripts
+                        .Where(script => !_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
+                        .Select(script => RemoveScriptFromSessionAsync(client, script))
+                );
 
                 await pageEnableTask.ConfigureAwait(false);
 
@@ -346,15 +364,8 @@ namespace PuppeteerSharp.Cdp
 
                     if (frame != null)
                     {
-                        // A removal that ran before the frame was known skipped it.
-                        foreach (var script in earlyScripts)
-                        {
-                            if (!_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
-                            {
-                                await RemoveScriptFromSessionAsync(client, script)
-                                    .ConfigureAwait(false);
-                            }
-                        }
+                        // The frames cover this session from now on.
+                        _sessionsOfUnknownFrames.TryRemove(client, out _);
 
                         // Adds the scripts that were registered after the target attached.
                         await Task.WhenAll(

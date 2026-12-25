@@ -125,6 +125,36 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
     }
 
     [Test]
+    public async Task ShouldRemoveAScriptFromAFrameThatStayedUnknown()
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+        var script = await page.EvaluateExpressionOnNewDocumentAsync("1");
+
+        // The iframe fails to initialize, so its frame stays unknown.
+        h.Transport.ErrorFor = method => method == "Page.getFrameTree" ? "failed" : null;
+        h.AttachChild(tab.Page.SessionId, "child", "iframe");
+
+        var deadline = DateTime.UtcNow + _timeout;
+        while (
+            !h.Transport.SessionsOf("Page.getFrameTree").Contains("session-child")
+            && DateTime.UtcNow < deadline
+        )
+        {
+            await Task.Delay(20);
+        }
+
+        await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+
+        Assert.That(
+            h.Transport.SessionsOf("Page.removeScriptToEvaluateOnNewDocument"),
+            Is.EquivalentTo(new[] { tab.Page.SessionId, "session-child" })
+        );
+    }
+
+    [Test]
     public async Task ShouldRegisterAScriptOnceInAFrameNestedInAnOutOfProcessFrame()
     {
         if (!PuppeteerTestAttribute.IsCdp)
