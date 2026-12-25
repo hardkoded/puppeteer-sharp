@@ -355,14 +355,21 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             const string name = "concurrentHandler";
             var handler = new CustomQueryHandler { QueryOne = "(element) => element" };
             using var done = new CancellationTokenSource();
+            var started = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
 
             var unregistering = Task.Run(() =>
             {
                 while (!done.IsCancellationRequested)
                 {
                     Browser.UnregisterCustomQueryHandler(name);
+                    started.TrySetResult(true);
                 }
             });
+
+            // Without this the loop below could finish before anything unregisters.
+            await started.Task;
 
             for (var i = 0; i < 20_000; i++)
             {
