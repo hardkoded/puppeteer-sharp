@@ -119,7 +119,11 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
-    // Requests sharing this key during a navigation are treated as Firefox duplicates.
+    // Firefox sends a second request, with its own id, for a single stylesheet. It does not do that for
+    // other resources, so their repeated requests are real ones and raise their own events, as upstream does.
+    internal bool MayBeFirefoxDuplicate => _request.Destination == "style";
+
+    // Stylesheet requests sharing this key during a navigation are treated as Firefox duplicates.
     internal string DeduplicationKey => $"{((BidiFrame)Frame).Id} {Method} {Url}";
 
     // Whether the browser paused the request before sending it. IsBlocked changes later, for
@@ -621,7 +625,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
                 if (
                     !httpRequest.IsResolvedAsDuplicate
-                    && BidiPage.TryMarkFailedEventFired(httpRequest.DeduplicationKey)
+                    && BidiPage.TryMarkFailedEventFired(httpRequest)
                 )
                 {
                     BidiPage.OnRequestFailed(new RequestEventArgs(httpRequest));
@@ -674,8 +678,8 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         }
 
         // Firefox BiDi sends duplicate BeforeRequestSent events with different request IDs for
-        // speculative/parallel sub-resource loading during navigation.
-        // Deduplicate by frame, method and URL during navigation. The tracker is cleared after navigation completes
+        // stylesheets during navigation.
+        // Deduplicate them by frame, method and URL during navigation. The tracker is cleared after navigation completes
         // (in GoToAsync) so that subsequent fetch/XHR calls to the same URLs work correctly.
         var resolution = BidiPage.TryMarkRequestEventFired(this);
         if (resolution != null && resolution.Request != this)
