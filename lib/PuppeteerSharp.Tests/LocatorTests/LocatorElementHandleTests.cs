@@ -110,12 +110,14 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             await Page.SetContentAsync("<div>test</div><button>test</button>");
             var shared = await Page.QuerySelectorAsync("div");
+            var button = await Page.QuerySelectorAsync("button");
             var entered = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
 
-            // Continuations run inline on purpose: completing this task also completes
-            // the losing branch, so there is nothing left to wait for afterwards.
+            // Continuations run inline on purpose. The losing branch maps a caller-owned
+            // handle, so it has no input to release asynchronously and completing this
+            // task also completes it.
             var release = new TaskCompletionSource<IJSHandle>();
 
             var winner = await Locator
@@ -126,7 +128,8 @@ namespace PuppeteerSharp.Tests.LocatorTests
                             await entered.Task;
                             return shared;
                         }),
-                    Page.Locator("button")
+                    button
+                        .AsLocator()
                         .MapHandle(_ =>
                         {
                             entered.TrySetResult(true);
