@@ -80,7 +80,9 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         var requested = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        var released = false;
+        var released = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         h.Transport.FrameFor = sessionId =>
         {
             if (sessionId != "session-child")
@@ -89,7 +91,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             }
 
             requested.TrySetResult();
-            released = release.Wait(_timeout);
+            released.TrySetResult(release.Wait(_timeout));
             return UnloadedTabsTests
                 .MockTransport.FrameJson("loader-2", "https://example.com/child")
                 .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
@@ -114,7 +116,8 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             await Task.Delay(20);
         }
 
-        Assert.That(released, Is.True);
+        // The removal does not wait for the frame tree, so this can finish after it.
+        Assert.That(await released.Task.WaitAsync(_timeout), Is.True);
         Assert.That(
             RemovalSessions(),
             Is.EquivalentTo(new[] { tab.Page.SessionId, "session-child" })

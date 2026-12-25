@@ -73,8 +73,7 @@ namespace PuppeteerSharp.Cdp
 
         internal void AddFrame(CdpFrame frame)
         {
-            _frames.AddItem(frame.Id, frame);
-
+            // The id is ordered first, so a frame that GetById returns is also in Frames.
             lock (_orderedFrameIdsLock)
             {
                 if (!_orderedFrameIds.Contains(frame.Id))
@@ -82,6 +81,8 @@ namespace PuppeteerSharp.Cdp
                     _orderedFrameIds.Add(frame.Id);
                 }
             }
+
+            _frames.AddItem(frame.Id, frame);
 
             if (frame.ParentId != null)
             {
