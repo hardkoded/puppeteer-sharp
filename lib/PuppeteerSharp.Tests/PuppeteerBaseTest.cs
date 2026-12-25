@@ -1,7 +1,8 @@
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,8 +15,9 @@ namespace PuppeteerSharp.Tests
 {
     public class PuppeteerBaseTest
     {
-        // The browsers the tests launched, as browserCleanups in upstream's mocha-utils.
-        private static readonly ConcurrentStack<IBrowser> _launchedBrowsers = new();
+        // The browsers the current test launched, as browserCleanups in upstream's mocha-utils.
+        private static readonly List<IBrowser> _launchedBrowsers = [];
+        private static readonly Lock _launchedBrowsersLock = new();
 
         // Counts the finished tests, to tell that a launch ended after its test.
         private static int _finishedTests;
@@ -44,11 +46,21 @@ namespace PuppeteerSharp.Tests
         [TearDown]
         public async Task CloseLaunchedBrowsersAsync()
         {
-            Interlocked.Increment(ref _finishedTests);
+            IBrowser[] browsers;
+
+            // Take the browsers of this test only. A cleanup which times out still runs.
+            lock (_launchedBrowsersLock)
+            {
+                _finishedTests++;
+                browsers = [.. _launchedBrowsers];
+                _launchedBrowsers.Clear();
+            }
+
             var notClosed = false;
             var cleanup = Task.Run(async () =>
             {
-                while (_launchedBrowsers.TryPop(out var browser))
+                // The last launched first, as upstream.
+                foreach (var browser in browsers.Reverse())
                 {
                     notClosed |= await IsOpenAsync(browser);
                     await browser.CloseAsync();
@@ -181,19 +193,26 @@ namespace PuppeteerSharp.Tests
 
         private static async Task<IBrowser> TrackAsync(Task<IBrowser> launch)
         {
-            var test = Volatile.Read(ref _finishedTests);
+            int test;
+
+            lock (_launchedBrowsersLock)
+            {
+                test = _finishedTests;
+            }
+
             var browser = await launch;
 
-            // A test which timed out still runs. Its browser must not fail a later test.
-            if (test != Volatile.Read(ref _finishedTests))
+            lock (_launchedBrowsersLock)
             {
-                await browser.CloseAsync();
-            }
-            else
-            {
-                _launchedBrowsers.Push(browser);
+                if (test == _finishedTests)
+                {
+                    _launchedBrowsers.Add(browser);
+                    return browser;
+                }
             }
 
+            // A test which timed out still runs. Its browser must not fail a later test.
+            await browser.CloseAsync();
             return browser;
         }
     }
