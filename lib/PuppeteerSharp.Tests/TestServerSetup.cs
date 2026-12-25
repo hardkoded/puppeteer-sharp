@@ -10,6 +10,8 @@ namespace PuppeteerSharp.Tests
     [SetUpFixture]
     public class TestServerSetup
     {
+        private const int WarmUpTimeout = 120_000;
+
         public static SimpleServer Server { get; private set; }
         public static SimpleServer HttpsServer { get; private set; }
 
@@ -41,10 +43,37 @@ namespace PuppeteerSharp.Tests
             await Task.WhenAll(downloaderTask, serverStart, httpsServerStart);
 
             TestConstants.Initialize(Server, HttpsServer);
+
+            await WarmUpBrowserAsync();
         }
 
         [OneTimeTearDown]
         public Task ShutDownAsync() => Task.WhenAll(Server.StopAsync(), HttpsServer.StopAsync());
+
+        // The first launch on a new CI runner can take longer than the launch timeout of the tests
+        // (e.g. Firefox on a cold disk cache). This launch loads the browser files into the OS
+        // cache, so that the launches in the test hooks are fast.
+        private static async Task WarmUpBrowserAsync()
+        {
+            var options = TestConstants.DefaultBrowserOptions();
+            options.Timeout = WarmUpTimeout;
+            options.ProtocolTimeout = WarmUpTimeout;
+            var start = Stopwatch.StartNew();
+
+            try
+            {
+                await using var browser = await Puppeteer.LaunchAsync(options);
+                await browser.CloseAsync();
+                TestContext.Progress.WriteLine(
+                    $"Browser warm-up finished in {start.ElapsedMilliseconds}ms"
+                );
+            }
+            catch (Exception ex)
+            {
+                // Do not fail here. The test hooks report launch errors.
+                TestContext.Progress.WriteLine($"Browser warm-up failed: {ex}");
+            }
+        }
 
         private static void DisableCoreDumps()
         {

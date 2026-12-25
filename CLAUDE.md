@@ -96,6 +96,8 @@ The library uses a base class pattern with protocol-specific implementations:
 - Local and upstream expectation merging
 - Tests should always match the code in upstream. Tests should never be changed to match the code local code.
 - Every test method has a timeout, as in upstream's `.mocharc.js`: 15 s, 30 s on Windows, none with a debugger attached. When the upstream test or its `describe` calls `this.timeout(N)`, set `Timeout = N` on `PuppeteerTest`. `test.runsettings` has a longer `DefaultTimeout` as a backstop for a hung `SetUp` or `TearDown`.
+- Each async `SetUp` and `TearDown` runs in `RunHookAsync`, which applies the same timeout, as mocha does for hooks. A hook that launches a browser calls `AdjustBrowserLaunchTimeout`, upstream's `adjustBrowserLaunchTimeout`.
+- A test launches a browser with `LaunchAsync` of `PuppeteerBaseTest` (upstream's `launch`), not with `Puppeteer.LaunchAsync`. It closes a browser that a failed or timed-out test left open, and fails the test.
 
 **IMPORTANT: Test Expectations Files Rules:**
 - `TestExpectations.upstream.json`: This file should NEVER be edited unless syncing with the upstream Puppeteer project. It contains expectations that match the upstream Puppeteer test expectations.

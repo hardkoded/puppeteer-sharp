@@ -50,9 +50,7 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             #region screenshotasync_example
             var browserFetcher = new BrowserFetcher();
             await browserFetcher.DownloadAsync();
-            await using var browser = await Puppeteer.LaunchAsync(
-                new LaunchOptions { Headless = true }
-            );
+            await using var browser = await LaunchAsync(new LaunchOptions { Headless = true });
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync("http://www.google.com");
             await page.ScreenshotAsync(outputFile);
@@ -303,7 +301,7 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
             Assert.That(
@@ -325,7 +323,7 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
             var originalSize = await page.EvaluateFunctionAsync<ViewPortOptions>(

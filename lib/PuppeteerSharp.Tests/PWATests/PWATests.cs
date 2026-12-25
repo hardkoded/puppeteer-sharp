@@ -17,7 +17,7 @@ namespace PuppeteerSharp.Tests.PWATests
         [Test, PuppeteerTest("pwa.test", "PWA", "installs and uninstalls a PWA")]
         public async Task InstallsAndUninstallsAPwa()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 PipeBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -45,7 +45,7 @@ namespace PuppeteerSharp.Tests.PWATests
         [Test, PuppeteerTest("pwa.test", "PWA", "launches an installed PWA and returns its Page")]
         public async Task LaunchesAnInstalledPwaAndReturnsItsPage()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 PipeBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -84,7 +84,7 @@ namespace PuppeteerSharp.Tests.PWATests
         [Test, PuppeteerTest("pwa.test", "PWA", "launches an installed PWA at an explicit url")]
         public async Task LaunchesAnInstalledPwaAtAnExplicitUrl()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 PipeBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -119,7 +119,7 @@ namespace PuppeteerSharp.Tests.PWATests
         [Test, PuppeteerTest("pwa.test", "PWA", "installs a PWA with a standalone display mode")]
         public async Task InstallsAPwaWithAStandaloneDisplayMode()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 PipeBrowserOptions(),
                 TestConstants.LoggerFactory
             );

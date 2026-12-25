@@ -87,7 +87,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://127.0.0.1:*/*", "stun:*", "turn:*"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -151,7 +151,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://localhost:*/*"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -208,7 +208,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
     ]
     public async Task ShouldConnectWebRtcPeers()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -228,7 +228,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
     ]
     public async Task ShouldApplyAndClearWebRtcRestrictionsViaRestrictNetwork()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -408,7 +408,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
 
     private static async Task AssertNoTrafficAsync(LaunchOptions options, Traffic traffic)
     {
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -421,7 +421,7 @@ public class WebRtcAndWebTransportTests : PuppeteerBaseTest
 
     private static async Task ShouldSendTrafficAsync(Traffic traffic)
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );

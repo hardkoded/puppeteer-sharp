@@ -10,26 +10,33 @@ namespace PuppeteerSharp.Tests
         protected LaunchOptions DefaultOptions { get; set; }
 
         [SetUp]
-        public async Task InitializeAsync() =>
-            Browser = await Puppeteer.LaunchAsync(
-                DefaultOptions ?? TestConstants.DefaultBrowserOptions(),
-                TestConstants.LoggerFactory
+        public Task InitializeAsync()
+        {
+            var options = DefaultOptions ?? TestConstants.DefaultBrowserOptions();
+            var hookTimeout = AdjustBrowserLaunchTimeout(options);
+
+            return RunHookAsync(
+                async () =>
+                    Browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory),
+                hookTimeout
             );
+        }
 
         [TearDown]
-        public async Task TearDownAsync()
-        {
-            try
+        public Task TearDownAsync() =>
+            RunHookAsync(async () =>
             {
-                if (Browser is not null)
+                try
                 {
-                    await Browser.DisposeAsync();
+                    if (Browser is not null)
+                    {
+                        await Browser.DisposeAsync();
+                    }
                 }
-            }
-            catch
-            {
-                // Ignore exceptions during browser disposal
-            }
-        }
+                catch
+                {
+                    // Ignore exceptions during browser disposal
+                }
+            });
     }
 }

@@ -261,10 +261,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Append($"--proxy-server={_proxyServerUrl}")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var page = await browser.NewPageAsync();
             var response = await page.GoToAsync(emptyPageUrl);
 
@@ -284,10 +281,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Append($"--proxy-bypass-list={host}")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var page = await browser.NewPageAsync();
 
             // When the proxy is bypassed, the browser connects directly.
@@ -323,10 +317,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Append($"--proxy-server={_proxyServerUrl}")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var context = await browser.CreateBrowserContextAsync();
             var page = await context.NewPageAsync();
             var response = await page.GoToAsync(emptyPageUrl);
@@ -354,10 +345,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Append($"--proxy-bypass-list={host}")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var context = await browser.CreateBrowserContextAsync();
             var page = await context.NewPageAsync();
 
@@ -393,10 +381,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Args.Append("--disable-features=NetworkTimeServiceQuerying,AimEnabled")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var context = await browser.CreateBrowserContextAsync(
                 new BrowserContextOptions { ProxyServer = _proxyServerUrl }
             );
@@ -424,10 +409,7 @@ namespace PuppeteerSharp.Tests.ProxyTests
                 .Args.Append("--disable-features=NetworkTimeServiceQuerying,AimEnabled")
                 .ToArray();
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await using var context = await browser.CreateBrowserContextAsync(
                 new BrowserContextOptions
                 {

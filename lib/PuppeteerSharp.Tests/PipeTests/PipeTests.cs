@@ -13,10 +13,7 @@ namespace PuppeteerSharp.Tests.PipeTests
             var options = TestConstants.DefaultBrowserOptions();
             options.Pipe = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             Assert.That(await browser.PagesAsync(), Has.Exactly(1).Items);
             Assert.That(browser.WebSocketEndpoint, Is.EqualTo(string.Empty));
             var page = await browser.NewPageAsync();
@@ -31,10 +28,7 @@ namespace PuppeteerSharp.Tests.PipeTests
             options.Args = ["--remote-debugging-pipe", .. options.Args];
             options.Pipe = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             Assert.That(browser.WebSocketEndpoint, Is.EqualTo(string.Empty));
             var page = await browser.NewPageAsync();
             Assert.That(await page.EvaluateExpressionAsync<int>("11 * 11"), Is.EqualTo(121));
@@ -54,10 +48,7 @@ namespace PuppeteerSharp.Tests.PipeTests
             var options = TestConstants.DefaultBrowserOptions();
             options.Pipe = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var disconnectedTask = WaitForBrowserDisconnect(browser);
             // Emulate user exiting browser.
             browser.Process.Kill();

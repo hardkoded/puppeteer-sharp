@@ -47,7 +47,7 @@ public class WebSocketTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/blocked-socket"];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.Page, page);
 
@@ -73,7 +73,7 @@ public class WebSocketTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/blocked-socket"];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.DedicatedWorker, page);
 
@@ -99,7 +99,7 @@ public class WebSocketTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/blocked-socket"];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.SharedWorker, page);
 
@@ -125,7 +125,7 @@ public class WebSocketTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/blocked-socket"];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.ServiceWorker, page);
 
@@ -159,7 +159,7 @@ public class WebSocketTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch/sw.js",
             "*://*:*/allowed-socket",
         ];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.Page, page);
 
@@ -193,7 +193,7 @@ public class WebSocketTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch/sw.js",
             "*://*:*/allowed-socket",
         ];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.DedicatedWorker, page);
 
@@ -227,7 +227,7 @@ public class WebSocketTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch/sw.js",
             "*://*:*/allowed-socket",
         ];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.SharedWorker, page);
 
@@ -261,7 +261,7 @@ public class WebSocketTests : PuppeteerBaseTest
             "*://*:*/serviceworkers/fetch/sw.js",
             "*://*:*/allowed-socket",
         ];
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         var client = await StartAsync(WebSocketClient.ServiceWorker, page);
 
@@ -285,7 +285,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task ShouldOpenWebSocketConnectionsFromAPage()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -308,7 +308,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task ShouldOpenWebSocketConnectionsFromADedicatedWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -331,7 +331,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task ShouldOpenWebSocketConnectionsFromASharedWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -354,7 +354,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task ShouldOpenWebSocketConnectionsFromAServiceWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -377,7 +377,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task AppliesAndClearsRestrictionsOnWebSocketConnectionsFromAPage()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -406,7 +406,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task AppliesAndClearsRestrictionsOnWebSocketConnectionsFromADedicatedWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -435,7 +435,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task AppliesAndClearsRestrictionsOnWebSocketConnectionsFromASharedWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );
@@ -464,7 +464,7 @@ public class WebSocketTests : PuppeteerBaseTest
     ]
     public async Task AppliesAndClearsRestrictionsOnWebSocketConnectionsFromAServiceWorker()
     {
-        await using var browser = await Puppeteer.LaunchAsync(
+        await using var browser = await LaunchAsync(
             TestConstants.DefaultBrowserOptions(),
             TestConstants.LoggerFactory
         );

@@ -1,13 +1,21 @@
+using System;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using NUnit.Framework;
+using PuppeteerSharp.Nunit;
 using PuppeteerSharp.TestServer;
 
 namespace PuppeteerSharp.Tests
 {
     public class PuppeteerBaseTest
     {
+        // The browsers the tests launched, as browserCleanups in upstream's mocha-utils.
+        private static readonly ConcurrentStack<IBrowser> _launchedBrowsers = new();
+
         protected string BaseDirectory { get; set; }
 
         protected SimpleServer Server => TestServerSetup.Server;
@@ -27,6 +35,89 @@ namespace PuppeteerSharp.Tests
 
             Server.Reset();
             HttpsServer.Reset();
+        }
+
+        [TearDown]
+        public async Task CloseLaunchedBrowsersAsync()
+        {
+            var notClosed = false;
+            var cleanup = Task.Run(async () =>
+            {
+                while (_launchedBrowsers.TryPop(out var browser))
+                {
+                    notClosed |= await IsOpenAsync(browser);
+                    await browser.CloseAsync();
+                }
+            });
+
+            // As upstream, fail before a hook timeout would.
+            await RunHookAsync(() => cleanup, PuppeteerTestAttribute.DefaultTimeout - 1_000);
+
+            if (notClosed)
+            {
+                // Not Assert.Fail, which would replace the message of a test that already failed.
+                throw new InvalidOperationException("A manually launched browser was not closed!");
+            }
+        }
+
+        /// <summary>
+        /// Launches a browser that is closed after the test if the test does not close it,
+        /// as <c>launch</c> in upstream's mocha-utils.
+        /// </summary>
+        protected static Task<IBrowser> LaunchAsync(
+            LaunchOptions options,
+            ILoggerFactory loggerFactory = null
+        ) => TrackAsync(Puppeteer.LaunchAsync(options, loggerFactory));
+
+        /// <inheritdoc cref="LaunchAsync(LaunchOptions, ILoggerFactory)"/>
+        protected static Task<IBrowser> LaunchAsync(Launcher launcher, LaunchOptions options) =>
+            TrackAsync(launcher.LaunchAsync(options));
+
+        /// <summary>
+        /// Fails a <c>SetUp</c> or <c>TearDown</c> that runs too long. Mocha limits each hook.
+        /// </summary>
+        protected internal static async Task RunHookAsync(Func<Task> hook, int? timeout = null)
+        {
+            if (Debugger.IsAttached)
+            {
+                await hook();
+                return;
+            }
+
+            await hook()
+                .WaitAsync(
+                    TimeSpan.FromMilliseconds(timeout ?? PuppeteerTestAttribute.DefaultTimeout)
+                );
+        }
+
+        /// <summary>
+        /// Sets the launch and protocol timeouts of a browser that a hook launches, unless the
+        /// test class set its own. Returns the timeout of that hook.
+        /// </summary>
+        protected static int AdjustBrowserLaunchTimeout(LaunchOptions options)
+        {
+            var timeout = Debugger.IsAttached ? 10_000 : PuppeteerTestAttribute.DefaultTimeout;
+
+            if (!PuppeteerTestAttribute.IsChrome)
+            {
+                timeout += 5_000;
+            }
+
+            var defaults = new LaunchOptions();
+
+            if (options.Timeout == defaults.Timeout)
+            {
+                options.Timeout = timeout;
+            }
+
+            // Commands should fail before the test times out.
+            if (options.ProtocolTimeout == defaults.ProtocolTimeout)
+            {
+                options.ProtocolTimeout = timeout - 1_000;
+            }
+
+            // The launch should fail before the hook times out.
+            return timeout + 1_000;
         }
 
         protected static Task<JsonElement> WaitEvent(ICDPSession emitter, string eventName)
@@ -51,6 +142,43 @@ namespace PuppeteerSharp.Tests
             var disconnectedTask = new TaskCompletionSource<bool>();
             browser.Disconnected += (_, _) => disconnectedTask.TrySetResult(true);
             return disconnectedTask.Task;
+        }
+
+        private static async Task<bool> IsOpenAsync(IBrowser browser)
+        {
+            if (browser.IsClosed)
+            {
+                return false;
+            }
+
+            if (browser.IsConnected)
+            {
+                return true;
+            }
+
+            // The test can close the browser through another connection. The process then
+            // takes a moment to exit.
+            try
+            {
+                await browser.Process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(1));
+                return false;
+            }
+            catch (TimeoutException)
+            {
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                // The process is already gone.
+                return false;
+            }
+        }
+
+        private static async Task<IBrowser> TrackAsync(Task<IBrowser> launch)
+        {
+            var browser = await launch;
+            _launchedBrowsers.Push(browser);
+            return browser;
         }
     }
 }

@@ -24,7 +24,7 @@ namespace PuppeteerSharp.Tests.RealmsTests
         ]
         public async Task ShouldIncludeContentScriptRealms()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -50,7 +50,7 @@ namespace PuppeteerSharp.Tests.RealmsTests
         ]
         public async Task RealmShouldReturnExtensionThatCreatedIt()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -90,7 +90,7 @@ namespace PuppeteerSharp.Tests.RealmsTests
         ]
         public async Task ShouldEvaluateInContentScriptRealms()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );

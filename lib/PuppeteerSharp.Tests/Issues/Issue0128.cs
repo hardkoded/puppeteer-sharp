@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace PuppeteerSharp.Tests.Issues
 {
-    public class Issue0128
+    public class Issue0128 : PuppeteerBaseTest
     {
         public void LauncherShouldFailGracefully()
         {
@@ -10,7 +10,7 @@ namespace PuppeteerSharp.Tests.Issues
             {
                 var options = TestConstants.DefaultBrowserOptions();
                 options.Args = new[] { "--remote-debugging-port=-2" };
-                await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+                await LaunchAsync(options, TestConstants.LoggerFactory);
             });
         }
     }

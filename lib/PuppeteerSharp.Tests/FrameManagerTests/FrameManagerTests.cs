@@ -32,14 +32,15 @@ public class FrameManagerTests
     }
 
     [TearDown]
-    public async Task TearDown()
-    {
-        if (_scope != null)
+    public Task TearDown() =>
+        PuppeteerBaseTest.RunHookAsync(async () =>
         {
-            await _scope.DisposeAsync();
-            _scope = null;
-        }
-    }
+            if (_scope != null)
+            {
+                await _scope.DisposeAsync();
+                _scope = null;
+            }
+        });
 
     [
         Test,

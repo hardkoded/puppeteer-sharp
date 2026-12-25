@@ -51,9 +51,7 @@ namespace PuppeteerSharp.Tests.PageTests
         ]
         public async Task ShouldNotBeVisibleInBrowserPages()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var page = await browser.NewPageAsync();
             Assert.That(await browser.PagesAsync(), Does.Contain(page));
             await page.CloseAsync();
@@ -63,9 +61,7 @@ namespace PuppeteerSharp.Tests.PageTests
         [Test, Ignore("previously not marked as a test")]
         public async Task ShouldNotBeVisibleInBrowserPagesWithDisposeAsync()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var page = await browser.NewPageAsync();
             Assert.That(await browser.PagesAsync(), Does.Contain(page));
             await page.DisposeAsync();

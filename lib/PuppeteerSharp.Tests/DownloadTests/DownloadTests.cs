@@ -107,7 +107,7 @@ namespace PuppeteerSharp.Tests.DownloadTests
                 DownloadPath = _tempDir,
             };
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.ServerUrl + "/download.html");
             await page.ClickAsync("#download");

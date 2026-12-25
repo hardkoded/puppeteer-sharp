@@ -75,9 +75,7 @@ namespace PuppeteerSharp.Tests.TargetTests
         public async Task ShouldBeAbleToUseTheDefaultPageInTheBrowser()
         {
             // The pages will be the testing page and the original newtab page
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var allPages = await browser.PagesAsync();
             var originalPage = allPages.First(p => p != Page);
             Assert.That(
@@ -674,10 +672,7 @@ namespace PuppeteerSharp.Tests.TargetTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.ProtocolTimeout = 3000;
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var page = await browser.NewPageAsync();
 #pragma warning disable CS0618 // Type or member is obsolete
             var targetTask = browser.WaitForTargetAsync(t => t.Opener == page.Target);
@@ -719,7 +714,7 @@ namespace PuppeteerSharp.Tests.TargetTests
         ]
         public async Task ShouldThrowIfTheTargetDoesNotSupportClosing()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -753,10 +748,7 @@ namespace PuppeteerSharp.Tests.TargetTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Args = [.. options.Args ?? [], "--site-per-process"];
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             var frameUrl = TestConstants.CrossProcessUrl + "/empty.html";
@@ -835,7 +827,7 @@ namespace PuppeteerSharp.Tests.TargetTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.BlockList = ["*://*:*/empty.html"];
-            return await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+            return await LaunchAsync(options, TestConstants.LoggerFactory);
         }
 
         /// <summary>

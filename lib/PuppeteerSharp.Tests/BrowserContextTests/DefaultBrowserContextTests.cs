@@ -8,11 +8,12 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
     public class DefaultBrowserContextTests : PuppeteerPageBaseTest
     {
         [SetUp]
-        public async Task CreateNewPageAsync()
-        {
-            Context = Browser.DefaultContext;
-            Page = await Context.NewPageAsync();
-        }
+        public Task CreateNewPageAsync() =>
+            RunHookAsync(async () =>
+            {
+                Context = Browser.DefaultContext;
+                Page = await Context.NewPageAsync();
+            });
 
         [
             Test,

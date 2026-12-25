@@ -24,49 +24,56 @@ public class DiscardedTabsTests : PuppeteerBaseTest
     private WebWorker _extensionWorker;
 
     [SetUp]
-    public async Task SetUpBrowserAsync()
+    public Task SetUpBrowserAsync()
     {
-        _browser = await Puppeteer.LaunchAsync(
-            new LaunchOptions { EnableExtensions = true },
-            TestConstants.LoggerFactory
+        var options = new LaunchOptions { EnableExtensions = true };
+        var hookTimeout = AdjustBrowserLaunchTimeout(options);
+
+        return RunHookAsync(
+            async () =>
+            {
+                _browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+                var extensionIdExtension = await _browser.InstallExtensionAsync(_extensionPath);
+                var extensionId = extensionIdExtension.Id;
+                var workerTarget = await _browser.WaitForTargetAsync(t =>
+                    t.Type == TargetType.ServiceWorker && t.Url.Contains(extensionId)
+                );
+                _extensionWorker = await workerTarget.WorkerAsync();
+            },
+            hookTimeout
         );
-        var extensionIdExtension = await _browser.InstallExtensionAsync(_extensionPath);
-        var extensionId = extensionIdExtension.Id;
-        var workerTarget = await _browser.WaitForTargetAsync(t =>
-            t.Type == TargetType.ServiceWorker && t.Url.Contains(extensionId)
-        );
-        _extensionWorker = await workerTarget.WorkerAsync();
     }
 
     [TearDown]
-    public async Task TearDownBrowserAsync()
-    {
-        if (_browser == null)
+    public Task TearDownBrowserAsync() =>
+        RunHookAsync(async () =>
         {
-            return;
-        }
-
-        try
-        {
-            foreach (var page in _openPages.Where(p => !p.IsClosed))
+            if (_browser == null)
             {
-                await page.CloseAsync();
+                return;
             }
 
-            // Close the tabs that are still discarded. They have no page to close.
-            foreach (var url in _discardedUrls)
+            try
             {
-                await _extensionWorker.EvaluateFunctionAsync(
-                    "url => globalThis.closeTabs(url)",
-                    url
-                );
+                foreach (var page in _openPages.Where(p => !p.IsClosed))
+                {
+                    await page.CloseAsync();
+                }
+
+                // Close the tabs that are still discarded. They have no page to close.
+                foreach (var url in _discardedUrls)
+                {
+                    await _extensionWorker.EvaluateFunctionAsync(
+                        "url => globalThis.closeTabs(url)",
+                        url
+                    );
+                }
             }
-        }
-        finally
-        {
-            await _browser.DisposeAsync();
-        }
-    }
+            finally
+            {
+                await _browser.DisposeAsync();
+            }
+        });
 
     [
         Test,

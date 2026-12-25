@@ -7,7 +7,7 @@ using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.Browsers.Chrome
 {
-    public class ChromeDataTests
+    public class ChromeDataTests : PuppeteerBaseTest
     {
         public async Task ReuseChromeExample()
         {
@@ -30,7 +30,7 @@ namespace PuppeteerSharp.Tests.Browsers.Chrome
 
             Console.WriteLine("Navigating");
             await using (
-                var browser = await Puppeteer.LaunchAsync(
+                var browser = await LaunchAsync(
                     new() { ExecutablePath = chrome118.GetExecutablePath() }
                 )
             )
@@ -45,7 +45,7 @@ namespace PuppeteerSharp.Tests.Browsers.Chrome
             }
 
             await using (
-                var browser = await Puppeteer.LaunchAsync(
+                var browser = await LaunchAsync(
                     new() { ExecutablePath = chrome119.GetExecutablePath() }
                 )
             )

@@ -55,7 +55,7 @@ namespace PuppeteerSharp.Tests.BrowserTests
         ]
         public async Task ShouldKeepConnectedAfterTheLastPageIsClosed()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );

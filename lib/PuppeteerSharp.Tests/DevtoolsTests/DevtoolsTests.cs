@@ -20,7 +20,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Devtools = true;
-            await using var browser = await Puppeteer.LaunchAsync(headfulOptions);
+            await using var browser = await LaunchAsync(headfulOptions);
             var context = await browser.CreateBrowserContextAsync();
             await Task.WhenAll(
                 context.NewPageAsync(),
@@ -41,7 +41,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Devtools = true;
-            await using var browser = await Puppeteer.LaunchAsync(headfulOptions);
+            await using var browser = await LaunchAsync(headfulOptions);
             var context = await browser.CreateBrowserContextAsync();
             var targetTask = browser.WaitForTargetAsync(target =>
                 target.Url.Contains("devtools://")
@@ -68,7 +68,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Devtools = true;
 
-            await using var originalBrowser = await Puppeteer.LaunchAsync(
+            await using var originalBrowser = await LaunchAsync(
                 headfulOptions,
                 TestConstants.LoggerFactory
             );
@@ -105,7 +105,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Devtools = true;
 
-            await using var originalBrowser = await Puppeteer.LaunchAsync(
+            await using var originalBrowser = await LaunchAsync(
                 headfulOptions,
                 TestConstants.LoggerFactory
             );
@@ -145,7 +145,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
             headfulOptions.Devtools = true;
             headfulOptions.HandleDevToolsAsPage = true;
 
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 headfulOptions,
                 TestConstants.LoggerFactory
             );
@@ -173,7 +173,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Devtools = true;
-            await using var originalBrowser = await Puppeteer.LaunchAsync(
+            await using var originalBrowser = await LaunchAsync(
                 headfulOptions,
                 TestConstants.LoggerFactory
             );
@@ -203,7 +203,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Devtools = false;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync("about:blank");
             var devtoolsPage = await page.OpenDevToolsAsync();
@@ -224,7 +224,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Devtools = false;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync("about:blank");
             var devtoolsPage = await page.OpenDevToolsAsync();
@@ -246,7 +246,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Devtools = false;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync("about:blank");
             Assert.That(await page.HasDevToolsAsync(), Is.False);
@@ -268,7 +268,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Devtools = true;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync("about:blank");
             Assert.That(await page.HasDevToolsAsync(), Is.True);
@@ -288,7 +288,7 @@ namespace PuppeteerSharp.Tests.DevtoolsTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Devtools = false;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync("about:blank");
             await page.OpenDevToolsAsync();
