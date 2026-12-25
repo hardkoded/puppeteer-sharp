@@ -32,7 +32,7 @@ public class DiscardedTabsTests : PuppeteerBaseTest
         return RunHookAsync(
             async () =>
             {
-                _browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+                _browser = await LaunchAsync(options, TestConstants.LoggerFactory);
                 var extensionIdExtension = await _browser.InstallExtensionAsync(_extensionPath);
                 var extensionId = extensionIdExtension.Id;
                 var workerTarget = await _browser.WaitForTargetAsync(t =>

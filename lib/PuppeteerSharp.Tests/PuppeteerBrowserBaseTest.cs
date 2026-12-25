@@ -16,8 +16,7 @@ namespace PuppeteerSharp.Tests
             var hookTimeout = AdjustBrowserLaunchTimeout(options);
 
             return RunHookAsync(
-                async () =>
-                    Browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory),
+                async () => Browser = await LaunchAsync(options, TestConstants.LoggerFactory),
                 hookTimeout
             );
         }

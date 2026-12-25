@@ -19,8 +19,8 @@ namespace PuppeteerSharp.Tests
         private static readonly List<IBrowser> _launchedBrowsers = [];
         private static readonly Lock _launchedBrowsersLock = new();
 
-        // Counts the finished tests, to tell that a launch ended after its test.
-        private static int _finishedTests;
+        // A test which timed out still runs, and can launch a browser after its tear down.
+        private static readonly HashSet<string> _finishedTests = [];
 
         protected string BaseDirectory { get; set; }
 
@@ -41,6 +41,12 @@ namespace PuppeteerSharp.Tests
 
             Server.Reset();
             HttpsServer.Reset();
+
+            // [Retry] runs a test again with the same ID.
+            lock (_launchedBrowsersLock)
+            {
+                _finishedTests.Remove(TestContext.CurrentContext.Test.ID);
+            }
         }
 
         [TearDown]
@@ -51,7 +57,7 @@ namespace PuppeteerSharp.Tests
             // Take the browsers of this test only. A cleanup which times out still runs.
             lock (_launchedBrowsersLock)
             {
-                _finishedTests++;
+                _finishedTests.Add(TestContext.CurrentContext.Test.ID);
                 browsers = [.. _launchedBrowsers];
                 _launchedBrowsers.Clear();
             }
@@ -193,27 +199,25 @@ namespace PuppeteerSharp.Tests
 
         private static async Task<IBrowser> TrackAsync(Task<IBrowser> launch)
         {
-            int test;
-
-            lock (_launchedBrowsersLock)
-            {
-                test = _finishedTests;
-            }
-
+            // The context flows with the test, so this is the test which launches, also after
+            // that test timed out.
+            var test = TestContext.CurrentContext.Test.ID;
             var browser = await launch;
 
             lock (_launchedBrowsersLock)
             {
-                if (test == _finishedTests)
+                if (!_finishedTests.Contains(test))
                 {
                     _launchedBrowsers.Add(browser);
                     return browser;
                 }
             }
 
-            // A test which timed out still runs. Its browser must not fail a later test.
+            // Throw, so that a late SetUp does not replace the browser of a later test.
             await browser.CloseAsync();
-            return browser;
+            throw new InvalidOperationException(
+                "The test which launched the browser has finished."
+            );
         }
     }
 }
