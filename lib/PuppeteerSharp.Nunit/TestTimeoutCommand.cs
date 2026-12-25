@@ -46,6 +46,11 @@ namespace PuppeteerSharp.Nunit
 
             // NUnit counts assertions on the context, not on the result.
             var assertCount = 0;
+
+            // The test can end while the timeout is being reported. The lock makes one side win,
+            // so the output is reported once.
+            var outputLock = new Lock();
+            var completed = false;
             var abandoned = false;
             var execution = Task.Run(() =>
             {
@@ -65,9 +70,14 @@ namespace PuppeteerSharp.Nunit
 
                         // IsolatedContext copies the output to the reported result when it ends.
                         // A test which timed out already has its output there.
-                        if (Volatile.Read(ref abandoned))
+                        lock (outputLock)
                         {
-                            testContext.CurrentResult = context.CurrentTest.MakeTestResult();
+                            completed = !abandoned;
+
+                            if (abandoned)
+                            {
+                                testContext.CurrentResult = context.CurrentTest.MakeTestResult();
+                            }
                         }
                     }
                 }
@@ -75,15 +85,30 @@ namespace PuppeteerSharp.Nunit
 
             if (Task.WaitAny([execution], _timeout) == -1)
             {
-                Volatile.Write(ref abandoned, true);
+                lock (outputLock)
+                {
+                    abandoned = !completed;
 
-                // What the test wrote so far helps to find where it hangs.
-                setUpResult.OutWriter.Write(testResult.Output.Substring(setUpOutput.Length));
-                setUpResult.SetResult(
-                    ResultState.Failure,
-                    $"Test exceeded the timeout of {_timeout}ms"
-                );
-                return setUpResult;
+                    // What the test wrote so far helps to find where it hangs.
+                    if (abandoned)
+                    {
+                        setUpResult.OutWriter.Write(
+                            testResult.Output.Substring(setUpOutput.Length)
+                        );
+                    }
+                }
+
+                if (abandoned)
+                {
+                    setUpResult.SetResult(
+                        ResultState.Failure,
+                        $"Test exceeded the timeout of {_timeout}ms"
+                    );
+                    return setUpResult;
+                }
+
+                // The test ended just in time.
+                Task.WaitAny(execution);
             }
 
             for (var i = 0; i < assertCount; i++)
