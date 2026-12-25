@@ -250,16 +250,6 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         Assert.That(script.GetIdForSession(session), Is.Null);
     }
 
-    private Task NavigateChildAsync(string url) =>
-        Page.EvaluateFunctionAsync(
-            @"url => new Promise(resolve => {
-                const frame = document.getElementById('child');
-                frame.onload = () => resolve();
-                frame.src = url;
-            })",
-            url
-        );
-
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
     {
         // The CDP binding is added after the frame has loaded.
@@ -271,6 +261,16 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             "async () => window.__preload + await window.exposed()"
         );
     }
+
+    private Task NavigateChildAsync(string url) =>
+        Page.EvaluateFunctionAsync(
+            @"url => new Promise(resolve => {
+                const frame = document.getElementById('child');
+                frame.onload = () => resolve();
+                frame.src = url;
+            })",
+            url
+        );
 
     private async Task<IFrame[]> WaitForChildFramesAsync()
     {
