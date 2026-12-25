@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.CdpTests;
 
@@ -9,6 +10,11 @@ public class PrerenderExposedFunctionTests : PuppeteerPageBaseTest
     [Test]
     public async Task ShouldKeepExposedFunctionsAfterAPrerenderedPageActivates()
     {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("Prerendering is only supported over CDP.");
+        }
+
         await Page.ExposeFunctionAsync("exposed", () => 2);
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
 

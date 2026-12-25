@@ -103,6 +103,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         var requested = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
+        var timedOut = false;
         h.Transport.FrameFor = sessionId =>
         {
             if (sessionId != "session-child")
@@ -111,7 +112,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             }
 
             requested.TrySetResult();
-            release.Wait(_timeout);
+            timedOut = !release.Wait(_timeout);
             return UnloadedTabsTests
                 .MockTransport.FrameJson("loader-2", "https://example.com/child")
                 .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
@@ -136,6 +137,9 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
                 h.Transport.SessionsOf("Runtime.addBinding"),
                 Does.Contain("session-child")
             );
+
+            // Otherwise the frame tree was received before the assertions.
+            Assert.That(timedOut, Is.False);
         }
         finally
         {

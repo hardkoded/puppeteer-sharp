@@ -39,6 +39,7 @@ namespace PuppeteerSharp.Cdp
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         private long _messageSequence;
+        private int _waitingHandlers;
         private InputVisualizationOptions _inputVisualization;
 
         internal FrameManager(
@@ -134,19 +135,46 @@ namespace PuppeteerSharp.Cdp
         }
 
         /// <summary>
-        /// Runs the action after the frame events that arrived before this call have been handled,
-        /// so that the execution contexts they report are registered. Upstream does not need this:
-        /// its event handlers run in the order of the messages.
+        /// Runs the handler of an event that refers to an execution context. It runs immediately,
+        /// unless the context is not registered yet: then it waits for the frame events that arrived
+        /// before it. Upstream does not need this: its handlers run in the order of the messages.
         /// </summary>
-        /// <param name="action">The action. Only its synchronous part holds the queue.</param>
-        /// <returns>A task that resolves when the action completes.</returns>
-        internal async Task RunAfterPendingEventsAsync(Func<Task> action)
+        /// <param name="contextId">The id of the execution context of the event.</param>
+        /// <param name="session">The session of the event.</param>
+        /// <param name="handler">The handler.</param>
+        /// <returns>A task that resolves when the handler completes.</returns>
+        internal async Task RunWithExecutionContextAsync(
+            int contextId,
+            CDPSession session,
+            Func<Task> handler
+        )
         {
+            // An event must not overtake an earlier one that is still waiting.
+            if (
+                Volatile.Read(ref _waitingHandlers) == 0
+                && GetExecutionContextById(contextId, session) != null
+            )
+            {
+                await handler().ConfigureAwait(false);
+                return;
+            }
+
+            Interlocked.Increment(ref _waitingHandlers);
             var task = Task.CompletedTask;
+
+            // Only the synchronous part of the handler holds the queue.
             await _eventsQueue
                 .Enqueue(() =>
                 {
-                    task = action();
+                    try
+                    {
+                        task = handler();
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref _waitingHandlers);
+                    }
+
                     return Task.CompletedTask;
                 })
                 .ConfigureAwait(false);
