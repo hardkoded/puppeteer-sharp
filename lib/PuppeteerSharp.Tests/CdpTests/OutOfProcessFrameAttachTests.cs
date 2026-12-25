@@ -147,6 +147,124 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         }
     }
 
+    // The session that logs is the one of the page, or the one of another out-of-process frame.
+    [TestCase(null)]
+    [TestCase("other")]
+    public async Task ShouldNotHoldConsoleMessagesBehindTheEventsOfAnotherSession(string frameId)
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+        var messages = new List<string>();
+        page.Console += (_, e) =>
+        {
+            lock (messages)
+            {
+                messages.Add(e.Message.Text);
+            }
+        };
+
+        using var release = new ManualResetEventSlim();
+        var requested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var timedOut = false;
+        h.Transport.FrameFor = sessionId =>
+        {
+            if (sessionId == tab.Page.SessionId)
+            {
+                return null;
+            }
+
+            var id = sessionId.Substring("session-".Length);
+
+            if (id == "held")
+            {
+                requested.TrySetResult();
+                timedOut = !release.Wait(_timeout);
+            }
+
+            return UnloadedTabsTests
+                .MockTransport.FrameJson("loader-2", "https://example.com/child")
+                .Replace("\"main-frame\"", $"\"{id}\",\"parentId\":\"main-frame\"");
+        };
+
+        var session = tab.Page.SessionId;
+        if (frameId != null)
+        {
+            session = h.AttachChild(session, frameId, "iframe").SessionId;
+            await h.FlushAsync();
+        }
+
+        h.Transport.EmitEvent(
+            "Runtime.executionContextCreated",
+            new
+            {
+                context = new
+                {
+                    id = 7,
+                    origin = "https://example.com",
+                    name = string.Empty,
+                    auxData = new { frameId = frameId ?? "main-frame", isDefault = true },
+                },
+            },
+            session
+        );
+        await h.FlushAsync();
+
+        h.AttachChild(tab.Page.SessionId, "held", "iframe");
+
+        try
+        {
+            await requested.Task.WaitAsync(_timeout);
+
+            // The frame event waits for the frame tree, and the message of its unknown context
+            // waits for the frame event.
+            h.Transport.EmitEvent(
+                "Page.frameStartedLoading",
+                new { frameId = "held" },
+                "session-held"
+            );
+            LogFrom("session-held", 8, "held");
+            LogFrom(session, 7, "known");
+
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+            while (Messages().Length == 0 && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.That(Messages(), Is.EqualTo(new[] { "known" }));
+            Assert.That(timedOut, Is.False);
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        void LogFrom(string sessionId, int contextId, string text) =>
+            h.Transport.EmitEvent(
+                "Runtime.consoleAPICalled",
+                new
+                {
+                    type = "log",
+                    args = new[] { new { type = "string", value = text } },
+                    executionContextId = contextId,
+                    timestamp = 1,
+                },
+                sessionId
+            );
+
+        string[] Messages()
+        {
+            lock (messages)
+            {
+                return [.. messages];
+            }
+        }
+    }
+
     [Test]
     public async Task ShouldRemoveAScriptThatWasRemovedWhileAnUnknownFrameAttached()
     {

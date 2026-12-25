@@ -25,6 +25,7 @@ namespace PuppeteerSharp.Cdp
         private readonly List<string> _isolatedWorlds = [];
         private readonly ConditionalWeakTable<CDPSession, HashSet<string>> _frameNavigatedReceived =
             new();
+        private readonly ConditionalWeakTable<CDPSession, StrongBox<int>> _waitingHandlers = new();
         private readonly TaskQueue _eventsQueue = new();
         private readonly ConcurrentDictionary<
             CDPSession,
@@ -39,7 +40,6 @@ namespace PuppeteerSharp.Cdp
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         private long _messageSequence;
-        private int _waitingHandlers;
         private InputVisualizationOptions _inputVisualization;
 
         internal FrameManager(
@@ -136,8 +136,9 @@ namespace PuppeteerSharp.Cdp
 
         /// <summary>
         /// Runs the handler of an event that refers to an execution context. It runs immediately,
-        /// unless the context is not registered yet: then it waits for the frame events that arrived
-        /// before it. Upstream does not need this: its handlers run in the order of the messages.
+        /// unless the context is not registered yet or an earlier event of its session is still
+        /// waiting: then it waits for the frame events that arrived before it. Upstream does not
+        /// need this: its handlers run in the order of the messages.
         /// </summary>
         /// <param name="contextId">The id of the execution context of the event.</param>
         /// <param name="session">The session of the event.</param>
@@ -149,9 +150,11 @@ namespace PuppeteerSharp.Cdp
             Func<Task> handler
         )
         {
-            // An event must not overtake an earlier one that is still waiting.
+            // An event must not overtake an earlier one of its session that is still waiting, even
+            // one of another context: the frames of a process share a session.
+            var waiting = _waitingHandlers.GetValue(session, _ => new StrongBox<int>());
             if (
-                Volatile.Read(ref _waitingHandlers) == 0
+                Volatile.Read(ref waiting.Value) == 0
                 && GetExecutionContextById(contextId, session) != null
             )
             {
@@ -159,7 +162,7 @@ namespace PuppeteerSharp.Cdp
                 return;
             }
 
-            Interlocked.Increment(ref _waitingHandlers);
+            Interlocked.Increment(ref waiting.Value);
             var task = Task.CompletedTask;
 
             // Only the synchronous part of the handler holds the queue.
@@ -172,7 +175,7 @@ namespace PuppeteerSharp.Cdp
                     }
                     finally
                     {
-                        Interlocked.Decrement(ref _waitingHandlers);
+                        Interlocked.Decrement(ref waiting.Value);
                     }
 
                     return Task.CompletedTask;
