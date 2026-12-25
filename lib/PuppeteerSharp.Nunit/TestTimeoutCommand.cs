@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
@@ -45,6 +46,7 @@ namespace PuppeteerSharp.Nunit
 
             // NUnit counts assertions on the context, not on the result.
             var assertCount = 0;
+            var abandoned = false;
             var execution = Task.Run(() =>
             {
                 using (new TestExecutionContext.IsolatedContext())
@@ -60,12 +62,21 @@ namespace PuppeteerSharp.Nunit
                     finally
                     {
                         assertCount = TestContext.CurrentContext.AssertCount - initialAssertCount;
+
+                        // IsolatedContext copies the output to the reported result when it ends.
+                        // A test which timed out already has its output there.
+                        if (Volatile.Read(ref abandoned))
+                        {
+                            testContext.CurrentResult = context.CurrentTest.MakeTestResult();
+                        }
                     }
                 }
             });
 
             if (Task.WaitAny([execution], _timeout) == -1)
             {
+                Volatile.Write(ref abandoned, true);
+
                 // What the test wrote so far helps to find where it hangs.
                 setUpResult.OutWriter.Write(testResult.Output.Substring(setUpOutput.Length));
                 setUpResult.SetResult(

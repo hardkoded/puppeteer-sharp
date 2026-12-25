@@ -215,7 +215,8 @@ namespace PuppeteerSharp.TestServer
             _auths.Clear();
             _csp.Clear();
             GzipRoutes.Clear();
-            foreach (var subscriber in _requestSubscribers.Values)
+            // As upstream, a reset rejects the pending waits. A test which timed out leaves them.
+            foreach (var subscriber in _requestSubscribers.Values.ToArray())
             {
                 subscriber(null);
             }
@@ -237,6 +238,14 @@ namespace PuppeteerSharp.TestServer
             var taskCompletion = new TaskCompletionSource<T>();
             _requestSubscribers.Add(path, (httpRequest) =>
             {
+                if (httpRequest == null)
+                {
+                    taskCompletion.TrySetException(
+                        new InvalidOperationException("Static Server has been reset")
+                    );
+                    return;
+                }
+
                 taskCompletion.SetResult(selector(httpRequest));
             });
 
