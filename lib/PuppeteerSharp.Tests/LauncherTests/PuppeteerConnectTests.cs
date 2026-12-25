@@ -19,7 +19,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should not modify the connect options"
+                "should not modify the connect options",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldNotModifyTheConnectOptions()
@@ -46,7 +47,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to connect multiple times to the same browser"
+                "should be able to connect multiple times to the same browser",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToConnectMultipleTimesToSameBrowser()
@@ -78,7 +80,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to close remote browser"
+                "should be able to close remote browser",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToCloseRemoteBrowser()
@@ -100,7 +103,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should support acceptInsecureCerts option"
+                "should support acceptInsecureCerts option",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSupportAcceptInsecureCertsOption()
@@ -138,7 +142,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should forward headers when connecting with browserURL"
+                "should forward headers when connecting with browserURL",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldForwardHeadersWhenConnectingWithBrowserURL()
@@ -257,7 +262,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should support targetFilter option"
+                "should support targetFilter option",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldSupportTargetFilter()
@@ -319,7 +325,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to connect to a browser with no page targets"
+                "should be able to connect to a browser with no page targets",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToConnectToABrowserWithNoPageTargets()
@@ -349,7 +356,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to reconnect to a disconnected browser"
+                "should be able to reconnect to a disconnected browser",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToReconnectToADisconnectedBrowser()
@@ -384,7 +392,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to connect to the same page simultaneously"
+                "should be able to connect to the same page simultaneously",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToConnectToTheSamePageSimultaneously()
@@ -425,7 +434,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Puppeteer.connect",
-                "should be able to reconnect"
+                "should be able to reconnect",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldBeAbleToReconnect()

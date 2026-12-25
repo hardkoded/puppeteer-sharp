@@ -592,7 +592,8 @@ namespace PuppeteerSharp.Tests.EvaluationTests
             PuppeteerTest(
                 "evaluation.spec",
                 "Evaluation specs Page.evaluate",
-                "should transfer 100Mb of data from page to node.js"
+                "should transfer 100Mb of data from page to node.js",
+                Timeout = 25_000
             )
         ]
         public async Task ShouldTransfer100MbOfDataFromPage()

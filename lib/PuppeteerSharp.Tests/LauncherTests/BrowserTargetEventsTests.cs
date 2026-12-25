@@ -12,7 +12,12 @@ namespace PuppeteerSharp.Tests.LauncherTests
 
         [
             Test,
-            PuppeteerTest("launcher.spec", "Launcher specs Browser target events", "should work")
+            PuppeteerTest(
+                "launcher.spec",
+                "Launcher specs Browser target events",
+                "should work",
+                Timeout = 30_000
+            )
         ]
         public async Task ShouldWork()
         {

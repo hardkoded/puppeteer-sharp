@@ -14,6 +14,10 @@ namespace PuppeteerSharp.Cdp
     internal class ChromeTargetManager : ITargetManager, IDisposable
     {
         private readonly List<string> _ignoredTargets = new();
+
+        // Upstream runs on one thread. Here the attach handlers continue after an await on any
+        // thread, so checking and changing the service worker targets must be one step.
+        private readonly object _serviceWorkerTargetsLock = new();
         private readonly Connection _connection;
         private readonly Func<TargetInfo, CDPSession, CDPSession, CdpTarget> _targetFactoryFunc;
         private readonly Func<Target, bool> _targetFilterFunc;
@@ -434,20 +438,29 @@ namespace PuppeteerSharp.Cdp
         {
             try
             {
-                _discoveredTargetsByTargetId.TryRemove(e.TargetId, out var targetInfo);
+                TargetInfo targetInfo;
+                CdpTarget target = null;
+
+                lock (_serviceWorkerTargetsLock)
+                {
+                    _discoveredTargetsByTargetId.TryRemove(e.TargetId, out targetInfo);
+
+                    if (targetInfo?.Type == TargetType.ServiceWorker)
+                    {
+                        _attachedTargetsByTargetId.TryRemove(e.TargetId, out target);
+                    }
+                }
+
                 FinishInitializationIfReady(e.TargetId);
 
-                if (targetInfo?.Type == TargetType.ServiceWorker)
+                // Special case for service workers: report TargetGone event when
+                // the worker is destroyed.
+                if (target != null)
                 {
-                    // Special case for service workers: report TargetGone event when
-                    // the worker is destroyed.
-                    if (_attachedTargetsByTargetId.TryRemove(e.TargetId, out var target))
-                    {
-                        TargetGone?.Invoke(
-                            this,
-                            new TargetChangedArgs { Target = target, TargetInfo = targetInfo }
-                        );
-                    }
+                    TargetGone?.Invoke(
+                        this,
+                        new TargetChangedArgs { Target = target, TargetInfo = targetInfo }
+                    );
                 }
             }
             catch (Exception ex)
@@ -510,25 +523,39 @@ namespace PuppeteerSharp.Cdp
             CDPSession parentSession
         )
         {
-            var isExistingTarget = _attachedTargetsByTargetId.TryGetValue(
-                targetInfo.TargetId,
-                out var target
-            );
-            if (!isExistingTarget)
-            {
-                target = _targetFactoryFunc(targetInfo, session, parentSession);
-            }
+            bool isExistingTarget;
+            CdpTarget target;
 
-            SetupAttachmentListeners(session);
+            lock (_serviceWorkerTargetsLock)
+            {
+                // Chrome might have destroyed the worker while the caller awaited.
+                if (!_discoveredTargetsByTargetId.ContainsKey(targetInfo.TargetId))
+                {
+                    session.FlushEarlyMessages();
+                    return;
+                }
 
-            if (isExistingTarget)
-            {
-                target.SetSession((CdpCDPSession)session);
-            }
-            else
-            {
-                target.Initialize();
-                _attachedTargetsByTargetId.AddItem(targetInfo.TargetId, target);
+                isExistingTarget = _attachedTargetsByTargetId.TryGetValue(
+                    targetInfo.TargetId,
+                    out target
+                );
+
+                if (!isExistingTarget)
+                {
+                    target = _targetFactoryFunc(targetInfo, session, parentSession);
+                }
+
+                SetupAttachmentListeners(session);
+
+                if (isExistingTarget)
+                {
+                    target.SetSession((CdpCDPSession)session);
+                }
+                else
+                {
+                    target.Initialize();
+                    _attachedTargetsByTargetId.AddItem(targetInfo.TargetId, target);
+                }
             }
 
             _attachedTargetsBySessionId.TryAdd(session.Id, target);
@@ -670,18 +697,24 @@ namespace PuppeteerSharp.Cdp
                 }
 
                 await SilentDetachAsync(session, parentConnection).ConfigureAwait(false);
-                if (
-                    _attachedTargetsByTargetId.ContainsKey(targetInfo.TargetId)
-                    || _ignoredTargets.Contains(targetInfo.TargetId)
-                    || !_discoveredTargetsByTargetId.ContainsKey(targetInfo.TargetId)
-                )
+
+                CdpTarget workerTarget;
+                lock (_serviceWorkerTargetsLock)
                 {
-                    return;
+                    if (
+                        _attachedTargetsByTargetId.ContainsKey(targetInfo.TargetId)
+                        || _ignoredTargets.Contains(targetInfo.TargetId)
+                        || !_discoveredTargetsByTargetId.ContainsKey(targetInfo.TargetId)
+                    )
+                    {
+                        return;
+                    }
+
+                    workerTarget = _targetFactoryFunc(targetInfo, null, null);
+                    workerTarget.Initialize();
+                    _attachedTargetsByTargetId.AddItem(targetInfo.TargetId, workerTarget);
                 }
 
-                var workerTarget = _targetFactoryFunc(targetInfo, null, null);
-                workerTarget.Initialize();
-                _attachedTargetsByTargetId.AddItem(targetInfo.TargetId, workerTarget);
                 TargetAvailable?.Invoke(this, new TargetChangedArgs { Target = workerTarget });
                 return;
             }

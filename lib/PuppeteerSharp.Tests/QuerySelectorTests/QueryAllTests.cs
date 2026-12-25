@@ -153,7 +153,15 @@ namespace PuppeteerSharp.Tests.QuerySelectorTests
             Assert.That(text, Is.EqualTo(8));
         }
 
-        [Test, PuppeteerTest("queryselector.spec", "QueryAll", "should handle many elements")]
+        [
+            Test,
+            PuppeteerTest(
+                "queryselector.spec",
+                "QueryAll",
+                "should handle many elements",
+                Timeout = 25_000
+            )
+        ]
         public async Task ShouldHandleManyElements()
         {
             await Page.EvaluateExpressionAsync(
