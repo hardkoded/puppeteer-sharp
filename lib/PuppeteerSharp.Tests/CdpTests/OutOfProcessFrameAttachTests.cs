@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
 
@@ -62,6 +63,83 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
                 await frame.EvaluateExpressionAsync<string>("typeof window.__preload"),
                 Is.EqualTo("undefined")
             );
+        }
+    }
+
+    [Test]
+    public async Task ShouldCallAnExposedFunctionWhileTheFrameLoads()
+    {
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        await Page.ExposeFunctionAsync("exposed", () => 2);
+        Server.SetRoute("/exposed-on-load.html", context =>
+        {
+            context.Response.ContentType = "text/html";
+            return context.Response.WriteAsync(
+                "<script>window.result = window.exposed();</script>"
+            );
+        });
+
+        await FrameUtils.AttachFrameAsync(
+            Page,
+            "frame",
+            TestConstants.CrossProcessHttpPrefix + "/exposed-on-load.html"
+        );
+        var frame = (await WaitForChildFramesAsync(1))[0];
+
+        Assert.That(await frame.EvaluateExpressionAsync<int>("window.result"), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task ShouldSendBindingsBeforeTheFrameTreeIsReceived()
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+        await page.ExposeFunctionAsync("exposed", () => 2);
+
+        // Holds the frame tree of the iframe.
+        using var release = new ManualResetEventSlim();
+        var requested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        h.Transport.FrameFor = sessionId =>
+        {
+            if (sessionId != "session-child")
+            {
+                return null;
+            }
+
+            requested.TrySetResult();
+            release.Wait(_timeout);
+            return UnloadedTabsTests
+                .MockTransport.FrameJson("loader-2", "https://example.com/child")
+                .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
+        };
+        h.AttachChild(tab.Page.SessionId, "child", "iframe");
+
+        try
+        {
+            await requested.Task.WaitAsync(_timeout);
+
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+            while (
+                !h.Transport.SessionsOf("Runtime.addBinding").Contains("session-child")
+                && DateTime.UtcNow < deadline
+            )
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.That(h.Transport.SessionsOf("Runtime.enable"), Does.Contain("session-child"));
+            Assert.That(
+                h.Transport.SessionsOf("Runtime.addBinding"),
+                Does.Contain("session-child")
+            );
+        }
+        finally
+        {
+            release.Set();
         }
     }
 
@@ -135,7 +213,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         );
     }
 
-    private async Task<IFrame[]> WaitForChildFramesAsync()
+    private async Task<IFrame[]> WaitForChildFramesAsync(int count = FrameCount)
     {
         IFrame[] frames = [];
 
@@ -144,7 +222,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             frames = Page.Frames.Where(frame => frame != Page.MainFrame).ToArray();
 
             if (
-                frames.Length == FrameCount
+                frames.Length == count
                 && frames.All(frame => frame.Url.StartsWith(TestConstants.CrossProcessHttpPrefix))
             )
             {
@@ -154,7 +232,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             await Task.Delay(50);
         }
 
-        Assert.That(frames, Has.Length.EqualTo(FrameCount));
+        Assert.That(frames, Has.Length.EqualTo(count));
         return frames;
     }
 }

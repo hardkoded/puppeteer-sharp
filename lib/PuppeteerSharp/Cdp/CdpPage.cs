@@ -1159,16 +1159,18 @@ public class CdpPage : Page
             switch (e.MessageID)
             {
                 case "Runtime.bindingCalled":
-                    await OnBindingCalledAsync(
-                            e.MessageData.ToObject<BindingCalledResponse>(),
-                            sender as CDPSession
+                    var binding = e.MessageData.ToObject<BindingCalledResponse>();
+                    await FrameManager
+                        .RunAfterPendingEventsAsync(() =>
+                            OnBindingCalledAsync(binding, sender as CDPSession)
                         )
                         .ConfigureAwait(false);
                     break;
                 case "Runtime.consoleAPICalled":
-                    await OnConsoleAPIAsync(
-                            e.MessageData.ToObject<PageConsoleResponse>(),
-                            sender as CDPSession
+                    var message = e.MessageData.ToObject<PageConsoleResponse>();
+                    await FrameManager
+                        .RunAfterPendingEventsAsync(() =>
+                            OnConsoleAPIAsync(message, sender as CDPSession)
                         )
                         .ConfigureAwait(false);
                     break;
@@ -1193,7 +1195,10 @@ public class CdpPage : Page
                     OnLoad();
                     break;
                 case "Runtime.consoleAPICalled":
-                    await OnConsoleAPIAsync(e.MessageData.ToObject<PageConsoleResponse>(), Client)
+                    var message = e.MessageData.ToObject<PageConsoleResponse>();
+                    var consoleClient = Client;
+                    await FrameManager
+                        .RunAfterPendingEventsAsync(() => OnConsoleAPIAsync(message, consoleClient))
                         .ConfigureAwait(false);
                     break;
                 case "Page.javascriptDialogOpening":
@@ -1217,7 +1222,12 @@ public class CdpPage : Page
                         .ConfigureAwait(false);
                     break;
                 case "Runtime.bindingCalled":
-                    await OnBindingCalledAsync(e.MessageData.ToObject<BindingCalledResponse>())
+                    var binding = e.MessageData.ToObject<BindingCalledResponse>();
+                    var bindingClient = Client;
+                    await FrameManager
+                        .RunAfterPendingEventsAsync(() =>
+                            OnBindingCalledAsync(binding, bindingClient)
+                        )
                         .ConfigureAwait(false);
                     break;
                 case "Page.fileChooserOpened":
