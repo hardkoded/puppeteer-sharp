@@ -25,7 +25,7 @@ public class SpeculationRulesPrefetchTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/title.html*"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -70,7 +70,7 @@ public class SpeculationRulesPrefetchTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.BlockList = ["*://*:*/title.html*"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -98,7 +98,7 @@ public class SpeculationRulesPrefetchTests : PuppeteerBaseTest
         var options = TestConstants.DefaultBrowserOptions();
         options.Allowlist = ["*://*:*/empty.html", "*://*:*/grid.html*"];
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -145,7 +145,7 @@ public class SpeculationRulesPrefetchTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 
@@ -181,7 +181,7 @@ public class SpeculationRulesPrefetchTests : PuppeteerBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
 
-        await using var browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+        await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
         await using var page = await browser.NewPageAsync();
         await page.GoToAsync(TestConstants.ServerUrl + "/empty.html");
 

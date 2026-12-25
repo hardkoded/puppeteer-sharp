@@ -21,9 +21,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldWork()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var events = new List<string>();
 
             // With CDP, each tab also has a "tab" target. Check the page target.

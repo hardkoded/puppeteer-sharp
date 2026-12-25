@@ -66,7 +66,6 @@ namespace PuppeteerSharp.Tests
                 EnqueueAsyncMessages = Convert.ToBoolean(
                     Environment.GetEnvironmentVariable("ENQUEUE_ASYNC_MESSAGES") ?? "false"
                 ),
-                Timeout = 0,
                 Pipe = PuppeteerTestAttribute.IsPipe,
                 Protocol = PuppeteerTestAttribute.IsCdp
                     ? ProtocolType.Cdp

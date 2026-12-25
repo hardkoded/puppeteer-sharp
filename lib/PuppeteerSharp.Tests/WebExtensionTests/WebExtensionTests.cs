@@ -41,10 +41,7 @@ namespace PuppeteerSharp.Tests.WebExtensionTests
                 options.EnableExtensions = true;
             }
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                options,
-                TestConstants.LoggerFactory
-            );
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
 
             var extension = await browser.InstallExtensionAsync(extensionPath);
             var id = extension.Id;

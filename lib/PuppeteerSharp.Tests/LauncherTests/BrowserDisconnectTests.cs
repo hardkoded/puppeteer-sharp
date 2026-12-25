@@ -20,9 +20,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             Server.SetRoute("/one-style.css", _ => Task.Delay(10000));
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var remote = await Puppeteer.ConnectAsync(
                 new ConnectOptions
                 {
@@ -61,9 +59,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             Server.SetRoute("/empty.html", _ => Task.Delay(10000));
 
-            await using var browser = await Puppeteer.LaunchAsync(
-                TestConstants.DefaultBrowserOptions()
-            );
+            await using var browser = await LaunchAsync(TestConstants.DefaultBrowserOptions());
             var remote = await Puppeteer.ConnectAsync(
                 new ConnectOptions
                 {

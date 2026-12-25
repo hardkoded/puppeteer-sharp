@@ -16,7 +16,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should list tools")]
         public async Task ShouldListTools()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -73,7 +73,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should expose tool outputSchema")]
         public async Task ShouldExposeToolOutputSchema()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -120,7 +120,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should fire toolsadded events")]
         public async Task ShouldFireToolsAddedEvents()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -149,7 +149,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should fire toolsremoved events")]
         public async Task ShouldFireToolsRemovedEvents()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -192,7 +192,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldFireToolRespondedEventWithErrorText()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -250,7 +250,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should invoke tool")]
         public async Task ShouldInvokeTool()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -308,7 +308,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldNotInvokeAReplacedToolWithTheSameName()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -368,7 +368,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         [Test, PuppeteerTest("webmcp.spec", "Page.webmcp", "should cancel tool execution")]
         public async Task ShouldCancelToolExecution()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -438,7 +438,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldCancelToolExecutionWithAlreadyAbortedSignal()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -506,7 +506,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldHandleMultipleNavigationsAndReportToolsCorrectly()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -576,7 +576,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldNotResetToolsOnSameDocumentNavigation()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );
@@ -612,7 +612,7 @@ namespace PuppeteerSharp.Tests.WebMcpTests
         ]
         public async Task ShouldRemoveToolsOnFrameNavigation()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 WebMcpOptions(),
                 TestConstants.LoggerFactory
             );

@@ -236,7 +236,7 @@ namespace PuppeteerSharp.TestServer
         public async Task<T> WaitForRequest<T>(string path, Func<HttpRequest, T> selector)
         {
             var taskCompletion = new TaskCompletionSource<T>();
-            _requestSubscribers.Add(path, (httpRequest) =>
+            Action<HttpRequest> subscriber = (httpRequest) =>
             {
                 if (httpRequest == null)
                 {
@@ -247,10 +247,16 @@ namespace PuppeteerSharp.TestServer
                 }
 
                 taskCompletion.TrySetResult(selector(httpRequest));
-            });
+            };
+            _requestSubscribers.Add(path, subscriber);
 
             var request = await taskCompletion.Task;
-            _requestSubscribers.Remove(path);
+
+            // A test which timed out can get here after a reset. It must not remove the
+            // subscriber of a later test.
+            _requestSubscribers.Remove(
+                new KeyValuePair<string, Action<HttpRequest>>(path, subscriber)
+            );
 
             return request;
         }

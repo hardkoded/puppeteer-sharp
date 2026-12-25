@@ -16,7 +16,7 @@ namespace PuppeteerSharp.Tests.Issues
                 IgnoredDefaultArgs = new[] { "--enable-automation" },
             };
 
-            await using var browser = await new Launcher().LaunchAsync(opts);
+            await using var browser = await LaunchAsync(new Launcher(), opts);
             var pages = await browser.PagesAsync();
 
             var page = pages.ElementAt(0);

@@ -20,7 +20,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldEmittedWhenBrowserGetsClosedDisconnectedOrUnderlyingWebsocketGetsClosed()
         {
-            var originalBrowser = await Puppeteer.LaunchAsync(
+            var originalBrowser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );

@@ -19,7 +19,7 @@ namespace PuppeteerSharp.Tests.BrowserTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var context = await browser.CreateBrowserContextAsync();
 
             var initialBounds = new WindowBounds
@@ -68,7 +68,7 @@ namespace PuppeteerSharp.Tests.BrowserTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var context = await browser.CreateBrowserContextAsync();
 
             // Add a secondary screen.

@@ -16,7 +16,7 @@ namespace PuppeteerSharp.Tests.BrowserTests
         ]
         public async Task ShouldSetTheBrowserConnectedState()
         {
-            var browser = await Puppeteer.LaunchAsync(
+            var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );

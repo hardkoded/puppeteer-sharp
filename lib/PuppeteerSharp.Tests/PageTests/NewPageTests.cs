@@ -12,7 +12,7 @@ namespace PuppeteerSharp.Tests.PageTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var context = await browser.CreateBrowserContextAsync();
 
             // Open an initial page in the context so we have a target already.
@@ -40,7 +40,7 @@ namespace PuppeteerSharp.Tests.PageTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var context = await browser.CreateBrowserContextAsync();
 
             var page = await context.NewPageAsync(
@@ -78,7 +78,7 @@ namespace PuppeteerSharp.Tests.PageTests
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
 
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var context = await browser.CreateBrowserContextAsync();
 
             var page = await context.NewPageAsync(

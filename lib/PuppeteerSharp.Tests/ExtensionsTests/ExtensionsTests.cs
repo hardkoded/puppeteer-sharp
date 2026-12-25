@@ -43,7 +43,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ServiceWorkerTargetTypeShouldBeAvailable()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -64,7 +64,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldDropThePreviousServiceWorkerTargetWhenReinstallingAnExtension()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -111,7 +111,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         [Test, PuppeteerTest("extensions.spec", "extensions", "can evaluate in the service worker")]
         public async Task CanEvaluateInTheServiceWorker()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -136,7 +136,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldListExtensionsAndTheirProperties()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -158,7 +158,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         [Test, PuppeteerTest("extensions.spec", "extensions", "should list extension workers")]
         public async Task ShouldListExtensionWorkers()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -180,7 +180,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         [Test, PuppeteerTest("extensions.spec", "extensions", "should trigger extension action")]
         public async Task ShouldTriggerExtensionAction()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -196,7 +196,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         [Test, PuppeteerTest("extensions.spec", "extensions", "should list extension pages")]
         public async Task ShouldListExtensionPages()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -230,7 +230,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldCaptureConsoleLogsFromExtensionPages()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -270,7 +270,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldCaptureConsoleLogsFromExtensionWorkers()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -316,7 +316,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldRemoveExtensionFromListAfterUninstall()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -342,7 +342,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldBeAvailableInIncognitoProfilesIfEnabledInIncognitoIsTrue()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -405,7 +405,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 context.Response.Headers["Content-Type"] = "application/json";
                 await context.Response.WriteAsync("{}");
             });
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -473,7 +473,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
                 context.Abort();
                 return Task.CompletedTask;
             });
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );
@@ -510,7 +510,7 @@ namespace PuppeteerSharp.Tests.ExtensionsTests
         ]
         public async Task ShouldNotAllowInterceptingServiceWorkerRequests()
         {
-            await using var browserWithExtension = await Puppeteer.LaunchAsync(
+            await using var browserWithExtension = await LaunchAsync(
                 BrowserWithExtensionOptions(),
                 TestConstants.LoggerFactory
             );

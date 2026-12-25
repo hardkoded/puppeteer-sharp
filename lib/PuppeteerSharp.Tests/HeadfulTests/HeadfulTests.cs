@@ -23,7 +23,7 @@ namespace PuppeteerSharp.Tests.HeadfulTests
             var options = TestConstants.DefaultBrowserOptions();
             options.UserDataDir = userDataDir.Path;
             options.Headless = false;
-            await using (var headfulBrowser = await launcher.LaunchAsync(options))
+            await using (var headfulBrowser = await LaunchAsync(launcher, options))
             await using (var headfulPage = await headfulBrowser.NewPageAsync())
             {
                 await headfulPage.GoToAsync(TestConstants.EmptyPage);
@@ -36,10 +36,7 @@ namespace PuppeteerSharp.Tests.HeadfulTests
 
             options.Headless = true;
             await using (
-                var headlessBrowser = await Puppeteer.LaunchAsync(
-                    options,
-                    TestConstants.LoggerFactory
-                )
+                var headlessBrowser = await LaunchAsync(options, TestConstants.LoggerFactory)
             )
             {
                 var headlessPage = await headlessBrowser.NewPageAsync();

@@ -86,7 +86,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldBeAbleToCloseRemoteBrowser()
         {
-            await using var originalBrowser = await Puppeteer.LaunchAsync(
+            await using var originalBrowser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions()
             );
             await using var remoteBrowser = await Puppeteer.ConnectAsync(
@@ -109,7 +109,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldSupportAcceptInsecureCertsOption()
         {
-            await using var originalBrowser = await Puppeteer.LaunchAsync(
+            await using var originalBrowser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions()
             );
             await using var browser = await Puppeteer.ConnectAsync(
@@ -268,7 +268,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldSupportTargetFilter()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -331,7 +331,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldBeAbleToConnectToABrowserWithNoPageTargets()
         {
-            await using var browser = await Puppeteer.LaunchAsync(
+            await using var browser = await LaunchAsync(
                 TestConstants.DefaultBrowserOptions(),
                 TestConstants.LoggerFactory
             );
@@ -398,7 +398,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldBeAbleToConnectToTheSamePageSimultaneously()
         {
-            await using var browserOne = await Puppeteer.LaunchAsync(new LaunchOptions());
+            await using var browserOne = await LaunchAsync(new LaunchOptions());
             await using var browserTwo = await Puppeteer.ConnectAsync(
                 new ConnectOptions
                 {
@@ -440,7 +440,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldBeAbleToReconnect()
         {
-            var browserOne = await Puppeteer.LaunchAsync(new LaunchOptions());
+            var browserOne = await LaunchAsync(new LaunchOptions());
             var browserWSEndpoint = browserOne.WebSocketEndpoint;
             var page1 = await browserOne.NewPageAsync();
             await page1.GoToAsync(TestConstants.EmptyPage);

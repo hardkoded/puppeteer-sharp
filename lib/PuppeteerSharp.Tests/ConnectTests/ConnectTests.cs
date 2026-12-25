@@ -18,7 +18,7 @@ public class ConnectTests : PuppeteerPageBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.Args = ["--remote-debugging-port=21222"];
-        var originalBrowser = await Puppeteer.LaunchAsync(options);
+        var originalBrowser = await LaunchAsync(options);
         var browserURL = "http://127.0.0.1:21222";
 
         var browser1 = await Puppeteer.ConnectAsync(new ConnectOptions { BrowserURL = browserURL });
@@ -47,7 +47,7 @@ public class ConnectTests : PuppeteerPageBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.Args = ["--remote-debugging-port=21222"];
-        var originalBrowser = await Puppeteer.LaunchAsync(options);
+        var originalBrowser = await LaunchAsync(options);
         var browserURL = "http://127.0.0.1:21222";
 
         Assert.ThrowsAsync<PuppeteerException>(() =>
@@ -75,7 +75,7 @@ public class ConnectTests : PuppeteerPageBaseTest
     {
         var options = TestConstants.DefaultBrowserOptions();
         options.Args = ["--remote-debugging-port=21222"];
-        var originalBrowser = await Puppeteer.LaunchAsync(options);
+        var originalBrowser = await LaunchAsync(options);
         var browserURL = "http://127.0.0.1:2122";
 
         Assert.ThrowsAsync<ProcessException>(() =>

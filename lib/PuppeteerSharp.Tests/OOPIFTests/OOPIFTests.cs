@@ -1162,7 +1162,7 @@ namespace PuppeteerSharp.Tests.OOPIFTests
             // https://google.com is isolated by default in Chromium embedder.
             var headfulOptions = TestConstants.DefaultBrowserOptions();
             headfulOptions.Headless = false;
-            await using var browser = await Puppeteer.LaunchAsync(headfulOptions);
+            await using var browser = await LaunchAsync(headfulOptions);
             await using var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             await page.SetRequestInterceptionAsync(true);

@@ -18,13 +18,14 @@ public class DynamicNetworkRestrictionsTests : PuppeteerPageBaseTest
     }";
 
     [TearDown]
-    public async Task ClearRestrictionsAsync()
-    {
-        if (Browser is not null)
+    public Task ClearRestrictionsAsync() =>
+        RunHookAsync(async () =>
         {
-            await Browser.RestrictNetworkAsync(null);
-        }
-    }
+            if (Browser is not null)
+            {
+                await Browser.RestrictNetworkAsync(null);
+            }
+        });
 
     [
         Test,

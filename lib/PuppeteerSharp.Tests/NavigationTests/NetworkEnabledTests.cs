@@ -11,7 +11,7 @@ namespace PuppeteerSharp.Tests.NavigationTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.NetworkEnabled = false;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
 
             var response = await page.GoToAsync(TestConstants.EmptyPage);

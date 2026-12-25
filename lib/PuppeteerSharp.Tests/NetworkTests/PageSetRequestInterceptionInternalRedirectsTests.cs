@@ -44,7 +44,7 @@ namespace PuppeteerSharp.Tests.NetworkTests
                 "--host-resolver-rules=\"MAP domain1.test 127.0.0.1,MAP domain2.test 127.0.0.1,MAP domain3.test 127.0.0.1\"",
                 $"--ignore-certificate-errors-spki-list={spkiHash}",
             ];
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
 
             HttpsServer.SetRoute("/hsts", context =>

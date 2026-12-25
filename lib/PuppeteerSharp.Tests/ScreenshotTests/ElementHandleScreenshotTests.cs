@@ -332,7 +332,7 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
-            await using var browser = await Puppeteer.LaunchAsync(options);
+            await using var browser = await LaunchAsync(options);
             var page = await browser.NewPageAsync();
             await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
             await page.EvaluateExpressionAsync("window.scrollBy(50, 100)");
