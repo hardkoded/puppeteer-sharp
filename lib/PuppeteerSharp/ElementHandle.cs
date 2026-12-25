@@ -373,8 +373,12 @@ namespace PuppeteerSharp
                 expression = $".{expression}";
             }
 
+            // Not an "xpath/" selector: a custom handler named "xpath" takes precedence over the built-in one.
             return BindIsolatedHandleAsync<IElementHandle[], ElementHandle>(handle =>
-                handle.QuerySelectorAllAsync($"xpath/{expression}")
+                handle.QueryAllWithHandlerAsync(
+                    CustomQuerySelectorRegistry.InternalQueryHandlers["xpath"],
+                    expression
+                )
             );
         }
 
@@ -1029,9 +1033,18 @@ namespace PuppeteerSharp
 
             var (updatedSelector, queryHandler, _) =
                 CustomQuerySelectorRegistry.GetQueryHandlerAndSelector(selector);
+            return await QueryAllWithHandlerAsync(queryHandler, updatedSelector)
+                .ConfigureAwait(false);
+        }
+
+        private async Task<IElementHandle[]> QueryAllWithHandlerAsync(
+            QueryHandler queryHandler,
+            string selector
+        )
+        {
             var result = new List<IElementHandle>();
             await foreach (
-                var item in queryHandler.QueryAllAsync(this, updatedSelector).ConfigureAwait(false)
+                var item in queryHandler.QueryAllAsync(this, selector).ConfigureAwait(false)
             )
             {
                 result.Add(item);
