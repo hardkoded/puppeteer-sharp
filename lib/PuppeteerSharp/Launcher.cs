@@ -445,7 +445,10 @@ namespace PuppeteerSharp
             var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, options)
                 .ConfigureAwait(false);
 #pragma warning restore CA2000
-            return await CreateBidiBrowserAsync(driver, process, options).ConfigureAwait(false);
+            var browser = await CreateBidiBrowserAsync(driver, process, options)
+                .ConfigureAwait(false);
+            ((BidiBrowser)browser).CdpConnection = bidiOverCdpTransport.CdpConnection;
+            return browser;
         }
 #endif
 

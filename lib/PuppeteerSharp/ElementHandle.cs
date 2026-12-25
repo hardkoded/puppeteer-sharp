@@ -32,6 +32,8 @@ namespace PuppeteerSharp
         /// </summary>
         internal JSHandle Handle { get; }
 
+        internal override string Id => Handle.Id;
+
         /// <summary>
         /// Element's page.
         /// </summary>

@@ -124,7 +124,7 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
     }
 
     internal override Task<IElementHandle> AdoptBackendNodeAsync(object backendNodeId) =>
-        throw new System.NotImplementedException();
+        throw new PuppeteerException("Cannot adopt DOM nodes into a worker.");
 
     internal override async Task<IJSHandle> TransferHandleAsync(IJSHandle handle)
     {

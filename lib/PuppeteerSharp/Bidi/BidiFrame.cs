@@ -32,6 +32,7 @@ using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
+using PuppeteerSharp.PageAccessibility;
 using WebDriverBiDi.Script;
 using BidiLocator = WebDriverBiDi.BrowsingContext.Locator;
 using Request = PuppeteerSharp.Bidi.Core.Request;
@@ -57,6 +58,7 @@ public class BidiFrame : Frame
         ParentFrame = parentFrame;
         BrowsingContext = browsingContext;
         Id = browsingContext.Id;
+        Accessibility = new Accessibility(() => MainRealm);
         _realms = new Realms(
 #pragma warning disable CA2000
             BidiFrameRealm.From(browsingContext.DefaultRealm, this),
@@ -92,6 +94,8 @@ public class BidiFrame : Frame
 
     /// <inheritdoc />
     internal override Realm MainRealm => _realms.Default;
+
+    internal override Accessibility Accessibility { get; }
 
     internal override Realm IsolatedRealm => _realms.Internal;
 

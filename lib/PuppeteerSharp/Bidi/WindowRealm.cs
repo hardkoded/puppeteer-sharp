@@ -43,8 +43,6 @@ internal class WindowRealm(BrowsingContext browsingContext, string sandbox = nul
 
     public override ContextTarget Target => new(Context.Id) { Sandbox = _sandbox };
 
-    public string ExecutionContextId { get; set; }
-
     public static WindowRealm From(BrowsingContext context, string sandbox = null)
     {
         var realm = new WindowRealm(context, sandbox);
@@ -113,7 +111,6 @@ internal class WindowRealm(BrowsingContext browsingContext, string sandbox = nul
 
         Id = args.RealmId;
         Origin = args.Origin;
-        ExecutionContextId = null;
         OnUpdated();
     }
 }
