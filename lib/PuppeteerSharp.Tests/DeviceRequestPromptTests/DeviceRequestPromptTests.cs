@@ -19,15 +19,9 @@ public class DeviceRequestPromptTests : PuppeteerPageBaseTest
         ];
     }
 
-    [
-        Test,
-        PuppeteerTest(
-            "device-request-prompt.spec",
-            "device request prompt",
-            "does not crash",
-            Timeout = 1_000
-        )
-    ]
+    // Upstream sets a 1 s timeout here. It is too short for the first HTTPS navigation of a new
+    // browser on a Windows runner, so this test has the default timeout.
+    [Test, PuppeteerTest("device-request-prompt.spec", "device request prompt", "does not crash")]
     public void DoesNotCrash()
     {
         var exception = Assert.ThrowsAsync<TimeoutException>(async () =>
