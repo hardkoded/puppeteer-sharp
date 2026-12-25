@@ -11,7 +11,8 @@ namespace PuppeteerSharp.Tests.AriaQueryHandlerTests
             PuppeteerTest(
                 "ariaqueryhandler.spec",
                 "AriaQueryHandler queryAllArray",
-                "$$eval should handle many elements"
+                "$$eval should handle many elements",
+                Timeout = 40_000
             )
         ]
         public async Task EvalShouldHandleManyElements()

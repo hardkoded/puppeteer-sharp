@@ -19,7 +19,15 @@ public class DeviceRequestPromptTests : PuppeteerPageBaseTest
         ];
     }
 
-    [Test, PuppeteerTest("device-request-prompt.spec", "device request prompt", "does not crash")]
+    [
+        Test,
+        PuppeteerTest(
+            "device-request-prompt.spec",
+            "device request prompt",
+            "does not crash",
+            Timeout = 1_000
+        )
+    ]
     public void DoesNotCrash()
     {
         var exception = Assert.ThrowsAsync<TimeoutException>(async () =>

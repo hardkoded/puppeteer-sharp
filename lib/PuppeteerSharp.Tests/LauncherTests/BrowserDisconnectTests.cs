@@ -12,7 +12,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Browser.disconnect",
-                "should reject navigation when browser closes"
+                "should reject navigation when browser closes",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldRejectNavigationWhenBrowserCloses()
@@ -52,7 +53,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Browser.disconnect",
-                "should reject waitForSelector when browser closes"
+                "should reject waitForSelector when browser closes",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldRejectWaitForSelectorWhenBrowserCloses()

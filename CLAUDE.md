@@ -95,6 +95,7 @@ The library uses a base class pattern with protocol-specific implementations:
 - Headless mode variations (headless, headful, headless-shell)
 - Local and upstream expectation merging
 - Tests should always match the code in upstream. Tests should never be changed to match the code local code.
+- Every test method has a timeout, as in upstream's `.mocharc.js`: 15 s, 30 s on Windows, none with a debugger attached. When the upstream test or its `describe` calls `this.timeout(N)`, set `Timeout = N` on `PuppeteerTest`. `test.runsettings` has a longer `DefaultTimeout` as a backstop for a hung `SetUp` or `TearDown`.
 
 **IMPORTANT: Test Expectations Files Rules:**
 - `TestExpectations.upstream.json`: This file should NEVER be edited unless syncing with the upstream Puppeteer project. It contains expectations that match the upstream Puppeteer test expectations.

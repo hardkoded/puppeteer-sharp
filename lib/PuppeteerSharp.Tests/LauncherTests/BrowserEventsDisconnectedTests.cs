@@ -14,7 +14,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Browser.Events.disconnected",
-                "should be emitted when: browser gets closed, disconnected or underlying websocket gets closed"
+                "should be emitted when: browser gets closed, disconnected or underlying websocket gets closed",
+                Timeout = 60_000
             )
         ]
         public async Task ShouldEmittedWhenBrowserGetsClosedDisconnectedOrUnderlyingWebsocketGetsClosed()

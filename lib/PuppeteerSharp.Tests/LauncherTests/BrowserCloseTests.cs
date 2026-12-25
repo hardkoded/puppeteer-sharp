@@ -14,7 +14,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Browser.close",
-                "should terminate network waiters"
+                "should terminate network waiters",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldTerminateNetworkWaiters()
@@ -50,7 +51,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "Launcher specs Puppeteer Browser.close",
-                "should stop the browser process when the close command fails"
+                "should stop the browser process when the close command fails",
+                Timeout = 30_000
             )
         ]
         public async Task ShouldStopTheBrowserProcessWhenTheCloseCommandFails()
@@ -81,7 +83,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "PuppeteerSharp",
-                "delete temp user data dir when disposing browser"
+                "delete temp user data dir when disposing browser",
+                Timeout = 30_000
             )
         ]
         public async Task DeleteTempUserDataDirWhenDisposingBrowser()

@@ -4,4 +4,9 @@
   <RunConfiguration>
     <TestSessionTimeout>5400000</TestSessionTimeout>
   </RunConfiguration>
+  <NUnit>
+    <!-- Backstop for a hung SetUp or TearDown, and for tests without PuppeteerTest.
+         PuppeteerTestAttribute limits each test method. Keep this below the CI blame hang timeout. -->
+    <DefaultTimeout>120000</DefaultTimeout>
+  </NUnit>
 </RunSettings>
