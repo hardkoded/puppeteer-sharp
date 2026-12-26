@@ -357,6 +357,17 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
 
             throw new EvaluationFailedException($"Protocol error ({ex.Message})", ex);
         }
+        catch (WebDriverBiDi.WebDriverBiDiException ex)
+            when (ex.Message.Contains("ExecutionContext was destroyed")
+                || ex.Message.Contains("Inspected target navigated or closed")
+            )
+        {
+            // Upstream's rewriteEvaluationError.
+            throw new EvaluationFailedException(
+                "Execution context was destroyed, most likely because of a navigation.",
+                ex
+            );
+        }
         catch (WebDriverBiDi.WebDriverBiDiException ex) when (ex.Message.Contains("no such handle"))
         {
             throw new PuppeteerException("Could not serialize referenced object", ex);
@@ -418,13 +429,15 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             return default;
         }
 
-        // Convert known types first
-        if (typeof(T) == typeof(int))
+        // Convert known types first. A nullable type, such as int?, converts as its underlying type.
+        var targetType = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+
+        if (targetType == typeof(int))
         {
             return (T)(object)Convert.ToInt32(result, CultureInfo.InvariantCulture);
         }
 
-        if (typeof(T) == typeof(double))
+        if (targetType == typeof(double))
         {
             return (T)(object)Convert.ToDouble(result, CultureInfo.InvariantCulture);
         }
@@ -434,12 +447,12 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             return (T)result;
         }
 
-        if (typeof(T) == typeof(bool))
+        if (targetType == typeof(bool))
         {
             return (T)(object)Convert.ToBoolean(result, CultureInfo.InvariantCulture);
         }
 
-        if (typeof(T) == typeof(decimal))
+        if (targetType == typeof(decimal))
         {
             return (T)(object)Convert.ToDecimal(result, CultureInfo.InvariantCulture);
         }
