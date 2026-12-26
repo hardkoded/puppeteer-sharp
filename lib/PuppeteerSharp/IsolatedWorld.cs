@@ -25,9 +25,8 @@ namespace PuppeteerSharp
         internal const string PuppeteerWorldId = "__puppeteer_utility_world__";
 
         private readonly ILogger _logger;
-        private readonly List<string> _contextBindings = new();
         private readonly TaskQueue _bindingQueue = new();
-        private readonly object _contextTaskLock = new();
+        private readonly object _contextLock = new();
         private bool _detached;
         private TaskCompletionSource<ExecutionContext> _contextResolveTaskWrapper = new(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -134,7 +133,7 @@ namespace PuppeteerSharp
         internal async Task AddBindingToContextAsync(ExecutionContext context, string name)
         {
             // Previous operation added the binding so we are done.
-            if (_contextBindings.Contains(name))
+            if (context.Bindings.Contains(name))
             {
                 return;
             }
@@ -165,7 +164,7 @@ namespace PuppeteerSharp
                             .ConfigureAwait(false);
 
                         await context.EvaluateExpressionAsync(expression).ConfigureAwait(false);
-                        _contextBindings.Add(name);
+                        context.Bindings.Add(name);
                     }
                     catch (Exception ex)
                     {
@@ -251,7 +250,7 @@ namespace PuppeteerSharp
 
             // Fails the callers that wait for the next context, which a detached frame or a closed
             // worker never gets. The message matches the one that WaitTask expects.
-            lock (_contextTaskLock)
+            lock (_contextLock)
             {
                 _contextResolveTaskWrapper.TrySetException(
                     new PuppeteerException("Execution context was destroyed")
@@ -332,28 +331,16 @@ namespace PuppeteerSharp
         /// session can receive the new context before the old one is reported as destroyed.
         /// </summary>
         /// <param name="context">The destroyed context.</param>
-        internal void ClearContext(ExecutionContext context)
-        {
-            if (_context == context)
-            {
-                ClearContext();
-            }
-        }
+        internal void ClearContext(ExecutionContext context) =>
+            ClearContext(current => current == context);
 
-        internal void ClearContext()
-        {
-            // As upstream, the callers that wait for a context keep waiting for the next one. Only
-            // Detach fails them.
-            lock (_contextTaskLock)
-            {
-                ResetContextResolveTask();
-            }
+        /// <summary>
+        /// Clears the context unless it already belongs to the session of the frame.
+        /// </summary>
+        internal void ClearStaleContext() =>
+            ClearContext(current => current == null || current.Client != Frame.Client);
 
-            _context?.Dispose();
-            _context = null;
-            Frame?.ClearDocumentHandle();
-            ContextCleared?.Invoke(this, EventArgs.Empty);
-        }
+        internal void ClearContext() => ClearContext(_ => true);
 
         internal void SetNewContext(
             CDPSession client,
@@ -361,9 +348,10 @@ namespace PuppeteerSharp
             IsolatedWorld world
         )
         {
-            _context = new ExecutionContext(client, contextPayload, world);
-
-            SetContext(_context);
+            // The world owns the context and disposes it when it is replaced or cleared.
+#pragma warning disable CA2000
+            SetContext(new ExecutionContext(client, contextPayload, world));
+#pragma warning restore CA2000
         }
 
         internal void SetContext(ExecutionContext context)
@@ -373,8 +361,22 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(context));
             }
 
-            var previousContext = _context;
-            _context = context;
+            ExecutionContext previousContext;
+            lock (_contextLock)
+            {
+                // The frame can move to another session while the context of the previous one is
+                // being handled. That context must not reach the callers that wait for the new one.
+                if (Frame != null && context.Client != Frame.Client)
+                {
+                    return;
+                }
+
+                previousContext = _context;
+                _context = context;
+                ResetContextResolveTask();
+                _contextResolveTaskWrapper.TrySetResult(context);
+            }
+
             if (previousContext != null && previousContext != context)
             {
                 previousContext.Dispose();
@@ -385,14 +387,30 @@ namespace PuppeteerSharp
                 ContextCleared?.Invoke(this, EventArgs.Empty);
             }
 
-            _contextBindings.Clear();
-            lock (_contextTaskLock)
+            TaskManager.RerunAll();
+        }
+
+        private void ClearContext(Func<ExecutionContext, bool> shouldClear)
+        {
+            ExecutionContext previousContext;
+            lock (_contextLock)
             {
+                if (!shouldClear(_context))
+                {
+                    return;
+                }
+
+                previousContext = _context;
+                _context = null;
+
+                // As upstream, the callers that wait for a context keep waiting for the next one.
+                // Only Detach fails them.
                 ResetContextResolveTask();
-                _contextResolveTaskWrapper.TrySetResult(context);
             }
 
-            TaskManager.RerunAll();
+            previousContext?.Dispose();
+            Frame?.ClearDocumentHandle();
+            ContextCleared?.Invoke(this, EventArgs.Empty);
         }
 
         private void ResetContextResolveTask()
@@ -441,7 +459,7 @@ namespace PuppeteerSharp
                 return;
             }
 
-            if (!_contextBindings.Contains(payload.Name))
+            if (_context?.Bindings.Contains(payload.Name) != true)
             {
                 return;
             }

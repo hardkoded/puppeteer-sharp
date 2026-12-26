@@ -416,8 +416,8 @@ public class CdpFrame : Frame
         {
             // As upstream, the frame keeps its worlds, so the callers that wait for a context get
             // the one of the new session.
-            MainWorld.ClearContext();
-            PuppeteerWorld.ClearContext();
+            MainWorld.ClearStaleContext();
+            PuppeteerWorld.ClearStaleContext();
             MainWorld.FrameUpdated(previousClient);
             PuppeteerWorld.FrameUpdated(previousClient);
         }

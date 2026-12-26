@@ -909,11 +909,8 @@ namespace PuppeteerSharp.Cdp
                 return;
             }
 
-            var context = new ExecutionContext(
-                (CDPSession)frame.Client ?? Client,
-                contextPayload,
-                world
-            );
+            // The session of the event, not the one of the frame, which can change meanwhile.
+            var context = new ExecutionContext((CDPSession)session, contextPayload, world);
             world.SetContext(context);
 
             var key = $"{session.Id}:{contextPayload.Id}";

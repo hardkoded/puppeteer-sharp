@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using NSubstitute;
 using NUnit.Framework;
 using PuppeteerSharp.Cdp;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Nunit;
 using PuppeteerSharp.Transport;
 
@@ -466,6 +467,33 @@ public class FrameManagerTests
 
         var exception = Assert.ThrowsAsync<PuppeteerException>(() => pending);
         Assert.That(exception.Message, Is.EqualTo("Execution context was destroyed"));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager execution contexts",
+            "should ignore a context of the previous session"
+        )
+    ]
+    public async Task ShouldIgnoreAContextOfThePreviousSession()
+    {
+        var setup = await SetupAsync();
+        var world = Frame(OopifFrameId).MainWorld;
+        var pending = world.GetExecutionContextAsync();
+        setup.Detach(setup.OopifTarget);
+
+        world.SetNewContext(setup.OopifSession, new ContextPayload { Id = 1 }, world);
+
+        Assert.That(pending.IsCompleted, Is.False);
+
+        EmitDefaultContext(setup.PageSession, OopifFrameId, 2);
+        Assert.That((await pending).ContextId, Is.EqualTo(2));
+
+        // A session change that is still in progress keeps the context of the new session.
+        world.ClearStaleContext();
+        Assert.That(world.HasContext, Is.True);
     }
 
     // Upstream waits for a setImmediate. Events are queued here, so wait until the queue is idle.

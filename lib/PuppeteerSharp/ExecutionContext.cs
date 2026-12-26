@@ -65,6 +65,11 @@ namespace PuppeteerSharp
 
         internal IsolatedWorld World { get; }
 
+        /// <summary>
+        /// Gets the names of the bindings installed in this context.
+        /// </summary>
+        internal HashSet<string> Bindings { get; } = new();
+
         private Frame Frame => World?.Frame;
 
         /// <inheritdoc/>
