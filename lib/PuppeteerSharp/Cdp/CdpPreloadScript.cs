@@ -59,6 +59,7 @@ internal class CdpPreloadScript
     /// in the main frame. Sub-frames would get a different CDP ID because
     /// addScriptToEvaluateOnNewDocument is called for each subframe. But
     /// users only see this ID and subframe IDs are internal to Puppeteer.
+    /// <see cref="FrameManager"/> adds a suffix to the ID that users see if an older script has it.
     /// </summary>
     internal string Id { get; }
 
