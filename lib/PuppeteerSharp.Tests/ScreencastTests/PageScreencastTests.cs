@@ -35,9 +35,10 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                             new { sessionId = e.MessageData.GetProperty("sessionId").GetInt32() }
                         );
                     }
-                    catch (TargetClosedException)
+                    catch (PuppeteerException)
                     {
-                        // A frame can arrive while the page closes. An exception that leaves
+                        // A frame can arrive while the page closes. Over WebDriver BiDi the ack then
+                        // fails with an unknown CDP session ID. An exception that leaves
                         // this async void handler would crash the test host.
                     }
                 }

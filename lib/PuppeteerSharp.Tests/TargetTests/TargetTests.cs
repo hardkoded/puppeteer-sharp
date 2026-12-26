@@ -789,9 +789,10 @@ namespace PuppeteerSharp.Tests.TargetTests
         ]
         public async Task ShouldThrowWhenCreatingAPageCdpSessionWithoutCdpSupport()
         {
-            if (PuppeteerTestAttribute.IsCdp)
+            // Chrome supports CDP sessions over WebDriver BiDi too.
+            if (PuppeteerTestAttribute.IsCdp || TestConstants.IsChrome)
             {
-                Assert.Ignore("Pages support CDP sessions over CDP.");
+                Assert.Ignore("Pages support CDP sessions.");
             }
 
             Exception exception = null;

@@ -517,7 +517,7 @@ public class BidiFrame : Frame
 
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    // If navigation failed or was aborted, don't wait for request - navigation is done
+                    // A failed or aborted navigation gets no request anymore
                     var navigationEnded =
                         navCompletedTask == waitForFailedTask
                         || navCompletedTask == waitForAbortedTask;
@@ -544,8 +544,9 @@ public class BidiFrame : Frame
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
-                    // Wait for request completion if navigation has a request and navigation hasn't ended
-                    if (navigation.Request != null && !navigationEnded)
+                    // Wait for request completion, as upstream does, also when the navigation failed or was aborted.
+                    // Removing a frame aborts its navigation before the frame is detached.
+                    if (navigation.Request != null)
                     {
                         await WaitForRequestFinishedAsync(navigation.Request, cancellationToken)
                             .ConfigureAwait(false);
@@ -788,73 +789,6 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     protected internal override DeviceRequestPromptManager GetDeviceRequestPromptManager() =>
         BrowsingContext.GetDeviceRequestPromptManager(TimeoutSettings);
-
-    private static ConsoleType ConvertConsoleMessageLevel(string method)
-    {
-        return method switch
-        {
-            "group" => ConsoleType.StartGroup,
-            "groupCollapsed" => ConsoleType.StartGroupCollapsed,
-            "groupEnd" => ConsoleType.EndGroup,
-            "log" => ConsoleType.Log,
-            "debug" => ConsoleType.Debug,
-            "info" => ConsoleType.Info,
-            "error" => ConsoleType.Error,
-            "warn" => ConsoleType.Warning,
-            "dir" => ConsoleType.Dir,
-            "dirxml" => ConsoleType.Dirxml,
-            "table" => ConsoleType.Table,
-            "trace" => ConsoleType.Trace,
-            "clear" => ConsoleType.Clear,
-            "assert" => ConsoleType.Assert,
-            "profile" => ConsoleType.Profile,
-            "profileEnd" => ConsoleType.ProfileEnd,
-            "count" => ConsoleType.Count,
-            "timeEnd" => ConsoleType.TimeEnd,
-            "verbose" => ConsoleType.Verbose,
-            "timeStamp" => ConsoleType.Timestamp,
-            _ => ConsoleType.Log,
-        };
-    }
-
-    private static ConsoleMessageLocation GetStackTraceLocation(
-        WebDriverBiDi.Script.StackTrace stackTrace
-    )
-    {
-        if (stackTrace?.CallFrames?.Count > 0)
-        {
-            var callFrame = stackTrace.CallFrames[0];
-            return new ConsoleMessageLocation
-            {
-                URL = callFrame.Url,
-                LineNumber = (int)callFrame.LineNumber,
-                ColumnNumber = (int)callFrame.ColumnNumber,
-                FunctionName = callFrame.FunctionName,
-            };
-        }
-
-        return null;
-    }
-
-    private static IList<ConsoleMessageLocation> GetStackTrace(
-        WebDriverBiDi.Script.StackTrace stackTrace
-    )
-    {
-        if (stackTrace?.CallFrames?.Count > 0)
-        {
-            return stackTrace
-                .CallFrames.Select(callFrame => new ConsoleMessageLocation
-                {
-                    URL = callFrame.Url,
-                    LineNumber = (int)callFrame.LineNumber,
-                    ColumnNumber = (int)callFrame.ColumnNumber,
-                    FunctionName = callFrame.FunctionName,
-                })
-                .ToList();
-        }
-
-        return [];
-    }
 
     /// <summary>
     /// Determines if navigating from currentUrl to targetUrl is a same-document navigation.
@@ -1287,46 +1221,7 @@ public class BidiFrame : Frame
                     .ToArray()
                     ?? [];
 
-                var logEntryText = args.Text;
-
-                var text = string.Join(
-                        " ",
-                        handleArgs.Select(arg =>
-                        {
-                            if (arg is BidiJSHandle { IsPrimitiveValue: true } jsHandle)
-                            {
-                                return BidiDeserializer.Deserialize(jsHandle.RemoteValue)
-                                    ?? (
-                                        jsHandle.RemoteValue.Type == RemoteValueType.Undefined
-                                            ? "undefined"
-                                            : "null"
-                                    );
-                            }
-
-                            if (
-                                arg is BidiJSHandle { RemoteValue.Type: RemoteValueType.Error }
-                                && !string.IsNullOrEmpty(logEntryText)
-                            )
-                            {
-                                return (object)logEntryText.Split('\n')[0];
-                            }
-
-                            return arg.ToString();
-                        })
-                    )
-                    .Trim();
-
-                var location = GetStackTraceLocation(args.StackTrace);
-                var stackTrace = GetStackTrace(args.StackTrace);
-
-                var consoleMessage = new ConsoleMessage(
-                    ConvertConsoleMessageLevel(args.Method),
-                    text,
-                    handleArgs,
-                    location,
-                    stackTrace,
-                    frame: this
-                );
+                var consoleMessage = BidiUtil.GetConsoleMessage(args, handleArgs, frame: this);
 
                 BidiPage.OnConsole(new ConsoleEventArgs(consoleMessage));
             }

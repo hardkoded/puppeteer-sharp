@@ -246,7 +246,7 @@ internal class Request : IDisposable
                 || ex.Message.Contains("no such network data")
             )
         {
-            throw new PuppeteerException(
+            throw new BufferException(
                 "Could not load response body for this request. This might happen if the request is a preflight request.",
                 ex
             );
