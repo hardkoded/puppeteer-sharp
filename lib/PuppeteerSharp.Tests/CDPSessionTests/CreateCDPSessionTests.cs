@@ -176,7 +176,7 @@ namespace PuppeteerSharp.Tests.CDPSessionTests
                 await e.Target.CreateCDPSessionAsync();
             }
             Page.BrowserContext.TargetCreated += EventHandler;
-            await Browser.NewPageAsync();
+            await using var page = await Browser.NewPageAsync();
             Page.BrowserContext.TargetCreated -= EventHandler;
         }
 
