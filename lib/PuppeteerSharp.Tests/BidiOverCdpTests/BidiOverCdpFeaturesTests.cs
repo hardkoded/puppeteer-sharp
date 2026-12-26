@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
+using PuppeteerSharp.Transport;
 
 namespace PuppeteerSharp.Tests.BidiOverCdpTests
 {
@@ -257,6 +259,48 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             await using var button = await _page.QuerySelectorAsync("::-p-aria(Save)");
 
             Assert.That(await button.BackendNodeIdAsync(), Is.GreaterThan(0));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "BiDi over CDP",
+                "should use the WebSocket options for both connection attempts"
+            )
+        ]
+        public async Task ShouldUseTheWebSocketOptionsForBothConnectionAttempts()
+        {
+            var cdpOptions = TestConstants.DefaultBrowserOptions();
+            cdpOptions.Protocol = ProtocolType.Cdp;
+            cdpOptions.Pipe = false;
+            await using var cdpBrowser = await LaunchAsync(cdpOptions, TestConstants.LoggerFactory);
+            var headers = new List<string>();
+            var browser = await Puppeteer.ConnectAsync(
+                new ConnectOptions
+                {
+                    BrowserWSEndpoint = cdpBrowser.WebSocketEndpoint,
+                    Protocol = ProtocolType.WebdriverBiDi,
+                    WsOptions = new WsOptions
+                    {
+                        Headers = new Dictionary<string, string> { ["x-token"] = "secret" },
+                    },
+                    WebSocketFactory = (uri, options, cancellationToken) =>
+                    {
+                        headers.Add(options.WsOptions.Headers["x-token"]);
+                        return WebSocketTransport.DefaultWebSocketFactory(
+                            uri,
+                            options,
+                            cancellationToken
+                        );
+                    },
+                },
+                TestConstants.LoggerFactory
+            );
+            await browser.DisposeAsync();
+
+            // The pure BiDi attempt, and then CDP.
+            Assert.That(headers, Is.EqualTo(new[] { "secret", "secret" }));
         }
 
         private static LaunchOptions BidiOptions()

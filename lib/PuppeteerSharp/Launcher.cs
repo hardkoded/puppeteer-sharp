@@ -592,19 +592,23 @@ namespace PuppeteerSharp
             var transportFactory = options.TransportFactory;
             using var handshakeCts = new CancellationTokenSource();
 
-#if NET8_0_OR_GREATER
-            // The driver's own connection doesn't expose the upgrade response headers.
-            if (transportFactory == null && options.WsOptions?.OnResponseHeaders != null)
+            // The driver's own connection knows nothing about the WebSocket options. As upstream, the
+            // pure BiDi attempt has to connect the same way as BiDi over CDP does.
+            var needsOwnTransport =
+                options.WebSocketFactory != null
+                || options.WsOptions != null
+                || ConnectionOptionsHelper.GetEffectiveHeaders(options) != null;
+
+            if (transportFactory == null && needsOwnTransport)
             {
                 transportFactory = WebSocketTransport.DefaultTransportFactory;
 
                 // Keep the 10 seconds limit that the driver's own connection puts on the handshake.
-                if (options.WsOptions.HandshakeTimeout == null)
+                if (options.WsOptions?.HandshakeTimeout == null)
                 {
                     handshakeCts.CancelAfter(TimeSpan.FromSeconds(10));
                 }
             }
-#endif
 
             if (transportFactory != null)
             {
