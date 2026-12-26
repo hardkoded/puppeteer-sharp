@@ -354,7 +354,7 @@ namespace PuppeteerSharp
 #pragma warning restore CA2000
         }
 
-        internal void SetContext(ExecutionContext context)
+        internal bool SetContext(ExecutionContext context)
         {
             if (context is null)
             {
@@ -368,7 +368,7 @@ namespace PuppeteerSharp
                 // being handled. That context must not reach the callers that wait for the new one.
                 if (Frame != null && context.Client != Frame.Client)
                 {
-                    return;
+                    return false;
                 }
 
                 previousContext = _context;
@@ -388,6 +388,7 @@ namespace PuppeteerSharp
             }
 
             TaskManager.RerunAll();
+            return true;
         }
 
         private void ClearContext(Func<ExecutionContext, bool> shouldClear)
@@ -447,7 +448,9 @@ namespace PuppeteerSharp
 
         private async Task OnBindingCalledAsync(BindingCalledResponse e)
         {
-            if (e.ExecutionContextId != _context?.ContextId)
+            // As upstream, the binding runs in the context that was checked, not in a later one.
+            var context = _context;
+            if (context == null || e.ExecutionContextId != context.ContextId)
             {
                 return;
             }
@@ -459,15 +462,13 @@ namespace PuppeteerSharp
                 return;
             }
 
-            if (_context?.Bindings.Contains(payload.Name) != true)
+            if (!context.Bindings.Contains(payload.Name))
             {
                 return;
             }
 
             try
             {
-                var context = await GetExecutionContextAsync().ConfigureAwait(false);
-
                 if (Bindings.TryGetValue(payload.Name, out var binding))
                 {
                     await binding
