@@ -1216,8 +1216,28 @@ public class CdpPage : Page
                     var exceptionDetails = e
                         .MessageData.ToObject<RuntimeExceptionThrownResponse>()
                         .ExceptionDetails;
-                    HandleException(exceptionDetails);
-                    HandleMainTargetException(exceptionDetails);
+
+                    void HandleExceptionThrown()
+                    {
+                        HandleException(exceptionDetails);
+                        HandleMainTargetException(exceptionDetails);
+                    }
+
+                    if (exceptionDetails.ExecutionContextId is not { } exceptionContextId)
+                    {
+                        HandleExceptionThrown();
+                        break;
+                    }
+
+                    // The handle of the thrown value needs its execution context, which may not be
+                    // registered yet while a prerendered page activates.
+                    await FrameManager
+                        .RunWithExecutionContextAsync(exceptionContextId, Client, () =>
+                        {
+                            HandleExceptionThrown();
+                            return Task.CompletedTask;
+                        })
+                        .ConfigureAwait(false);
                     break;
                 case "Inspector.targetCrashed":
                     OnTargetCrashed();

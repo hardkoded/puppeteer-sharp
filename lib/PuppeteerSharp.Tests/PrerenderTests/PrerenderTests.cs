@@ -292,6 +292,48 @@ public class PrerenderTests : PuppeteerPageBaseTest
         Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.injected"), Is.False);
     }
 
+    // Not in upstream: upstream replaces the older script that has the same identifier.
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "keeps preload script identifiers unique after activation"
+        )
+    ]
+    public async Task KeepsPreloadScriptIdentifiersUniqueAfterActivation()
+    {
+        var removed = await Page.EvaluateFunctionOnNewDocumentAsync("() => {}");
+        var older = await Page.EvaluateFunctionOnNewDocumentAsync("() => globalThis.older = true");
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(removed.Identifier);
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+
+        await Task.WhenAll(
+            Server.WaitForRequest("/prerender/target.html"),
+            Page.ClickAsync("button")
+        );
+
+        // An ordinary navigation keeps the session, so the identifiers would not collide.
+        var activated = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
+        await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+        await activated.Task.WithTimeout();
+
+        var newer = await Page.EvaluateFunctionOnNewDocumentAsync("() => globalThis.newer = true");
+        Assert.That(newer.Identifier, Is.Not.EqualTo(older.Identifier));
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(newer.Identifier);
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.older"), Is.True);
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.newer"), Is.False);
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(older.Identifier);
+        await Page.ReloadAsync();
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.older"), Is.False);
+    }
+
     // Not in upstream: upstream does not test events raised while the page activates.
     [
         Test,
@@ -331,6 +373,10 @@ public class PrerenderTests : PuppeteerPageBaseTest
         );
         Page.Console += (_, e) => console.TrySetResult(e.Message.Text);
         Page.PageError += (_, e) => error.TrySetResult(e.Message);
+        var hasHandle = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.ExceptionThrown += (_, e) => hasHandle.TrySetResult(e.Exception.Handle != null);
         await Page.ExposeFunctionAsync("add", (int a, int b) => a + b);
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
 
@@ -340,5 +386,6 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.WaitForFunctionAsync("() => window.result === 3").WithTimeout();
         Assert.That(await console.Task.WithTimeout(), Is.EqualTo("activating"));
         Assert.That(await error.Task.WithTimeout(), Does.Contain("activating"));
+        Assert.That(await hasHandle.Task.WithTimeout(), Is.True);
     }
 }
