@@ -27,6 +27,7 @@ namespace PuppeteerSharp
         private readonly ILogger _logger;
         private readonly List<string> _contextBindings = new();
         private readonly TaskQueue _bindingQueue = new();
+        private readonly object _contextTaskLock = new();
         private bool _detached;
         private TaskCompletionSource<ExecutionContext> _contextResolveTaskWrapper = new(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -250,10 +251,14 @@ namespace PuppeteerSharp
 
             // Fails the callers that wait for the next context, which a detached frame or a closed
             // worker never gets. The message matches the one that WaitTask expects.
-            _contextResolveTaskWrapper.TrySetException(
-                new PuppeteerException("Execution context was destroyed")
-            );
-            _ = _contextResolveTaskWrapper.Task.Exception;
+            lock (_contextTaskLock)
+            {
+                _contextResolveTaskWrapper.TrySetException(
+                    new PuppeteerException("Execution context was destroyed")
+                );
+                _ = _contextResolveTaskWrapper.Task.Exception;
+            }
+
             TaskManager.TerminateAll(
                 new PuppeteerException("waitForFunction failed: frame got detached.")
             );
@@ -339,7 +344,11 @@ namespace PuppeteerSharp
         {
             // As upstream, the callers that wait for a context keep waiting for the next one. Only
             // Detach fails them.
-            ResetContextResolveTask();
+            lock (_contextTaskLock)
+            {
+                ResetContextResolveTask();
+            }
+
             _context?.Dispose();
             _context = null;
             Frame?.ClearDocumentHandle();
@@ -370,11 +379,19 @@ namespace PuppeteerSharp
             {
                 previousContext.Dispose();
                 Frame?.ClearDocumentHandle();
+
+                // As upstream, which raises 'disposed' on the replaced context. The destroyed event
+                // of that context no longer clears the world.
+                ContextCleared?.Invoke(this, EventArgs.Empty);
             }
 
             _contextBindings.Clear();
-            ResetContextResolveTask();
-            _contextResolveTaskWrapper.TrySetResult(context);
+            lock (_contextTaskLock)
+            {
+                ResetContextResolveTask();
+                _contextResolveTaskWrapper.TrySetResult(context);
+            }
+
             TaskManager.RerunAll();
         }
 

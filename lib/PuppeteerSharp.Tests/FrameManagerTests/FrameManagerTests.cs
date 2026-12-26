@@ -430,12 +430,15 @@ public class FrameManagerTests
         var setup = await SetupAsync();
         EmitDefaultContext(setup.PageSession, MainFrameId);
         await TickAsync();
+        var contextCleared = 0;
+        MainFrame.MainWorld.ContextCleared += (_, _) => contextCleared++;
         EmitDefaultContext(setup.PageSession, MainFrameId, 2);
         await TickAsync();
 
         setup.PageSession.Emit("Runtime.executionContextDestroyed", new { executionContextId = 1 });
         await TickAsync();
 
+        Assert.That(contextCleared, Is.EqualTo(1));
         Assert.That(HasContext(MainFrame), Is.True);
         Assert.That(
             (await MainFrame.MainWorld.GetExecutionContextAsync()).ContextId,
