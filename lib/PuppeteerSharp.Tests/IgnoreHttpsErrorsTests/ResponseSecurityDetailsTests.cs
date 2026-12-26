@@ -54,6 +54,7 @@ namespace PuppeteerSharp.Tests.IgnoreHttpsErrorsTests
             var securityDetails = responseTask.Result.SecurityDetails;
             Assert.Multiple(() =>
             {
+                Assert.That(responseTask.Result.Status, Is.EqualTo(HttpStatusCode.OK));
                 Assert.That(
                     securityDetails.Issuer,
                     Is.EqualTo(certificate.GetNameInfo(X509NameType.SimpleName, true))
