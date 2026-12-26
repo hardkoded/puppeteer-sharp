@@ -25,8 +25,8 @@ namespace PuppeteerSharp
         internal const string PuppeteerWorldId = "__puppeteer_utility_world__";
 
         private readonly ILogger _logger;
-        private readonly List<string> _contextBindings = new();
         private readonly TaskQueue _bindingQueue = new();
+        private readonly object _contextLock = new();
         private bool _detached;
         private TaskCompletionSource<ExecutionContext> _contextResolveTaskWrapper = new(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -114,7 +114,17 @@ namespace PuppeteerSharp
             return browser.GetCachedExtension(_worldId);
         }
 
-        internal void FrameUpdated() => Client.MessageReceived += Client_MessageReceived;
+        internal void FrameUpdated(ICDPSession previousClient = null)
+        {
+            if (previousClient != null)
+            {
+                previousClient.MessageReceived -= Client_MessageReceived;
+            }
+
+            // Subscribe only once, also when the frame returns to a session it has already used.
+            Client.MessageReceived -= Client_MessageReceived;
+            Client.MessageReceived += Client_MessageReceived;
+        }
 
         internal void SetOrigin(string origin) => _origin = origin;
 
@@ -123,7 +133,7 @@ namespace PuppeteerSharp
         internal async Task AddBindingToContextAsync(ExecutionContext context, string name)
         {
             // Previous operation added the binding so we are done.
-            if (_contextBindings.Contains(name))
+            if (context.Bindings.Contains(name))
             {
                 return;
             }
@@ -154,7 +164,7 @@ namespace PuppeteerSharp
                             .ConfigureAwait(false);
 
                         await context.EvaluateExpressionAsync(expression).ConfigureAwait(false);
-                        _contextBindings.Add(name);
+                        context.Bindings.Add(name);
                     }
                     catch (Exception ex)
                     {
@@ -238,12 +248,16 @@ namespace PuppeteerSharp
             _detached = true;
             Client.MessageReceived -= Client_MessageReceived;
 
-            // Fails the callers that wait for the next context, which a detached frame never gets.
-            // The message matches the one that WaitTask expects.
-            _contextResolveTaskWrapper.TrySetException(
-                new PuppeteerException("Execution context was destroyed")
-            );
-            _ = _contextResolveTaskWrapper.Task.Exception;
+            // Fails the callers that wait for the next context, which a detached frame or a closed
+            // worker never gets. The message matches the one that WaitTask expects.
+            lock (_contextLock)
+            {
+                _contextResolveTaskWrapper.TrySetException(
+                    new PuppeteerException("Execution context was destroyed")
+                );
+                _ = _contextResolveTaskWrapper.Task.Exception;
+            }
+
             TaskManager.TerminateAll(
                 new PuppeteerException("waitForFunction failed: frame got detached.")
             );
@@ -257,11 +271,17 @@ namespace PuppeteerSharp
             if (_detached)
             {
                 throw new PuppeteerException(
-                    $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
+                    Frame != null
+                        ? $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
+                        : $"Execution context is not available in detached frame or worker \"{Worker.Url}\" (are you trying to evaluate?)"
                 );
             }
 
-            return await contextTask.WithTimeout(TimeoutSettings.Timeout).ConfigureAwait(false);
+            // As upstream, a timeout of 0 means no timeout.
+            var timeout = TimeoutSettings.Timeout;
+            return timeout == 0
+                ? await contextTask.ConfigureAwait(false)
+                : await contextTask.WithTimeout(timeout).ConfigureAwait(false);
         }
 
         internal override async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
@@ -306,25 +326,21 @@ namespace PuppeteerSharp
             await context.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
         }
 
-        internal void ClearContext()
-        {
-            _contextResolveTaskWrapper.TrySetException(
-                new PuppeteerException("Execution Context was destroyed")
-            );
+        /// <summary>
+        /// Clears the context only if it is still the current one. A frame that moves to another
+        /// session can receive the new context before the old one is reported as destroyed.
+        /// </summary>
+        /// <param name="context">The destroyed context.</param>
+        internal void ClearContext(ExecutionContext context) =>
+            ClearContext(current => current == context);
 
-            // Nobody awaits the pending context task unless a caller is waiting for the context, and a faulted
-            // task nobody awaits raises TaskScheduler.UnobservedTaskException when it is collected. Reading the
-            // exception marks it observed; a caller awaiting the task still gets it.
-            _ = _contextResolveTaskWrapper.Task.Exception;
+        /// <summary>
+        /// Clears the context unless it already belongs to the session of the frame.
+        /// </summary>
+        internal void ClearStaleContext() =>
+            ClearContext(current => current == null || current.Client != Frame.Client);
 
-            _contextResolveTaskWrapper = new TaskCompletionSource<ExecutionContext>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-            _context?.Dispose();
-            _context = null;
-            Frame?.ClearDocumentHandle();
-            ContextCleared?.Invoke(this, EventArgs.Empty);
-        }
+        internal void ClearContext() => ClearContext(_ => true);
 
         internal void SetNewContext(
             CDPSession client,
@@ -332,22 +348,81 @@ namespace PuppeteerSharp
             IsolatedWorld world
         )
         {
-            _context = new ExecutionContext(client, contextPayload, world);
-
-            SetContext(_context);
+            // The world owns the context and disposes it when it is replaced or cleared.
+#pragma warning disable CA2000
+            SetContext(new ExecutionContext(client, contextPayload, world));
+#pragma warning restore CA2000
         }
 
-        internal void SetContext(ExecutionContext context)
+        internal bool SetContext(ExecutionContext context)
         {
             if (context is null)
             {
                 throw new ArgumentNullException(nameof(context));
             }
 
-            _context = context;
-            _contextBindings.Clear();
-            _contextResolveTaskWrapper.TrySetResult(context);
+            ExecutionContext previousContext;
+            lock (_contextLock)
+            {
+                // The frame can move to another session while the context of the previous one is
+                // being handled. That context must not reach the callers that wait for the new one.
+                if (Frame != null && context.Client != Frame.Client)
+                {
+                    return false;
+                }
+
+                previousContext = _context;
+                _context = context;
+                ResetContextResolveTask();
+                _contextResolveTaskWrapper.TrySetResult(context);
+            }
+
+            if (previousContext != null && previousContext != context)
+            {
+                previousContext.Dispose();
+                Frame?.ClearDocumentHandle();
+
+                // As upstream, which raises 'disposed' on the replaced context. The destroyed event
+                // of that context no longer clears the world.
+                ContextCleared?.Invoke(this, EventArgs.Empty);
+            }
+
             TaskManager.RerunAll();
+            return true;
+        }
+
+        private void ClearContext(Func<ExecutionContext, bool> shouldClear)
+        {
+            ExecutionContext previousContext;
+            lock (_contextLock)
+            {
+                if (!shouldClear(_context))
+                {
+                    return;
+                }
+
+                previousContext = _context;
+                _context = null;
+
+                // As upstream, the callers that wait for a context keep waiting for the next one.
+                // Only Detach fails them.
+                ResetContextResolveTask();
+            }
+
+            previousContext?.Dispose();
+            Frame?.ClearDocumentHandle();
+            ContextCleared?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ResetContextResolveTask()
+        {
+            // A pending task is kept, so the callers that await it get the next context.
+            if (_contextResolveTaskWrapper.Task.IsCompleted)
+            {
+                _contextResolveTaskWrapper = new TaskCompletionSource<ExecutionContext>(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+            }
         }
 
         private async void Client_MessageReceived(object sender, MessageEventArgs e)
@@ -373,7 +448,9 @@ namespace PuppeteerSharp
 
         private async Task OnBindingCalledAsync(BindingCalledResponse e)
         {
-            if (e.ExecutionContextId != _context?.ContextId)
+            // As upstream, the binding runs in the context that was checked, not in a later one.
+            var context = _context;
+            if (context == null || e.ExecutionContextId != context.ContextId)
             {
                 return;
             }
@@ -385,15 +462,13 @@ namespace PuppeteerSharp
                 return;
             }
 
-            if (!_contextBindings.Contains(payload.Name))
+            if (!context.Bindings.Contains(payload.Name))
             {
                 return;
             }
 
             try
             {
-                var context = await GetExecutionContextAsync().ConfigureAwait(false);
-
                 if (Bindings.TryGetValue(payload.Name, out var binding))
                 {
                     await binding

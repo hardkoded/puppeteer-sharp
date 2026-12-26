@@ -524,7 +524,7 @@ namespace PuppeteerSharp.Cdp
                 frame.MainWorld.ClearContext();
                 frame.PuppeteerWorld.ClearContext();
                 FrameTree.AddFrame(frame);
-                frame.UpdateClient(client, true);
+                frame.UpdateClient(client);
 
                 // The events of the previous document must not complete a navigation to the new
                 // one. Chrome reports those of the new document, including the ones it already
@@ -842,7 +842,7 @@ namespace PuppeteerSharp.Cdp
                     continue;
                 }
 
-                context.World?.ClearContext();
+                context.World?.ClearContext(context);
 
                 _contextIdToContext.TryRemove(key, out var _);
             }
@@ -855,7 +855,7 @@ namespace PuppeteerSharp.Cdp
             if (_contextIdToContext.TryRemove(key, out var context))
 #pragma warning restore CA2000
             {
-                context.World?.ClearContext();
+                context.World?.ClearContext(context);
             }
         }
 
@@ -918,12 +918,13 @@ namespace PuppeteerSharp.Cdp
                 return;
             }
 
-            var context = new ExecutionContext(
-                (CDPSession)frame.Client ?? Client,
-                contextPayload,
-                world
-            );
-            world.SetContext(context);
+            // The session of the event, not the one of the frame, which can change meanwhile.
+            var context = new ExecutionContext((CDPSession)session, contextPayload, world);
+            if (!world.SetContext(context))
+            {
+                await context.DisposeAsync().ConfigureAwait(false);
+                return;
+            }
 
             var key = $"{session.Id}:{contextPayload.Id}";
             _contextIdToContext[key] = context;
