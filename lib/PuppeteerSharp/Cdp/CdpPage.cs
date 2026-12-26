@@ -1159,16 +1159,22 @@ public class CdpPage : Page
             switch (e.MessageID)
             {
                 case "Runtime.bindingCalled":
-                    await OnBindingCalledAsync(
-                            e.MessageData.ToObject<BindingCalledResponse>(),
-                            sender as CDPSession
+                    var binding = e.MessageData.ToObject<BindingCalledResponse>();
+                    await FrameManager
+                        .RunWithExecutionContextAsync(
+                            binding.ExecutionContextId,
+                            sender as CDPSession,
+                            () => OnBindingCalledAsync(binding, sender as CDPSession)
                         )
                         .ConfigureAwait(false);
                     break;
                 case "Runtime.consoleAPICalled":
-                    await OnConsoleAPIAsync(
-                            e.MessageData.ToObject<PageConsoleResponse>(),
-                            sender as CDPSession
+                    var message = e.MessageData.ToObject<PageConsoleResponse>();
+                    await FrameManager
+                        .RunWithExecutionContextAsync(
+                            message.ExecutionContextId,
+                            sender as CDPSession,
+                            () => OnConsoleAPIAsync(message, sender as CDPSession)
                         )
                         .ConfigureAwait(false);
                     break;
@@ -1193,7 +1199,14 @@ public class CdpPage : Page
                     OnLoad();
                     break;
                 case "Runtime.consoleAPICalled":
-                    await OnConsoleAPIAsync(e.MessageData.ToObject<PageConsoleResponse>(), Client)
+                    var message = e.MessageData.ToObject<PageConsoleResponse>();
+                    var consoleClient = Client;
+                    await FrameManager
+                        .RunWithExecutionContextAsync(
+                            message.ExecutionContextId,
+                            consoleClient,
+                            () => OnConsoleAPIAsync(message, consoleClient)
+                        )
                         .ConfigureAwait(false);
                     break;
                 case "Page.javascriptDialogOpening":
@@ -1217,7 +1230,14 @@ public class CdpPage : Page
                         .ConfigureAwait(false);
                     break;
                 case "Runtime.bindingCalled":
-                    await OnBindingCalledAsync(e.MessageData.ToObject<BindingCalledResponse>())
+                    var binding = e.MessageData.ToObject<BindingCalledResponse>();
+                    var bindingClient = Client;
+                    await FrameManager
+                        .RunWithExecutionContextAsync(
+                            binding.ExecutionContextId,
+                            bindingClient,
+                            () => OnBindingCalledAsync(binding, bindingClient)
+                        )
                         .ConfigureAwait(false);
                     break;
                 case "Page.fileChooserOpened":
@@ -1657,6 +1677,12 @@ public class CdpPage : Page
         }
 
         var context = FrameManager.GetExecutionContextById(e.ExecutionContextId, session ?? Client);
+
+        // The context is gone, for example after the frame navigated.
+        if (context == null)
+        {
+            return;
+        }
 
         await BindingUtils.ExecuteBindingAsync(context, e, _bindings).ConfigureAwait(false);
     }
