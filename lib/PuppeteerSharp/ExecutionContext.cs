@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
@@ -227,7 +228,21 @@ namespace PuppeteerSharp
 
             // As upstream, the context is disposed with its session. The world owns it, so the
             // world drops it and disposes it.
-            World?.ClearContext(this);
+            try
+            {
+                World?.ClearContext(this);
+            }
+            catch (Exception ex)
+            {
+                // Clearing the context raises WebMcp.ToolsRemoved. An exception from a listener
+                // must not stop the teardown of the session, which would close the connection.
+                Client
+                    .Connection.LoggerFactory.CreateLogger<ExecutionContext>()
+                    .ErrorWithException(
+                        ex,
+                        "Failed to clear the context of a disconnected session"
+                    );
+            }
         }
 
         private async Task InstallGlobalBindingAsync(Binding binding)
