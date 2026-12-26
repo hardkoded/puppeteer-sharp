@@ -300,8 +300,8 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         try
         {
-            // The script has been sent to the iframe once its frame tree is requested.
             await requested.Task.WaitAsync(_timeout);
+            await WaitForScriptSentToChildAsync(h);
             await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
         }
         finally
@@ -340,14 +340,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         h.Transport.ErrorFor = method => method == "Page.getFrameTree" ? "failed" : null;
         h.AttachChild(tab.Page.SessionId, "child", "iframe");
 
-        var deadline = DateTime.UtcNow + _timeout;
-        while (
-            !h.Transport.SessionsOf("Page.getFrameTree").Contains("session-child")
-            && DateTime.UtcNow < deadline
-        )
-        {
-            await Task.Delay(20);
-        }
+        await WaitForScriptSentToChildAsync(h);
 
         await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
 
@@ -448,6 +441,23 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         Assert.That(await script.AddToSessionAsync(session), Is.Null);
         Assert.That(script.GetIdForSession(session), Is.Null);
+    }
+
+    // The frame tree is requested before the script is sent, so its request is not enough.
+    private static async Task WaitForScriptSentToChildAsync(UnloadedTabsTests.Harness h)
+    {
+        var deadline = DateTime.UtcNow + _timeout;
+        while (!IsSent() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.That(IsSent(), Is.True);
+
+        bool IsSent() =>
+            h
+                .Transport.SessionsOf("Page.addScriptToEvaluateOnNewDocument")
+                .Contains("session-child");
     }
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
