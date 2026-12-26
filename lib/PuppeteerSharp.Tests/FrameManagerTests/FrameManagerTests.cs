@@ -368,17 +368,118 @@ public class FrameManagerTests
         Assert.That(frame.ParentFrame, Is.SameAs(MainFrame));
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager execution contexts",
+            "should keep waiting for the next context when the context is cleared"
+        )
+    ]
+    public async Task ShouldKeepWaitingForTheNextContextWhenTheContextIsCleared()
+    {
+        var setup = await SetupAsync();
+        var pending = MainFrame.MainWorld.GetExecutionContextAsync();
+
+        setup.PageSession.Emit("Runtime.executionContextsCleared", new { });
+        EmitDefaultContext(setup.PageSession, MainFrameId);
+        await TickAsync();
+        setup.PageSession.Emit("Runtime.executionContextsCleared", new { });
+        var next = MainFrame.MainWorld.GetExecutionContextAsync();
+        await TickAsync();
+
+        Assert.That((await pending).ContextId, Is.EqualTo(1));
+        Assert.That(next.IsCompleted, Is.False);
+
+        EmitDefaultContext(setup.PageSession, MainFrameId, 2);
+
+        Assert.That((await next).ContextId, Is.EqualTo(2));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager execution contexts",
+            "should give a waiting caller the context of the new session"
+        )
+    ]
+    public async Task ShouldGiveAWaitingCallerTheContextOfTheNewSession()
+    {
+        var setup = await SetupAsync();
+        var world = Frame(OopifFrameId).MainWorld;
+        var pending = world.GetExecutionContextAsync();
+
+        setup.Detach(setup.OopifTarget);
+        EmitDefaultContext(setup.PageSession, OopifFrameId, 2);
+
+        Assert.That((await pending).ContextId, Is.EqualTo(2));
+        Assert.That(Frame(OopifFrameId).MainWorld, Is.SameAs(world));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager execution contexts",
+            "should keep the new context when an old one is destroyed late"
+        )
+    ]
+    public async Task ShouldKeepTheNewContextWhenAnOldOneIsDestroyedLate()
+    {
+        var setup = await SetupAsync();
+        EmitDefaultContext(setup.PageSession, MainFrameId);
+        await TickAsync();
+        EmitDefaultContext(setup.PageSession, MainFrameId, 2);
+        await TickAsync();
+
+        setup.PageSession.Emit("Runtime.executionContextDestroyed", new { executionContextId = 1 });
+        await TickAsync();
+
+        Assert.That(HasContext(MainFrame), Is.True);
+        Assert.That(
+            (await MainFrame.MainWorld.GetExecutionContextAsync()).ContextId,
+            Is.EqualTo(2)
+        );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager execution contexts",
+            "should fail a waiting caller when the frame is detached"
+        )
+    ]
+    public async Task ShouldFailAWaitingCallerWhenTheFrameIsDetached()
+    {
+        var setup = await SetupAsync();
+        var pending = Frame(SiblingFrameId).MainWorld.GetExecutionContextAsync();
+
+        setup.PageSession.Emit(
+            "Page.frameDetached",
+            new { frameId = SiblingFrameId, reason = "remove" }
+        );
+
+        var exception = Assert.ThrowsAsync<PuppeteerException>(() => pending);
+        Assert.That(exception.Message, Is.EqualTo("Execution context was destroyed"));
+    }
+
     // Upstream waits for a setImmediate. Events are queued here, so wait until the queue is idle.
     private static Task TickAsync() => Task.Delay(200);
 
-    private static void EmitDefaultContext(MockCdpSession session, string frameId) =>
+    private static void EmitDefaultContext(
+        MockCdpSession session,
+        string frameId,
+        int contextId = 1
+    ) =>
         session.Emit(
             "Runtime.executionContextCreated",
             new
             {
                 context = new
                 {
-                    id = 1,
+                    id = contextId,
                     origin = "https://example.test",
                     name = string.Empty,
                     uniqueId = "1",

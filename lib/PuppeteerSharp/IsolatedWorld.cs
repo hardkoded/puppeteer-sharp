@@ -114,7 +114,17 @@ namespace PuppeteerSharp
             return browser.GetCachedExtension(_worldId);
         }
 
-        internal void FrameUpdated() => Client.MessageReceived += Client_MessageReceived;
+        internal void FrameUpdated(ICDPSession previousClient = null)
+        {
+            if (previousClient != null)
+            {
+                previousClient.MessageReceived -= Client_MessageReceived;
+            }
+
+            // Subscribe only once, also when the frame returns to a session it has already used.
+            Client.MessageReceived -= Client_MessageReceived;
+            Client.MessageReceived += Client_MessageReceived;
+        }
 
         internal void SetOrigin(string origin) => _origin = origin;
 
@@ -238,8 +248,8 @@ namespace PuppeteerSharp
             _detached = true;
             Client.MessageReceived -= Client_MessageReceived;
 
-            // Fails the callers that wait for the next context, which a detached frame never gets.
-            // The message matches the one that WaitTask expects.
+            // Fails the callers that wait for the next context, which a detached frame or a closed
+            // worker never gets. The message matches the one that WaitTask expects.
             _contextResolveTaskWrapper.TrySetException(
                 new PuppeteerException("Execution context was destroyed")
             );
@@ -257,11 +267,17 @@ namespace PuppeteerSharp
             if (_detached)
             {
                 throw new PuppeteerException(
-                    $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
+                    Frame != null
+                        ? $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
+                        : $"Execution context is not available in detached frame or worker \"{Worker.Url}\" (are you trying to evaluate?)"
                 );
             }
 
-            return await contextTask.WithTimeout(TimeoutSettings.Timeout).ConfigureAwait(false);
+            // As upstream, a timeout of 0 means no timeout.
+            var timeout = TimeoutSettings.Timeout;
+            return timeout == 0
+                ? await contextTask.ConfigureAwait(false)
+                : await contextTask.WithTimeout(timeout).ConfigureAwait(false);
         }
 
         internal override async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
@@ -306,20 +322,24 @@ namespace PuppeteerSharp
             await context.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Clears the context only if it is still the current one. A frame that moves to another
+        /// session can receive the new context before the old one is reported as destroyed.
+        /// </summary>
+        /// <param name="context">The destroyed context.</param>
+        internal void ClearContext(ExecutionContext context)
+        {
+            if (_context == context)
+            {
+                ClearContext();
+            }
+        }
+
         internal void ClearContext()
         {
-            _contextResolveTaskWrapper.TrySetException(
-                new PuppeteerException("Execution Context was destroyed")
-            );
-
-            // Nobody awaits the pending context task unless a caller is waiting for the context, and a faulted
-            // task nobody awaits raises TaskScheduler.UnobservedTaskException when it is collected. Reading the
-            // exception marks it observed; a caller awaiting the task still gets it.
-            _ = _contextResolveTaskWrapper.Task.Exception;
-
-            _contextResolveTaskWrapper = new TaskCompletionSource<ExecutionContext>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
+            // As upstream, the callers that wait for a context keep waiting for the next one. Only
+            // Detach fails them.
+            ResetContextResolveTask();
             _context?.Dispose();
             _context = null;
             Frame?.ClearDocumentHandle();
@@ -344,10 +364,29 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(context));
             }
 
+            var previousContext = _context;
             _context = context;
+            if (previousContext != null && previousContext != context)
+            {
+                previousContext.Dispose();
+                Frame?.ClearDocumentHandle();
+            }
+
             _contextBindings.Clear();
+            ResetContextResolveTask();
             _contextResolveTaskWrapper.TrySetResult(context);
             TaskManager.RerunAll();
+        }
+
+        private void ResetContextResolveTask()
+        {
+            // A pending task is kept, so the callers that await it get the next context.
+            if (_contextResolveTaskWrapper.Task.IsCompleted)
+            {
+                _contextResolveTaskWrapper = new TaskCompletionSource<ExecutionContext>(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+            }
         }
 
         private async void Client_MessageReceived(object sender, MessageEventArgs e)

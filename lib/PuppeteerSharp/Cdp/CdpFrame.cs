@@ -391,15 +391,13 @@ public class CdpFrame : Frame
             .ConfigureAwait(false);
     }
 
-    internal void UpdateClient(CDPSession client, bool keepWorlds = false)
+    internal void UpdateClient(CDPSession client)
     {
+        var previousClient = Client;
         Client = client;
 
-        if (!keepWorlds)
+        if (MainWorld == null)
         {
-            MainWorld?.ClearContext();
-            PuppeteerWorld?.ClearContext();
-
             MainRealm = new IsolatedWorld(
                 this,
                 null,
@@ -414,10 +412,14 @@ public class CdpFrame : Frame
                 false
             );
         }
-        else
+        else if (previousClient != client)
         {
-            MainWorld.FrameUpdated();
-            PuppeteerWorld.FrameUpdated();
+            // As upstream, the frame keeps its worlds, so the callers that wait for a context get
+            // the one of the new session.
+            MainWorld.ClearContext();
+            PuppeteerWorld.ClearContext();
+            MainWorld.FrameUpdated(previousClient);
+            PuppeteerWorld.FrameUpdated(previousClient);
         }
     }
 

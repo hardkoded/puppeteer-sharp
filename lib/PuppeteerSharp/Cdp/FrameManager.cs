@@ -515,7 +515,7 @@ namespace PuppeteerSharp.Cdp
                 frame.MainWorld.ClearContext();
                 frame.PuppeteerWorld.ClearContext();
                 FrameTree.AddFrame(frame);
-                frame.UpdateClient(client, true);
+                frame.UpdateClient(client);
 
                 // The events of the previous document must not complete a navigation to the new
                 // one. Chrome reports those of the new document, including the ones it already
@@ -833,7 +833,7 @@ namespace PuppeteerSharp.Cdp
                     continue;
                 }
 
-                context.World?.ClearContext();
+                context.World?.ClearContext(context);
 
                 _contextIdToContext.TryRemove(key, out var _);
             }
@@ -846,7 +846,7 @@ namespace PuppeteerSharp.Cdp
             if (_contextIdToContext.TryRemove(key, out var context))
 #pragma warning restore CA2000
             {
-                context.World?.ClearContext();
+                context.World?.ClearContext(context);
             }
         }
 
