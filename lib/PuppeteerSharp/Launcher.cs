@@ -752,6 +752,7 @@ namespace PuppeteerSharp
         {
             CdpConnection cdpConnection = null;
             BidiConnection driver = null;
+            var transportOwnsConnection = false;
             try
             {
                 cdpConnection = await CdpConnection
@@ -767,7 +768,9 @@ namespace PuppeteerSharp
                     throw new PuppeteerException("Firefox is not supported in BiDi over CDP mode.");
                 }
 
-                // The transport takes ownership of the connection.
+                // The transport takes ownership of the connection, and disposes it after it has
+                // closed the mapper tab, also when creating the transport or the driver fails.
+                transportOwnsConnection = true;
                 var transport = await BidiOverCdpTransport
                     .CreateAsync(cdpConnection, _loggerFactory)
                     .ConfigureAwait(false);
@@ -808,7 +811,7 @@ namespace PuppeteerSharp
                 {
                     await driver.StopAsync().ConfigureAwait(false);
                 }
-                else
+                else if (!transportOwnsConnection)
                 {
                     cdpConnection?.Dispose();
                 }

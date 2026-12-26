@@ -615,7 +615,7 @@ public class BidiBrowser : Browser
     private void OnBrowserCoreDisconnected(object sender, ClosedEventArgs e)
     {
         // A launched browser the caller disconnected from keeps running.
-        if (!_isDisconnectRequested || CloseCallback == null)
+        if (!_isDisconnectRequested || Launcher == null)
         {
             _isClosed = true;
         }

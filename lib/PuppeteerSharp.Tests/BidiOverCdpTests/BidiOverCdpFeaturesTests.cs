@@ -198,7 +198,9 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
                 Is.EqualTo(3)
             );
             await bidiPage.CloseAsync();
-            bidiBrowser.Disconnect();
+            // As upstream, disposing a browser we did not launch only disconnects from it.
+            await bidiBrowser.DisposeAsync();
+            Assert.That(await cdpPage.EvaluateExpressionAsync<int>("1 + 1"), Is.EqualTo(2));
 
             // The mapper tab does not stay behind in the browser.
             while (cdpBrowser.Targets().Length != targets)

@@ -304,9 +304,9 @@ namespace PuppeteerSharp
         /// <returns>ValueTask.</returns>
         public async ValueTask DisposeAsync()
         {
-            // On disposal, the browser doesn't get closed. It gets disconnected.
-            // TODO: See a better way to handle this instead of checking for BidiBrowser.
-            if (CloseCallback == null)
+            // As upstream, only a browser we launched is closed on disposal. Any other one is
+            // disconnected, even when it has a callback to close it on request.
+            if (CloseCallback == null || Launcher == null)
             {
                 Disconnect();
             }
