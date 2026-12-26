@@ -47,7 +47,7 @@ namespace PuppeteerSharp
             );
 
             // Always capture stderr so launch diagnostics (ProcessSingleton, Missing X
-            // server, etc.) are available even when Pipe=true, matching upstream
+            // server, etc.) are available even over a pipe, matching upstream
             // browserProcess.getRecentLogs().
             Process.ErrorDataReceived += OnErrorDataReceived;
             if (options.DumpIO)
@@ -106,6 +106,11 @@ namespace PuppeteerSharp
         /// Gets the user data directory the browser was launched with.
         /// </summary>
         internal string UserDataDir { get; init; }
+
+        /// <summary>
+        /// Gets a value indicating whether the launch arguments ask for a pipe connection.
+        /// </summary>
+        internal bool UsePipe { get; init; }
 
         /// <summary>
         /// Gets the pipe transport when pipe mode is enabled.

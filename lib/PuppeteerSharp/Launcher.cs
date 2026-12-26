@@ -180,14 +180,9 @@ namespace PuppeteerSharp
                     }
                     else
                     {
-                        if (options.Pipe && Process is ChromeLauncher chromeLauncher)
+                        if (Process.UsePipe)
                         {
-                            chromeLauncher.InitializePipeTransport();
-                            connection = CdpConnection.CreateFromTransport(
-                                chromeLauncher.PipeTransport,
-                                options,
-                                _loggerFactory
-                            );
+                            connection = CreateCdpPipeConnection(Process, options);
                         }
                         else
                         {
@@ -459,9 +454,15 @@ namespace PuppeteerSharp
             LaunchOptions options
         )
         {
-            var bidiOverCdpTransport = await BidiOverCdpTransport
-                .CreateAsync(process.EndPoint, options, _loggerFactory)
-                .ConfigureAwait(false);
+#pragma warning disable CA2000 // The transport takes ownership of the connection.
+            var transportTask = process.UsePipe
+                ? BidiOverCdpTransport.CreateAsync(
+                    CreateCdpPipeConnection(process, options),
+                    _loggerFactory
+                )
+                : BidiOverCdpTransport.CreateAsync(process.EndPoint, options, _loggerFactory);
+#pragma warning restore CA2000
+            var bidiOverCdpTransport = await transportTask.ConfigureAwait(false);
 #pragma warning disable CA2000 // The driver is owned by the returned browser.
             var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, options)
                 .ConfigureAwait(false);
@@ -510,7 +511,7 @@ namespace PuppeteerSharp
             LauncherBase process
         )
         {
-            // Prefer recent stderr logs (available even under Pipe=true) over the
+            // Prefer recent stderr logs (available even over a pipe) over the
             // exception text, matching upstream browserProcess.getRecentLogs().
             var logs = process?.GetRecentLogs() ?? string.Empty;
             var message = string.IsNullOrEmpty(logs) ? ex.ToString() : logs + "\n" + ex;
@@ -732,6 +733,17 @@ namespace PuppeteerSharp
             using var document = JsonDocument.Parse(message);
             return document.RootElement.TryGetProperty("id", out _)
                 && !document.RootElement.TryGetProperty("type", out _);
+        }
+
+        private CdpConnection CreateCdpPipeConnection(LauncherBase process, LaunchOptions options)
+        {
+            var chromeLauncher = (ChromeLauncher)process;
+            chromeLauncher.InitializePipeTransport();
+            return CdpConnection.CreateFromTransport(
+                chromeLauncher.PipeTransport,
+                options,
+                _loggerFactory
+            );
         }
 
         private async Task<IBrowser> ConnectBidiAsync(

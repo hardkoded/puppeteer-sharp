@@ -53,7 +53,7 @@ namespace PuppeteerSharp.States
                 );
             }
 
-            var usePipe = p.Options.Pipe;
+            var usePipe = p.UsePipe;
 
             void OnProcessDataReceivedWhileStarting(object sender, DataReceivedEventArgs e)
             {
@@ -115,7 +115,7 @@ namespace PuppeteerSharp.States
                     p.Process.Start();
 
                     // Always begin reading stderr so ProcessSingleton / Missing X server
-                    // diagnostics are available, including when Pipe=true. Start reading
+                    // diagnostics are available, including over a pipe. Start reading
                     // right away so output from a browser that exits quickly is not lost.
                     p.Process.BeginErrorReadLine();
 
