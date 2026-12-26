@@ -26,7 +26,9 @@ internal class TestConnectionTransport : IConnectionTransport
 
     public void StopReading() { }
 
-    public void Dispose() { }
+    public bool IsDisposed { get; private set; }
+
+    public void Dispose() => IsDisposed = true;
 
     public void Close()
     {

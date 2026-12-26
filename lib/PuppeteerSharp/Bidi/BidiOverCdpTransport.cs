@@ -71,10 +71,10 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         _logger = logger;
 
         // There is no mapper when the CDP connection was closed before it could start.
+        // Dispose still has to release the connection.
         if (_mapperSession == null)
         {
             _isClosed = 1;
-            _isDisposed = 1;
             return;
         }
 

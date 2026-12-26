@@ -116,7 +116,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     /// <summary>
     /// Gets the post data. It is only available when the browser supports CDP.
-    /// Use <see cref="FetchPostDataAsync"/> to read the post data in every browser.
+    /// <see cref="FetchPostDataAsync"/> does not need CDP, but not every browser can retrieve request bodies.
     /// </summary>
     /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
     public override string PostData
@@ -126,7 +126,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
             if (!BidiPage.BidiBrowser.CdpSupported)
             {
                 throw new NotSupportedException(
-                    "PostData is not supported in WebDriver BiDi without CDP. Use FetchPostDataAsync instead."
+                    "PostData is not supported in WebDriver BiDi without CDP. Try FetchPostDataAsync instead."
                 );
             }
 

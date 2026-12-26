@@ -105,7 +105,7 @@ public class BidiOverCdpTests
     {
         using var cdpTransport = new TestCdpTransport();
         using var cdpConnection = await CreateCdpConnectionAsync(cdpTransport);
-        cdpConnection.Dispose();
+        cdpTransport.Close();
 
         var transport = await BidiOverCdpTransport.CreateAsync(
             cdpConnection,
@@ -117,6 +117,10 @@ public class BidiOverCdpTests
         Assert.That(cdpTransport.SentMethods, Is.Empty);
         Assert.That(connection.IsClosed, Is.True);
         Assert.That(CountDisconnectedListeners(cdpConnection), Is.Zero);
+
+        // The transport owns the CDP connection, so disposing it releases the connection.
+        transport.Dispose();
+        Assert.That(cdpTransport.IsDisposed, Is.True);
     }
 
     [
@@ -137,6 +141,8 @@ public class BidiOverCdpTests
         );
 
         Assert.That(exception!.Message, Does.Contain("startup failed"));
+        Assert.That(cdpTransport.SentMethods, Does.Contain("Target.closeTarget"));
+        Assert.That(cdpConnection.IsClosed, Is.True);
         Assert.That(CountDisconnectedListeners(cdpConnection), Is.Zero);
     }
 
