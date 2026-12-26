@@ -380,8 +380,18 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.ExposeFunctionAsync("add", (int a, int b) => a + b);
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
 
-        await Page.ClickAsync("button");
+        await Task.WhenAll(
+            Server.WaitForRequest("/prerender/target.html"),
+            Page.ClickAsync("button")
+        );
+
+        // An ordinary navigation would not show that the activation delivers the events.
+        var activated = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
         await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+        await activated.Task.WithTimeout();
 
         await Page.WaitForFunctionAsync("() => window.result === 3").WithTimeout();
         Assert.That(await console.Task.WithTimeout(), Is.EqualTo("activating"));
