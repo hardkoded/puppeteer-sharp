@@ -110,6 +110,14 @@ internal class Request : IDisposable
 
     public bool HasPostData => (_eventArgs.Request.BodySize ?? 0) > 0;
 
+    // Non-standard attribute.
+    public IReadOnlyDictionary<string, object> ResourceInitiator =>
+        _eventArgs.Request.AdditionalData.TryGetValue("goog:resourceInitiator", out var value)
+            ? value as IReadOnlyDictionary<string, object>
+            : null;
+
+    public WebDriverBiDi.Network.Initiator Initiator => _eventArgs.Initiator;
+
     private Session Session => _browsingContext.UserContext.Browser.Session;
 
     public static Request From(BrowsingContext browsingContext, BeforeRequestSentEventArgs args)

@@ -5529,5 +5529,193 @@
       "FAIL"
     ],
     "comment": "Requires Chrome 161+ with blockP2P support in Network.emulateNetworkConditionsByRule. Remove once the pinned Chrome version includes it."
+  },
+  {
+    "testIdPattern": "[input.spec] input tests Page.waitForFileChooser should stop intercepting file choosers *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "These tests observe Page.fileChooserOpened on the CDP session of CdpPage, which is not the session that intercepts file choosers in WebDriver BiDi."
+  },
+  {
+    "testIdPattern": "[worker.spec] Workers when the worker script does not load *",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL",
+      "PASS"
+    ],
+    "comment": "BiDi does not wait for the worker script to load, so evaluate sometimes runs in the worker realm before it is destroyed"
+  },
+  {
+    "testIdPattern": "[console.spec] console should return the first line of the error message in text()",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "Needs investigation if the same can be supported in BiDi"
+  },
+  {
+    "testIdPattern": "[console.spec] console should work for Error instances",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "Needs investigation if the same can be supported in BiDi"
+  },
+  {
+    "testIdPattern": "[network.spec] network Request.fetchPostData should work for intercepted form submissions*",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "TIMEOUT"
+    ],
+    "comment": "network.getData on a paused request does not resolve in Chrome over WebDriver BiDi"
+  },
+  {
+    "testIdPattern": "[page.spec] Page Page.resize should resize the browser window to fit page content when fullscreen",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "Not supported by WebDriver BiDi"
+  },
+  {
+    "testIdPattern": "[network.spec] network Network Events should support redirects",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL",
+      "PASS"
+    ],
+    "comment": "chromium-bidi does not ignore late Network.responseReceivedExtraInfo on relative-Location 302 redirects"
+  },
+  {
+    "testIdPattern": "[network.spec] network Request.content should work with binary post data",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "chromium-bidi returns base64-encoded binary postData with type 'string' instead of 'base64'"
+  },
+  {
+    "testIdPattern": "[network.spec] network Request.fetchPostData should work with binary post data",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "chromium-bidi returns base64-encoded binary postData with type 'string' instead of 'base64'"
+  },
+  {
+    "testIdPattern": "[oopif.spec] OOPIF should evaluate in OOP iframes that become normal iframes again",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "With WebDriver BiDi in Chrome, the Frame is detached or its browsing context is not found after the frame moves to a different process."
+  },
+  {
+    "testIdPattern": "[oopif.spec] OOPIF should evaluate in OOP iframes that navigate themselves to become normal iframes again",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "With WebDriver BiDi in Chrome, the Frame is detached or its browsing context is not found after the frame moves to a different process."
+  },
+  {
+    "testIdPattern": "[worker.spec] Workers should report network requests*",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "BiDi does not support worker network requests yet"
   }
 ]

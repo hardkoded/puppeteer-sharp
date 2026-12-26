@@ -27,6 +27,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -162,6 +163,7 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
                 bidiRequest.Destination,
                 isNavigationRequest
             ),
+            Initiator = ToInitiator(bidiRequest.Initiator, bidiRequest.ResourceInitiator),
         };
         request.Initialize();
         return request;
@@ -353,6 +355,70 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         }
 
         return bidiHeaders;
+    }
+
+    private static Initiator ToInitiator(
+        WebDriverBiDi.Network.Initiator initiator,
+        IReadOnlyDictionary<string, object> resourceInitiator
+    )
+    {
+        object url = null;
+        object stack = null;
+        resourceInitiator?.TryGetValue("url", out url);
+        resourceInitiator?.TryGetValue("stack", out stack);
+
+        return new Initiator
+        {
+            Type = initiator?.Type switch
+            {
+                WebDriverBiDi.Network.InitiatorType.Parser => InitiatorType.Parser,
+                WebDriverBiDi.Network.InitiatorType.Script => InitiatorType.Script,
+                WebDriverBiDi.Network.InitiatorType.Preflight => InitiatorType.Preflight,
+                _ => InitiatorType.Other,
+            },
+            LineNumber = (int?)initiator?.LineNumber,
+            ColumnNumber = (int?)initiator?.ColumnNumber,
+            RequestId = initiator?.RequestId,
+
+            // The URL and the stack are not specified in BiDi. Chrome adds them.
+            Url = url as string,
+            Stack = ToInitiatorStackTrace(stack),
+        };
+    }
+
+    private static InitiatorStackTrace ToInitiatorStackTrace(object stack)
+    {
+        if (stack is not IReadOnlyDictionary<string, object> values)
+        {
+            return null;
+        }
+
+        values.TryGetValue("callFrames", out var callFrames);
+        values.TryGetValue("parent", out var parent);
+
+        return new InitiatorStackTrace
+        {
+            CallFrames = (callFrames as IEnumerable<object>)
+                ?.OfType<IReadOnlyDictionary<string, object>>()
+                .Select(ToCallFrame)
+                .ToArray()
+                ?? [],
+            Parent = ToInitiatorStackTrace(parent),
+        };
+    }
+
+    private static CallFrame ToCallFrame(IReadOnlyDictionary<string, object> values)
+    {
+        object Get(string name) => values.TryGetValue(name, out var value) ? value : null;
+
+        return new CallFrame
+        {
+            FunctionName = Get("functionName") as string,
+            ScriptId = Get("scriptId") as string,
+            Url = Get("url") as string,
+            LineNumber = Convert.ToInt32(Get("lineNumber"), CultureInfo.InvariantCulture),
+            ColumnNumber = Convert.ToInt32(Get("columnNumber"), CultureInfo.InvariantCulture),
+        };
     }
 
     private static string GetReasonPhrase(int statusCode) =>

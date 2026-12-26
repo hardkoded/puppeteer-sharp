@@ -23,7 +23,7 @@
 #if !CDP_ONLY
 
 using System;
-using System.Text.Json;
+using System.Collections.Generic;
 using WebDriverBiDi.Network;
 using WebDriverBiDi.Storage;
 using BidiCookie = WebDriverBiDi.Network.Cookie;
@@ -300,35 +300,22 @@ internal static class BidiCookieHelper
             return new CookiePartitionKey { SourceOrigin = stringValue };
         }
 
-        if (value is JsonElement jsonElement)
+        // Chrome sends an object, which arrives as a dictionary.
+        if (
+            value is IReadOnlyDictionary<string, object> values
+            && values.TryGetValue("topLevelSite", out var topLevelSite)
+        )
         {
-            if (jsonElement.ValueKind == JsonValueKind.String)
+            var partitionKey = new CookiePartitionKey { SourceOrigin = topLevelSite as string };
+
+            if (returnCompositePartitionKey)
             {
-                return new CookiePartitionKey { SourceOrigin = jsonElement.GetString() };
+                partitionKey.HasCrossSiteAncestor =
+                    values.TryGetValue("hasCrossSiteAncestor", out var crossSite)
+                    && crossSite is true;
             }
 
-            if (
-                jsonElement.ValueKind == JsonValueKind.Object
-                && jsonElement.TryGetProperty("topLevelSite", out var topLevelSite)
-            )
-            {
-                if (returnCompositePartitionKey)
-                {
-                    var hasCrossSiteAncestor = jsonElement.TryGetProperty(
-                        "hasCrossSiteAncestor",
-                        out var crossSite
-                    )
-                        ? crossSite.GetBoolean()
-                        : false;
-                    return new CookiePartitionKey
-                    {
-                        SourceOrigin = topLevelSite.GetString(),
-                        HasCrossSiteAncestor = hasCrossSiteAncestor,
-                    };
-                }
-
-                return new CookiePartitionKey { SourceOrigin = topLevelSite.GetString() };
-            }
+            return partitionKey;
         }
 
         return null;
