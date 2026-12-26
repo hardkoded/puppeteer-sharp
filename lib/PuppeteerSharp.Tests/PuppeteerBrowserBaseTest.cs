@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -6,16 +7,17 @@ using NUnit.Framework;
 namespace PuppeteerSharp.Tests
 {
     /// <summary>
-    /// Shares one browser between the tests of a class, as <c>setupSeparateTestBrowserHooks</c>
-    /// in upstream's mocha-utils.
+    /// Shares one browser between all the classes without their own <see cref="DefaultOptions"/>,
+    /// as <c>setupTestBrowserHooks</c> in upstream's mocha-utils. A class with its own options
+    /// shares one between its tests, as <c>setupSeparateTestBrowserHooks</c>.
     /// </summary>
     public class PuppeteerBrowserBaseTest : PuppeteerBaseTest
     {
         // As browserPromise in upstream. It keeps a launch which outlived its hook, so that the
         // next test waits for it and the tear down closes it.
-#pragma warning disable NUnit1032 // A task needs no disposal. The OneTimeTearDown disposes its browser.
-        private Task<IBrowser> _launch;
-#pragma warning restore NUnit1032
+        private static readonly StrongBox<Task<IBrowser>> _sharedLaunch = new();
+
+        private readonly StrongBox<Task<IBrowser>> _separateLaunch = new();
 
         protected IBrowser Browser { get; set; }
 
@@ -27,16 +29,19 @@ namespace PuppeteerSharp.Tests
         {
             if (Browser is not null)
             {
-                return Browser.IsConnected
-                    ? Task.CompletedTask
-                    : throw new InvalidOperationException("Browser has disconnected!");
+                ThrowIfDisconnected();
+                return Task.CompletedTask;
             }
 
             var options = DefaultOptions ?? TestConstants.DefaultBrowserOptions();
             var hookTimeout = AdjustBrowserLaunchTimeout(options);
+            var browserPromise = DefaultOptions is null ? _sharedLaunch : _separateLaunch;
 
             // Not LaunchAsync of the base class, which closes the browser after the test.
-            var launch = _launch ??= Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+            var launch = browserPromise.Value ??= Puppeteer.LaunchAsync(
+                options,
+                TestConstants.LoggerFactory
+            );
 
             return RunHookAsync(
                 async () =>
@@ -49,23 +54,34 @@ namespace PuppeteerSharp.Tests
                     {
                         // The next test launches again. A hook which timed out can get here
                         // late, so it must not drop a newer launch.
-                        _ = Interlocked.CompareExchange(ref _launch, null, launch);
+                        _ = Interlocked.CompareExchange(ref browserPromise.Value, null, launch);
                         throw;
                     }
+
+                    ThrowIfDisconnected();
                 },
                 hookTimeout
             );
         }
 
         [OneTimeTearDown]
-        public Task CloseSharedBrowserAsync() =>
+        public async Task CloseSeparateBrowserAsync()
+        {
+            await CloseBrowserAsync(_separateLaunch);
+            Browser = null;
+        }
+
+        // Called after all the tests, as the root afterAll in upstream's mocha-utils.
+        internal static Task CloseSharedBrowserAsync() => CloseBrowserAsync(_sharedLaunch);
+
+        private static Task CloseBrowserAsync(StrongBox<Task<IBrowser>> browserPromise) =>
             RunHookAsync(async () =>
             {
                 try
                 {
-                    if (_launch is not null)
+                    if (browserPromise.Value is not null)
                     {
-                        await using var browser = await _launch;
+                        await using var browser = await browserPromise.Value;
                     }
                 }
                 catch
@@ -73,8 +89,15 @@ namespace PuppeteerSharp.Tests
                     // Ignore exceptions during browser disposal
                 }
 
-                _launch = null;
-                Browser = null;
+                browserPromise.Value = null;
             });
+
+        private void ThrowIfDisconnected()
+        {
+            if (!Browser.IsConnected)
+            {
+                throw new InvalidOperationException("Browser has disconnected!");
+            }
+        }
     }
 }

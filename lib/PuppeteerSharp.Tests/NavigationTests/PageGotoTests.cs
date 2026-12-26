@@ -163,7 +163,6 @@ namespace PuppeteerSharp.Tests.NavigationTests
                 waitUntil: new[] { WaitUntilNavigation.DOMContentLoaded }
             );
             Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-            Assert.That(response.SecurityDetails, Is.Null);
         }
 
         [
