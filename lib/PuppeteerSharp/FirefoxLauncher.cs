@@ -124,12 +124,6 @@ namespace PuppeteerSharp
 
         internal Task<string> GetDefaultBuildIdAsync() => Firefox.GetDefaultBuildIdAsync();
 
-        internal Task CleanUserDataDirAsync()
-        {
-            CleanUserDataDir(_userDataDir, TempUserDataDir is not null);
-            return CleanTempUserDataDirAsync();
-        }
-
         internal override void OnExit()
         {
             CleanUserDataDir(_userDataDir, TempUserDataDir is not null);

@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.FirefoxLauncherTests
@@ -35,6 +37,35 @@ namespace PuppeteerSharp.Tests.FirefoxLauncherTests
             );
             Assert.That(launcher.TemporaryProfile, Is.Not.Null);
             Assert.That(launcher.TemporaryProfile, Does.Not.Exist);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "FirefoxLauncher.test",
+                "PuppeteerSharp",
+                "should not clean up a custom profile again after pipe connections are rejected"
+            )
+        ]
+        public async Task ShouldNotCleanUpACustomProfileAgainAfterPipeConnectionsAreRejected()
+        {
+            using var userDataDir = new TempDirectory();
+            var userJs = Path.Combine(userDataDir.Path, "user.js");
+            File.WriteAllText(userJs, "// mine");
+            var launcher = new ProfileRecordingLauncher();
+            var options = new LaunchOptions
+            {
+                Browser = SupportedBrowser.Firefox,
+                ExecutablePath = Environment.ProcessPath,
+                UserDataDir = userDataDir.Path,
+                Args = ["--remote-debugging-pipe"],
+            };
+
+            Assert.ThrowsAsync<PuppeteerException>(() => launcher.LaunchAsync(options));
+            await launcher.Process.KillAsync();
+
+            Assert.That(await launcher.Process.WaitForExitAsync(TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(File.ReadAllText(userJs), Is.EqualTo("// mine"));
         }
 
         private sealed class ProfileRecordingLauncher() : Launcher(TestConstants.LoggerFactory)

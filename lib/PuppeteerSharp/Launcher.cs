@@ -118,9 +118,11 @@ namespace PuppeteerSharp
             Process = CreateProcess(executable, options);
 
             // LaunchOptions.Pipe is rejected above, this is the pipe argument passed by the user.
-            if (Process is FirefoxLauncher { UsePipe: true } firefoxLauncher)
+            if (Process is FirefoxLauncher { UsePipe: true })
             {
-                await firefoxLauncher.CleanUserDataDirAsync().ConfigureAwait(false);
+                // Nothing was started. This ends the process, which cleans up the profile once.
+                await Process.KillAsync().ConfigureAwait(false);
+                await Process.WaitForExitAsync((TimeSpan?)null).ConfigureAwait(false);
                 throw new PuppeteerException(
                     "Pipe connections are not supported with Firefox and WebDriver BiDi"
                 );

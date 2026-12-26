@@ -10,13 +10,13 @@ namespace PuppeteerSharp.States
 
         public override Task ExitAsync(LauncherBase launcher, TimeSpan timeout)
         {
-            StateManager.Exited.EnterFromAsync(launcher, this);
+            StateManager.Exited.EnterFrom(launcher, this);
             return Task.CompletedTask;
         }
 
         public override Task KillAsync(LauncherBase p)
         {
-            StateManager.Exited.EnterFromAsync(p, this);
+            StateManager.Exited.EnterFrom(p, this);
             return Task.CompletedTask;
         }
 
