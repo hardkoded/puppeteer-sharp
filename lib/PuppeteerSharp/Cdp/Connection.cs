@@ -25,6 +25,7 @@ namespace PuppeteerSharp.Cdp
         private readonly TaskQueue _callbackQueue = new();
 
         private readonly ConcurrentDictionary<int, MessageTask> _callbacks = new();
+        private readonly object _closeLock = new();
         private readonly AsyncDictionaryHelper<string, CdpCDPSession> _sessions = new(
             "Session {0} not found"
         );
@@ -159,7 +160,21 @@ namespace PuppeteerSharp.Cdp
                     Method = method,
                     Message = message,
                 };
-                _callbacks[id] = callback;
+
+                // Close runs on another thread, so it can run after the check above.
+                // A callback added after Close has failed the pending ones would never complete.
+                lock (_closeLock)
+                {
+                    if (IsClosed)
+                    {
+                        throw new TargetClosedException(
+                            $"Protocol error({method}): Target closed.",
+                            CloseReason
+                        );
+                    }
+
+                    _callbacks[id] = callback;
+                }
             }
 
             try
@@ -345,8 +360,11 @@ namespace PuppeteerSharp.Cdp
                 return;
             }
 
-            IsClosed = true;
-            CloseReason = closeReason;
+            lock (_closeLock)
+            {
+                CloseReason = closeReason;
+                IsClosed = true;
+            }
 
             Transport.StopReading();
             Disconnected?.Invoke(this, EventArgs.Empty);

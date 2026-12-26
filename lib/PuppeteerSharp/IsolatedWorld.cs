@@ -237,6 +237,13 @@ namespace PuppeteerSharp
         {
             _detached = true;
             Client.MessageReceived -= Client_MessageReceived;
+
+            // Fails the callers that wait for the next context, which a detached frame never gets.
+            // The message matches the one that WaitTask expects.
+            _contextResolveTaskWrapper.TrySetException(
+                new PuppeteerException("Execution context was destroyed")
+            );
+            _ = _contextResolveTaskWrapper.Task.Exception;
             TaskManager.TerminateAll(
                 new PuppeteerException("waitForFunction failed: frame got detached.")
             );
@@ -244,6 +251,9 @@ namespace PuppeteerSharp
 
         internal async Task<ExecutionContext> GetExecutionContextAsync()
         {
+            // Read before the check, so a Detach that runs in between fails this task.
+            var contextTask = _contextResolveTaskWrapper.Task;
+
             if (_detached)
             {
                 throw new PuppeteerException(
@@ -251,9 +261,7 @@ namespace PuppeteerSharp
                 );
             }
 
-            return await _contextResolveTaskWrapper
-                .Task.WithTimeout(TimeoutSettings.Timeout)
-                .ConfigureAwait(false);
+            return await contextTask.WithTimeout(TimeoutSettings.Timeout).ConfigureAwait(false);
         }
 
         internal override async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)

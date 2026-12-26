@@ -38,6 +38,7 @@ namespace PuppeteerSharp.Cdp;
 public class CdpCDPSession : CDPSession
 {
     private readonly ConcurrentDictionary<int, MessageTask> _callbacks = new();
+    private readonly object _closeLock = new();
     private readonly string _parentSessionId;
     private readonly TargetType _targetType;
     private int _lastId;
@@ -105,12 +106,7 @@ public class CdpCDPSession : CDPSession
     {
         if (Detached)
         {
-            throw new TargetClosedException(
-                $"Protocol error ({method}): Session closed. "
-                    + $"Most likely the {_targetType} has been closed."
-                    + $"Close reason: {CloseReason}",
-                CloseReason
-            );
+            throw CreateSessionClosedException(method);
         }
 
         if (
@@ -137,7 +133,18 @@ public class CdpCDPSession : CDPSession
                 Method = method,
                 Message = message,
             };
-            _callbacks[id] = callback;
+
+            // Close runs on the connection thread, so it can run after the check above.
+            // A callback added after Close has failed the pending ones would never complete.
+            lock (_closeLock)
+            {
+                if (IsClosed)
+                {
+                    throw CreateSessionClosedException(method);
+                }
+
+                _callbacks[id] = callback;
+            }
         }
 
         try
@@ -167,8 +174,11 @@ public class CdpCDPSession : CDPSession
             return;
         }
 
-        CloseReason = closeReason;
-        IsClosed = true;
+        lock (_closeLock)
+        {
+            CloseReason = closeReason;
+            IsClosed = true;
+        }
 
         foreach (var callback in _callbacks.Values.ToArray())
         {
@@ -223,4 +233,12 @@ public class CdpCDPSession : CDPSession
             );
         }
     }
+
+    private TargetClosedException CreateSessionClosedException(string method) =>
+        new(
+            $"Protocol error ({method}): Session closed. "
+                + $"Most likely the {_targetType} has been closed."
+                + $"Close reason: {CloseReason}",
+            CloseReason
+        );
 }
