@@ -142,34 +142,25 @@ namespace PuppeteerSharp
 
                 try
                 {
-                    if (options.Protocol == ProtocolType.WebdriverBiDi)
+                    if (Process is FirefoxLauncher)
                     {
 #if !CDP_ONLY
-                        if (Process is not FirefoxLauncher)
-                        {
-                            // Chrome: bridge BiDi over CDP using the chromium-bidi mapper
-                            browser = await CreateBiDiOverCdpBrowserAsync(Process, options)
-                                .ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            // Firefox has native BiDi support
-                            var driver = await CreateBidiDriverAsync(
-                                    Process.EndPoint + "/session",
-                                    options
-                                )
-                                .ConfigureAwait(false);
+                        // Firefox has native BiDi support
+                        var driver = await CreateBidiDriverAsync(
+                                Process.EndPoint + "/session",
+                                options
+                            )
+                            .ConfigureAwait(false);
 
-                            browser = await CreateBidiBrowserAsync(driver, Process, options)
-                                .ConfigureAwait(false);
-                        }
+                        browser = await CreateBidiBrowserAsync(driver, Process, options)
+                            .ConfigureAwait(false);
 #else
                         throw new ArgumentException("Invalid browser. Only CDP is supported");
 #endif
                     }
                     else
                     {
-                        if (options.Pipe && Process is ChromeLauncher chromeLauncher)
+                        if (Process.UsePipe && Process is ChromeLauncher chromeLauncher)
                         {
                             chromeLauncher.InitializePipeTransport();
                             connection = CdpConnection.CreateFromTransport(
@@ -184,41 +175,58 @@ namespace PuppeteerSharp
                                 .ConfigureAwait(false);
                         }
 
-                        var cdpProcess = Process;
-                        Func<Task> cdpCloseCallback = async () =>
+                        if (options.Protocol == ProtocolType.WebdriverBiDi)
                         {
-                            try
+#if !CDP_ONLY
+                            // Chrome: bridge BiDi over CDP using the chromium-bidi mapper
+                            browser = await CreateBiDiOverCdpBrowserAsync(
+                                    Process,
+                                    connection,
+                                    options
+                                )
+                                .ConfigureAwait(false);
+#else
+                            throw new ArgumentException("Invalid browser. Only CDP is supported");
+#endif
+                        }
+                        else
+                        {
+                            var cdpProcess = Process;
+                            Func<Task> cdpCloseCallback = async () =>
                             {
-                                var closeTimeout = TimeSpan.FromMilliseconds(5000);
-                                await cdpProcess
-                                    .EnsureExitAsync(closeTimeout)
-                                    .ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await cdpProcess.KillAsync().ConfigureAwait(false);
-                            }
-                        };
+                                try
+                                {
+                                    var closeTimeout = TimeSpan.FromMilliseconds(5000);
+                                    await cdpProcess
+                                        .EnsureExitAsync(closeTimeout)
+                                        .ConfigureAwait(false);
+                                }
+                                catch
+                                {
+                                    await cdpProcess.KillAsync().ConfigureAwait(false);
+                                }
+                            };
 
-                        browser = await CdpBrowser
-                            .CreateAsync(
-                                options.Browser,
-                                connection,
-                                [],
-                                options.AcceptInsecureCerts,
-                                options.DefaultViewport,
-                                Process,
-                                cdpCloseCallback,
-                                options.TargetFilter,
-                                options.IsPageTarget,
-                                handleDevToolsAsPage: options.HandleDevToolsAsPage,
-                                networkEnabled: options.NetworkEnabled,
-                                issuesEnabled: options.IssuesEnabled,
-                                blockList: options.BlockList,
-                                allowList: options.Allowlist,
-                                downloadBehavior: options.DownloadBehavior
-                            )
-                            .ConfigureAwait(false);
+                            browser = await CdpBrowser
+                                .CreateAsync(
+                                    options.Browser,
+                                    connection,
+                                    [],
+                                    options.AcceptInsecureCerts,
+                                    options.DefaultViewport,
+                                    Process,
+                                    cdpCloseCallback,
+                                    options.TargetFilter,
+                                    options.IsPageTarget,
+                                    handleDevToolsAsPage: options.HandleDevToolsAsPage,
+                                    networkEnabled: options.NetworkEnabled,
+                                    issuesEnabled: options.IssuesEnabled,
+                                    blockList: options.BlockList,
+                                    allowList: options.Allowlist,
+                                    downloadBehavior: options.DownloadBehavior
+                                )
+                                .ConfigureAwait(false);
+                        }
                     }
 
                     if (options.EnableExtensions is { Paths: { } extensionPaths })
@@ -445,11 +453,12 @@ namespace PuppeteerSharp
 #if !CDP_ONLY
         internal virtual async Task<IBrowser> CreateBiDiOverCdpBrowserAsync(
             LauncherBase process,
+            CdpConnection cdpConnection,
             LaunchOptions options
         )
         {
             var bidiOverCdpTransport = await BidiOverCdpTransport
-                .CreateAsync(process.EndPoint, options, _loggerFactory)
+                .CreateAsync(cdpConnection, _loggerFactory)
                 .ConfigureAwait(false);
 #pragma warning disable CA2000 // The driver is owned by the returned browser.
             var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, options)

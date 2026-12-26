@@ -108,6 +108,12 @@ namespace PuppeteerSharp
         internal string UserDataDir { get; init; }
 
         /// <summary>
+        /// Gets a value indicating whether the browser is connected to over a pipe. As upstream, the
+        /// arguments the browser is launched with decide it.
+        /// </summary>
+        internal bool UsePipe { get; init; }
+
+        /// <summary>
         /// Gets the pipe transport when pipe mode is enabled.
         /// </summary>
         internal virtual PipeTransport PipeTransport => null;

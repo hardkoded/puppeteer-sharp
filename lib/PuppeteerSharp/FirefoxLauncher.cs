@@ -165,6 +165,14 @@ namespace PuppeteerSharp
                 );
             }
 
+            // Before the profile is prepared, so there is nothing to clean up.
+            if (firefoxArguments.Contains("--remote-debugging-pipe"))
+            {
+                throw new PuppeteerException(
+                    "Pipe connections are not supported with Firefox and WebDriver BiDi"
+                );
+            }
+
             // Check for the profile argument, which will always be set even
             // with a custom directory specified via the userDataDir option.
             var profileArgIndex = firefoxArguments.FindIndex(arg =>
