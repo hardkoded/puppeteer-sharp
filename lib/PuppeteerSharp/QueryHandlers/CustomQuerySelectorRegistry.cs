@@ -17,6 +17,9 @@ namespace PuppeteerSharp.QueryHandlers
             (string RegisterScript, QueryHandler Handler)
         > _queryHandlers = new();
 
+        // Upstream's Map keeps the registration order, which Dictionary loses after a removal.
+        private readonly List<string> _queryHandlerNames = new();
+
         private readonly Regex _customQueryHandlerNameRegex = new(
             @"^[a-zA-Z]+\z",
             RegexOptions.Compiled
@@ -96,6 +99,7 @@ namespace PuppeteerSharp.QueryHandlers
             }}";
 
                 _queryHandlers.Add(name, (registerScript, internalHandler));
+                _queryHandlerNames.Add(name);
 
                 // Upstream is single-threaded. Here the registry and the injector have to change
                 // together, or a concurrent unregister can leave the amendment behind.
@@ -123,10 +127,10 @@ namespace PuppeteerSharp.QueryHandlers
                 {
                     var prefix = $"{kv.Key}{separator}";
 
-                    if (selector.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    if (selector.StartsWith(prefix, StringComparison.Ordinal))
                     {
                         selector = selector.Substring(prefix.Length);
-                        return (selector, kv.Value.Handler, WaitForFunctionPollingOption.Mutation);
+                        return (selector, kv.Value.Handler, GetPrefixPolling(kv.Key));
                     }
                 }
             }
@@ -137,16 +141,10 @@ namespace PuppeteerSharp.QueryHandlers
                 {
                     var prefix = $"{kv.Key}{separator}";
 
-                    if (selector.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    if (selector.StartsWith(prefix, StringComparison.Ordinal))
                     {
                         selector = selector.Substring(prefix.Length);
-
-                        // Use RAF-based polling for ARIA selectors
-                        var polling =
-                            kv.Key == "aria"
-                                ? WaitForFunctionPollingOption.Raf
-                                : WaitForFunctionPollingOption.Mutation;
-                        return (selector, kv.Value, polling);
+                        return (selector, kv.Value, GetPrefixPolling(kv.Key));
                     }
                 }
             }
@@ -182,11 +180,11 @@ namespace PuppeteerSharp.QueryHandlers
             }
         }
 
-        internal IEnumerable<string> GetCustomQueryHandlerNames()
+        internal string[] GetCustomQueryHandlerNames()
         {
             lock (_lock)
             {
-                return _queryHandlers.Keys.ToArray();
+                return _queryHandlerNames.ToArray();
             }
         }
 
@@ -201,6 +199,7 @@ namespace PuppeteerSharp.QueryHandlers
 
                 ScriptInjector.Default.Pop(handler.RegisterScript);
                 _queryHandlers.Remove(name);
+                _queryHandlerNames.Remove(name);
             }
         }
 
@@ -214,7 +213,15 @@ namespace PuppeteerSharp.QueryHandlers
                 }
 
                 _queryHandlers.Clear();
+                _queryHandlerNames.Clear();
             }
         }
+
+        // Upstream's polling choice for a prefixed selector. It goes by the name, so a custom
+        // handler named "aria" polls on RAF too.
+        private static WaitForFunctionPollingOption GetPrefixPolling(string name) =>
+            name == "aria"
+                ? WaitForFunctionPollingOption.Raf
+                : WaitForFunctionPollingOption.Mutation;
     }
 }

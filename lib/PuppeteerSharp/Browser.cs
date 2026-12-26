@@ -259,6 +259,10 @@ namespace PuppeteerSharp
             CustomQuerySelectorRegistry.Default.UnregisterCustomQueryHandler(name);
 
         /// <inheritdoc/>
+        public string[] GetCustomQueryHandlerNames() =>
+            CustomQuerySelectorRegistry.Default.GetCustomQueryHandlerNames();
+
+        /// <inheritdoc/>
         public void ClearCustomQueryHandlers() =>
             CustomQuerySelectorRegistry.Default.ClearCustomQueryHandlers();
 
@@ -356,9 +360,6 @@ namespace PuppeteerSharp
         /// </summary>
         /// <param name="e">The event arguments.</param>
         internal void OnRequest(RequestEventArgs e) => Request?.Invoke(this, e);
-
-        internal IEnumerable<string> GetCustomQueryHandlerNames() =>
-            CustomQuerySelectorRegistry.Default.GetCustomQueryHandlerNames();
 
         /// <summary>
         /// Emits <see cref="RequestServedFromCache"/> event.

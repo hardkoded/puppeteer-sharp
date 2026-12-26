@@ -29,10 +29,7 @@ namespace PuppeteerSharp.Tests.QuerySelectorTests
         [Test, PuppeteerTest("queryselector.spec", "QueryAll", "should have registered handler")]
         public void ShouldHaveRegisteredHandler()
         {
-            Assert.That(
-                ((Browser)Browser).GetCustomQueryHandlerNames().ToArray(),
-                Does.Contain("allArray")
-            );
+            Assert.That(Browser.GetCustomQueryHandlerNames(), Does.Contain("allArray"));
         }
 
         [Test, PuppeteerTest("queryselector.spec", "QueryAll", "$$ should query existing elements")]
