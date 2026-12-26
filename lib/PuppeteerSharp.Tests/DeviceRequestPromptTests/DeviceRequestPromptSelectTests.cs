@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Nunit;
 
@@ -19,7 +20,7 @@ public class DeviceRequestPromptSelectTests : PuppeteerPageBaseTest
     {
         var client = new MockCDPSession();
         var timeoutSettings = new TimeoutSettings();
-        var prompt = new DeviceRequestPrompt(
+        var prompt = new CdpDeviceRequestPrompt(
             client,
             timeoutSettings,
             new DeviceAccessDeviceRequestPromptedResponse() { Id = "000" }
@@ -64,7 +65,7 @@ public class DeviceRequestPromptSelectTests : PuppeteerPageBaseTest
     {
         var client = new MockCDPSession();
         var timeoutSettings = new TimeoutSettings();
-        var prompt = new DeviceRequestPrompt(
+        var prompt = new CdpDeviceRequestPrompt(
             client,
             timeoutSettings,
             new DeviceAccessDeviceRequestPromptedResponse() { Id = "000" }
@@ -89,7 +90,7 @@ public class DeviceRequestPromptSelectTests : PuppeteerPageBaseTest
     {
         var client = new MockCDPSession();
         var timeoutSettings = new TimeoutSettings();
-        var prompt = new DeviceRequestPrompt(
+        var prompt = new CdpDeviceRequestPrompt(
             client,
             timeoutSettings,
             new DeviceAccessDeviceRequestPromptedResponse() { Id = "000" }

@@ -20,120 +20,18 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
-using System;
-using System.Threading;
 using System.Threading.Tasks;
-using PuppeteerSharp.Cdp.Messaging;
-using PuppeteerSharp.Helpers;
-using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp;
 
 /// <summary>
 /// Prompt manager.
 /// </summary>
-public class DeviceRequestPromptManager
+public abstract class DeviceRequestPromptManager
 {
-    private readonly TimeoutSettings _timeoutSettings;
-    private ICDPSession _client;
-    private TaskCompletionSource<DeviceRequestPrompt> _deviceRequestPromptTcs;
+    internal DeviceRequestPromptManager() { }
 
-    internal DeviceRequestPromptManager(ICDPSession client, TimeoutSettings timeoutSettings)
-    {
-        _client = client;
-        _timeoutSettings = timeoutSettings;
-        _client.MessageReceived += OnMessageReceived;
-    }
-
-    internal async Task<DeviceRequestPrompt> WaitForDevicePromptAsync(
+    internal abstract Task<DeviceRequestPrompt> WaitForDevicePromptAsync(
         WaitForOptions options = default
-    )
-    {
-        if (_client == null)
-        {
-            throw new PuppeteerException("Cannot wait for device prompt through detached session!");
-        }
-
-        var cancellationToken = options?.CancellationToken ?? default;
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var needsEnable =
-            _deviceRequestPromptTcs == null || _deviceRequestPromptTcs.Task.IsCompleted;
-        var enableTask = Task.CompletedTask;
-
-        if (needsEnable)
-        {
-            _deviceRequestPromptTcs = new TaskCompletionSource<DeviceRequestPrompt>();
-            enableTask = _client.SendAsync("DeviceAccess.enable");
-        }
-
-        var timeout = options?.Timeout ?? _timeoutSettings.Timeout;
-        CancellationTokenRegistration? registration = null;
-
-        if (cancellationToken != default)
-        {
-            registration = cancellationToken.Register(() =>
-                _deviceRequestPromptTcs.TrySetCanceled(cancellationToken)
-            );
-        }
-
-        try
-        {
-            var task = _deviceRequestPromptTcs.Task.WithTimeout(
-                timeout,
-                cancellationToken: cancellationToken
-            );
-
-            await Task.WhenAll(enableTask, task).ConfigureAwait(false);
-
-            return await _deviceRequestPromptTcs.Task.ConfigureAwait(false);
-        }
-        finally
-        {
-            registration?.Dispose();
-        }
-    }
-
-    private void OnMessageReceived(object sender, MessageEventArgs e)
-    {
-        try
-        {
-            switch (e.MessageID)
-            {
-                case "DeviceAccess.deviceRequestPrompted":
-                    OnDeviceRequestPrompted(
-                        e.MessageData.ToObject<DeviceAccessDeviceRequestPromptedResponse>()
-                    );
-                    break;
-                case "Target.detachedFromTarget":
-                    _client = null;
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            var message =
-                $"Connection failed to process {e.MessageID}. {ex.Message}. {ex.StackTrace}";
-            (_client as CDPSession)?.Close(message);
-        }
-    }
-
-    private void OnDeviceRequestPrompted(DeviceAccessDeviceRequestPromptedResponse e)
-    {
-        if (_deviceRequestPromptTcs == null)
-        {
-            return;
-        }
-
-        if (_client == null)
-        {
-            _deviceRequestPromptTcs.TrySetException(
-                new PuppeteerException("Session closed. Most likely the target has been closed.")
-            );
-            return;
-        }
-
-        var devicePrompt = new DeviceRequestPrompt(_client, _timeoutSettings, e);
-        _deviceRequestPromptTcs.TrySetResult(devicePrompt);
-    }
+    );
 }
