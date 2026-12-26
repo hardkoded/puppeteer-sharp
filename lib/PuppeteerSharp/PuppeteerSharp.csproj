@@ -69,7 +69,11 @@
   </ItemGroup>
   <PropertyGroup Condition=" !$(DefineConstants.Contains('CDP_ONLY')) ">
     <ChromiumBidiVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Bidi/chromium-bidi.version').Trim())</ChromiumBidiVersion>
-    <MapperTabPath>$(MSBuildThisFileDirectory)Bidi/mapperTab.js</MapperTabPath>
+    <!--
+      Each target framework has its own copy in obj/. The frameworks build in parallel, so a copy shared between them
+      can be deleted by one build while another one is using it.
+    -->
+    <MapperTabPath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', '$(TargetFramework)', 'mapperTab.js'))</MapperTabPath>
     <!-- Records the chromium-bidi version that mapperTab.js was downloaded from -->
     <MapperTabVersionPath>$(MapperTabPath).version</MapperTabVersionPath>
   </PropertyGroup>
@@ -92,20 +96,20 @@
     <!-- Use a unique temp dir per target execution: the same TFM can be built concurrently (e.g. via project references), and sharing a dir races on Windows -->
     <MakeDir Directories="$(_ExtractDir)" />
     <Exec Command="tar -xzf &quot;$(_TarballPath)&quot; --strip-components=5 -C &quot;$(_ExtractDir)&quot; package/out/Default/gen/src/mapperTab.js" />
+    <!--
+      npm tarballs carry a fixed 1985 timestamp, which the incremental build would take as unchanged.
+      Touch before the move, while the file is still private to this target execution.
+    -->
+    <Touch Files="$(_ExtractDir)/mapperTab.js" />
     <!-- Check again: a concurrent build may have installed this version while this one was downloading -->
     <PropertyGroup>
       <_InstalledMapperTabVersion
         Condition=" Exists('$(MapperTabPath)') AND Exists('$(MapperTabVersionPath)') "
         >$([System.IO.File]::ReadAllText($(MapperTabVersionPath)).Trim())</_InstalledMapperTabVersion>
     </PropertyGroup>
-    <Copy
+    <Move
       SourceFiles="$(_ExtractDir)/mapperTab.js"
       DestinationFiles="$(MapperTabPath)"
-      Condition=" '$(_InstalledMapperTabVersion)' != '$(ChromiumBidiVersion)' "
-    />
-    <!-- npm tarballs carry a fixed 1985 timestamp, which the incremental build would take as unchanged -->
-    <Touch
-      Files="$(MapperTabPath)"
       Condition=" '$(_InstalledMapperTabVersion)' != '$(ChromiumBidiVersion)' "
     />
     <!-- Written last, so a failed download or copy is retried by the next build -->
@@ -124,7 +128,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Injected\injected.js" />
     <EmbeddedResource
-      Include="Bidi\mapperTab.js"
+      Include="$(MapperTabPath)"
+      LogicalName="PuppeteerSharp.Bidi.mapperTab.js"
       Condition=" !$(DefineConstants.Contains('CDP_ONLY')) "
     />
   </ItemGroup>
