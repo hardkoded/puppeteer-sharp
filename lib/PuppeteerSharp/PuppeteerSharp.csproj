@@ -94,7 +94,8 @@
     <Exec Command="tar -xzf &quot;$(_TarballPath)&quot; --strip-components=5 -C &quot;$(_ExtractDir)&quot; package/out/Default/gen/src/mapperTab.js" />
     <!-- Check again: a concurrent build may have installed this version while this one was downloading -->
     <PropertyGroup>
-      <_InstalledMapperTabVersion Condition=" Exists('$(MapperTabVersionPath)') "
+      <_InstalledMapperTabVersion
+        Condition=" Exists('$(MapperTabPath)') AND Exists('$(MapperTabVersionPath)') "
         >$([System.IO.File]::ReadAllText($(MapperTabVersionPath)).Trim())</_InstalledMapperTabVersion>
     </PropertyGroup>
     <Copy
