@@ -123,7 +123,8 @@ internal class CdpPreloadScript
         }
         catch
         {
-            // Nothing was registered, so a later call can try again.
+            // Forgotten so that a later call can try again, as upstream stores nothing on failure.
+            // After a timeout Chrome can still have the script, and its identifier is unknown.
             _sessionToId.Remove(session);
             throw;
         }

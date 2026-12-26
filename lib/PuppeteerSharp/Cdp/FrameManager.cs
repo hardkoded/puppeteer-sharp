@@ -212,7 +212,16 @@ namespace PuppeteerSharp.Cdp
                 identifier = $"{response.Identifier}-{suffix}";
             }
 
-            await ForEachFrameAsync(frame => frame.AddPreloadScriptAsync(preloadScript))
+            // Read before the frames: a session leaves this list only after its frame is known.
+            var unknownSessions = _sessionsOfUnknownFrames.Keys;
+
+            await Task.WhenAll(
+                    unknownSessions
+                        .Select(client => AddScriptToUnknownSessionAsync(client, preloadScript))
+                        .Append(
+                            ForEachFrameAsync(frame => frame.AddPreloadScriptAsync(preloadScript))
+                        )
+                )
                 .ConfigureAwait(false);
 
             return new NewDocumentScriptEvaluation(identifier);
@@ -1099,6 +1108,16 @@ namespace PuppeteerSharp.Cdp
 
             frame = new CdpFrame(this, frameId, parentFrameId, targetSession ?? session);
             FrameTree.AddFrame(frame);
+
+            // OnAttachedToTarget runs on another thread. It misses the frame if it looks for it
+            // before AddFrame, even if its target was published after TargetSession was read
+            // above. Upstream cannot interleave the two.
+            var attachedSession = TargetSession(frameId);
+            if (attachedSession != null && attachedSession != frame.Client)
+            {
+                frame.UpdateClient(attachedSession);
+            }
+
             FrameAttached?.Invoke(this, new FrameEventArgs(frame));
         }
 
@@ -1199,6 +1218,21 @@ namespace PuppeteerSharp.Cdp
                         })
                 )
                 .ConfigureAwait(false);
+        }
+
+        private async Task AddScriptToUnknownSessionAsync(
+            CDPSession client,
+            CdpPreloadScript preloadScript
+        )
+        {
+            try
+            {
+                await preloadScript.AddToSessionAsync(client).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (IsSessionGoneError(ex))
+            {
+                // Only an out-of-process frame has a session of its own to lose.
+            }
         }
 
         private async Task RemoveScriptFromSessionAsync(
