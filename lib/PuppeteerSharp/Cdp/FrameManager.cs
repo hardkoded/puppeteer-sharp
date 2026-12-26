@@ -25,6 +25,7 @@ namespace PuppeteerSharp.Cdp
         private readonly List<string> _isolatedWorlds = [];
         private readonly ConditionalWeakTable<CDPSession, HashSet<string>> _frameNavigatedReceived =
             new();
+        private readonly ConditionalWeakTable<CDPSession, StrongBox<int>> _waitingHandlers = new();
         private readonly TaskQueue _eventsQueue = new();
         private readonly ConcurrentDictionary<
             CDPSession,
@@ -134,6 +135,56 @@ namespace PuppeteerSharp.Cdp
             }
 
             return context;
+        }
+
+        /// <summary>
+        /// Runs the handler of an event that refers to an execution context. It runs immediately,
+        /// unless the context is not registered yet or an earlier event of its session is still
+        /// waiting: then it waits for the frame events that arrived before it. Upstream does not
+        /// need this: its handlers run in the order of the messages.
+        /// </summary>
+        /// <param name="contextId">The id of the execution context of the event.</param>
+        /// <param name="session">The session of the event.</param>
+        /// <param name="handler">The handler.</param>
+        /// <returns>A task that resolves when the handler completes.</returns>
+        internal async Task RunWithExecutionContextAsync(
+            int contextId,
+            CDPSession session,
+            Func<Task> handler
+        )
+        {
+            // An event must not overtake an earlier one of its session that is still waiting, even
+            // one of another context: the frames of a process share a session.
+            var waiting = _waitingHandlers.GetValue(session, _ => new StrongBox<int>());
+            if (
+                Volatile.Read(ref waiting.Value) == 0
+                && GetExecutionContextById(contextId, session) != null
+            )
+            {
+                await handler().ConfigureAwait(false);
+                return;
+            }
+
+            Interlocked.Increment(ref waiting.Value);
+            var task = Task.CompletedTask;
+
+            // Only the synchronous part of the handler holds the queue.
+            await _eventsQueue
+                .Enqueue(() =>
+                {
+                    try
+                    {
+                        task = handler();
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref waiting.Value);
+                    }
+
+                    return Task.CompletedTask;
+                })
+                .ConfigureAwait(false);
+            await task.ConfigureAwait(false);
         }
 
         internal async Task<NewDocumentScriptEvaluation> EvaluateOnNewDocumentAsync(string source)
@@ -294,6 +345,9 @@ namespace PuppeteerSharp.Cdp
                 _frameTreeHandled = new TaskCompletionSource<bool>(
                     TaskCreationOptions.RunContinuationsAsynchronously
                 );
+                // The target manager resumes the target as soon as this method yields, so every
+                // command the target needs before it runs has to be sent before the first await.
+                // Events are not processed until the frame tree has been handled.
                 var networkInitTask = NetworkManager.AddClientAsync(client);
                 var autoAttachTask =
                     client != Client
@@ -309,10 +363,15 @@ namespace PuppeteerSharp.Cdp
                         : Task.CompletedTask;
 
                 // Page.enable must be sent before Page.getFrameTree to ensure frame events are received
-                // Preload scripts and bindings must also be sent before runIfWaitingForDebugger
-                // (called by the target manager after this method returns) so the scripts
-                // are registered before the document starts loading in out-of-process frames.
                 var pageEnableTask = client.SendAsync("Page.enable");
+                var getFrameTreeTask = client.SendAsync<PageGetFrameTreeResponse>(
+                    "Page.getFrameTree"
+                );
+                var lifecycleEventsTask = client.SendAsync(
+                    "Page.setLifecycleEventsEnabled",
+                    new PageSetLifecycleEventsEnabledRequest { Enabled = true }
+                );
+                var runtimeEnableTask = client.SendAsync("Runtime.enable");
 
                 var preloadScriptTasks =
                     frame != null
@@ -323,9 +382,9 @@ namespace PuppeteerSharp.Cdp
 
                 // The target of an out-of-process frame can attach before the frame is known,
                 // for example while the events of the parent session wait for the frame tree of
-                // another out-of-process frame. The scripts cannot wait for the frame, because the
-                // target resumes as soon as this method yields, so they are sent to the session of
-                // the target. Deliberately unlike upstream, which skips them.
+                // another out-of-process frame. The scripts and bindings cannot wait for the
+                // frame, so they are sent to the session of the target. Deliberately unlike
+                // upstream, which skips them.
                 var isFrameUnknown = frame == null && client != Client;
                 if (isFrameUnknown)
                 {
@@ -339,96 +398,76 @@ namespace PuppeteerSharp.Cdp
                     .Select(script => (Task)script.AddToSessionAsync(client))
                     .ToArray();
 
-                await pageEnableTask.ConfigureAwait(false);
+                var bindingsTask =
+                    frame != null || isFrameUnknown
+                        ? AddExposedFunctionBindingsAsync(client, frame)
+                        : Task.CompletedTask;
 
-                var getFrameTreeTask = client.SendAsync<PageGetFrameTreeResponse>(
-                    "Page.getFrameTree"
-                );
+                var auditsTask = IssuesEnabled
+                    ? client.SendAsync("Audits.enable")
+                    : Task.CompletedTask;
+
+                var inputVisualizationTask = _inputVisualization.Clicks
+                    ? client.SendAsync(
+                        "Page.setInputVisualization",
+                        new PageSetInputVisualizationRequest { Clicks = _inputVisualization.Clicks }
+                    )
+                    : Task.CompletedTask;
+
+                var frameTreeTask = HandleFrameTreeResponseAsync(client, getFrameTreeTask);
+
                 await Task.WhenAll(
-                        new Task[] { getFrameTreeTask, autoAttachTask }
-                            .Concat(preloadScriptTasks)
-                            .Concat(earlyScriptTasks)
+                        new[]
+                        {
+                            networkInitTask,
+                            autoAttachTask,
+                            pageEnableTask,
+                            frameTreeTask,
+                            lifecycleEventsTask,
+                            CreateUtilityWorldAsync(),
+                            bindingsTask,
+                            auditsTask,
+                            inputVisualizationTask,
+                            isFrameUnknown ? SetUpUnknownFrameAsync() : Task.CompletedTask,
+                        }.Concat(preloadScriptTasks)
                     )
                     .ConfigureAwait(false);
 
-                _frameTreeHandled.TrySetResult(true);
-                await HandleFrameTreeAsync(client, getFrameTreeTask.Result.FrameTree)
-                    .ConfigureAwait(false);
-
-                if (isFrameUnknown)
+                async Task CreateUtilityWorldAsync()
                 {
+                    await runtimeEnableTask.ConfigureAwait(false);
+                    await frameTreeTask.ConfigureAwait(false);
+                    await CreateIsolatedWorldAsync(client, UtilityWorldName).ConfigureAwait(false);
+                }
+
+                async Task SetUpUnknownFrameAsync()
+                {
+                    await Task.WhenAll(earlyScriptTasks).ConfigureAwait(false);
+                    await frameTreeTask.ConfigureAwait(false);
+
                     // The frame tree of the target has made the frame known.
-                    frame = GetFrame(getFrameTreeTask.Result.FrameTree.Frame.Id);
+                    var knownFrame = GetFrame(getFrameTreeTask.Result.FrameTree.Frame.Id);
 
-                    if (frame != null)
+                    if (knownFrame == null)
                     {
-                        // The frames cover this session from now on.
-                        _sessionsOfUnknownFrames.TryRemove(client, out _);
-
-                        // Adds the scripts that were registered after the target attached.
-                        await Task.WhenAll(
-                                _scriptsToEvaluateOnNewDocument.Values.Select(script =>
-                                    frame.AddPreloadScriptAsync(script)
-                                )
-                            )
-                            .ConfigureAwait(false);
+                        return;
                     }
-                }
 
-                var tasks = new List<Task>
-                {
-                    client.SendAsync(
-                        "Page.setLifecycleEventsEnabled",
-                        new PageSetLifecycleEventsEnabledRequest { Enabled = true }
-                    ),
-                    client.SendAsync("Runtime.enable"),
-                    networkInitTask,
-                };
+                    // The frames cover this session from now on, if the frame uses it.
+                    if (knownFrame.Client == client)
+                    {
+                        _sessionsOfUnknownFrames.TryRemove(client, out _);
+                    }
 
-                if (IssuesEnabled)
-                {
-                    tasks.Add(client.SendAsync("Audits.enable"));
-                }
-
-                if (_inputVisualization.Clicks)
-                {
-                    tasks.Add(
-                        client.SendAsync(
-                            "Page.setInputVisualization",
-                            new PageSetInputVisualizationRequest
-                            {
-                                Clicks = _inputVisualization.Clicks,
-                            }
-                        )
-                    );
-                }
-
-                await Task.WhenAll(tasks).ConfigureAwait(false);
-
-                if (frame != null)
-                {
-                    // AddExposedFunctionBindingAsync skips a frame that has not reported that it
-                    // started loading. An out-of-process frame has a document to load, and its
-                    // preload scripts define the functions, so only the CDP bindings are missing.
-                    // Deliberately unlike upstream, which skips the bindings too.
-                    var isNotStarted = client != Client && !frame.HasStartedLoading;
+                    // Adds the scripts and bindings that were registered after the target attached.
                     await Task.WhenAll(
-                            _bindings.Select(binding =>
-                                isNotStarted
-                                    ? client.SendAsync(
-                                        "Runtime.addBinding",
-                                        new RuntimeAddBindingRequest
-                                        {
-                                            Name = BindingUtils.CdpBindingPrefix + binding.Name,
-                                        }
-                                    )
-                                    : frame.AddExposedFunctionBindingAsync(binding)
+                            _scriptsToEvaluateOnNewDocument.Values.Select(script =>
+                                knownFrame.AddPreloadScriptAsync(script)
                             )
                         )
                         .ConfigureAwait(false);
+                    await AddExposedFunctionBindingsAsync(client, knownFrame).ConfigureAwait(false);
                 }
-
-                await CreateIsolatedWorldAsync(client, UtilityWorldName).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1051,6 +1090,44 @@ namespace PuppeteerSharp.Cdp
             FrameAttached?.Invoke(this, new FrameEventArgs(frame));
         }
 
+        private async Task HandleFrameTreeResponseAsync(
+            CDPSession session,
+            Task<PageGetFrameTreeResponse> getFrameTreeTask
+        )
+        {
+            try
+            {
+                var response = await getFrameTreeTask.ConfigureAwait(false);
+                await HandleFrameTreeAsync(session, response.FrameTree).ConfigureAwait(false);
+            }
+            finally
+            {
+                _frameTreeHandled.TrySetResult(true);
+            }
+        }
+
+        private Task AddExposedFunctionBindingsAsync(CDPSession session, CdpFrame frame) =>
+            Task.WhenAll(
+                _bindings
+                    .Select(binding =>
+                        // AddExposedFunctionBindingAsync skips a frame that has not reported that
+                        // it started loading. An out-of-process frame has a document to load, and
+                        // its preload scripts define the functions, so only the CDP bindings are
+                        // missing. Deliberately unlike upstream, which skips the bindings too.
+                        frame != null
+                        && (session == Client || frame.HasStartedLoading)
+                            ? frame.AddExposedFunctionBindingAsync(binding)
+                            : session.SendAsync(
+                                "Runtime.addBinding",
+                                new RuntimeAddBindingRequest
+                                {
+                                    Name = BindingUtils.CdpBindingPrefix + binding.Name,
+                                }
+                            )
+                    )
+                    .ToArray()
+            );
+
         private async Task HandleFrameTreeAsync(CDPSession session, PageGetFrameTree frameTree)
         {
             var parentId = GetParentFrameId(session, frameTree.Frame.Id, frameTree.Frame.ParentId);
@@ -1065,7 +1142,15 @@ namespace PuppeteerSharp.Cdp
                 navigatedReceived = NavigatedFrames(session).Remove(frameTree.Frame.Id);
             }
 
-            if (!navigatedReceived)
+            // A child frame that was not attached above belongs to another session. Upstream
+            // asserts there. Waiting for it here would block the events that could add it.
+            if (
+                !navigatedReceived
+                && (
+                    string.IsNullOrEmpty(frameTree.Frame.ParentId)
+                    || GetFrame(frameTree.Frame.Id) != null
+                )
+            )
             {
                 await OnFrameNavigatedAsync(session, frameTree.Frame, NavigationType.Navigation)
                     .ConfigureAwait(false);
