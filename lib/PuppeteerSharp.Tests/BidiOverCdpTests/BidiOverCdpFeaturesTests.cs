@@ -13,26 +13,36 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
         private IPage _page;
 
         [SetUp]
-        public async Task LaunchBrowserAsync()
+        public Task LaunchBrowserAsync()
         {
             if (!TestConstants.IsChrome)
             {
                 Assert.Ignore("Only Chrome offers CDP over WebDriver BiDi.");
             }
 
-            _browser = await LaunchAsync(BidiOptions(), TestConstants.LoggerFactory);
-            _page = await _browser.NewPageAsync();
+            var options = BidiOptions();
+            var hookTimeout = AdjustBrowserLaunchTimeout(options);
+
+            return RunHookAsync(
+                async () =>
+                {
+                    _browser = await LaunchAsync(options, TestConstants.LoggerFactory);
+                    _page = await _browser.NewPageAsync();
+                },
+                hookTimeout
+            );
         }
 
         [TearDown]
-        public async Task CloseBrowserAsync()
-        {
-            if (_browser != null)
+        public Task CloseBrowserAsync() =>
+            RunHookAsync(async () =>
             {
-                await _browser.CloseAsync();
-                _browser = null;
-            }
-        }
+                if (_browser != null)
+                {
+                    await _browser.CloseAsync();
+                    _browser = null;
+                }
+            });
 
         [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should create CDP sessions")]
         public async Task ShouldCreateCdpSessions()
@@ -141,6 +151,7 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             var response = await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
 
             Assert.That(response.SecurityDetails.Protocol, Does.StartWith("TLS"));
+            Assert.That(response.SecurityDetails.SubjectAlternativeNames, Is.Not.Empty);
         }
 
         [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should emulate offline mode")]
@@ -175,6 +186,7 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
                 },
                 TestConstants.LoggerFactory
             );
+            Assert.That(bidiBrowser.WebSocketEndpoint, Is.EqualTo(cdpBrowser.WebSocketEndpoint));
             var bidiPage = await bidiBrowser.NewPageAsync();
             var session = await bidiPage.CreateCDPSessionAsync();
             var response = await session.SendAsync<JsonElement>(
@@ -195,6 +207,38 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             }
 
             Assert.That(cdpBrowser.Targets().Any(target => target.Url == "about:blank"), Is.True);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "BiDi over CDP",
+                "should stop tracing when the page closes"
+            )
+        ]
+        public async Task ShouldSettleTracingWhenPageCloses()
+        {
+            await _page.Tracing.StartAsync();
+            var stop = _page.Tracing.StopAsync();
+            await _page.CloseAsync();
+
+            // The trace may or may not make it out, but the task must not stay pending.
+            await Task.WhenAny(stop);
+        }
+
+        [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should support frame handles")]
+        public async Task ShouldSupportSameProcessFramesAndAriaHandles()
+        {
+            await _page.GoToAsync(TestConstants.EmptyPage);
+            var frameTask = _page.WaitForFrameAsync(frame => frame.Url.Contains("button.html"));
+            await _page.SetContentAsync(
+                $"<button>Save</button><iframe src='{TestConstants.ServerUrl}/input/button.html'></iframe>"
+            );
+            await frameTask;
+            await using var button = await _page.QuerySelectorAsync("::-p-aria(Save)");
+
+            Assert.That(await button.BackendNodeIdAsync(), Is.GreaterThan(0));
         }
 
         private static LaunchOptions BidiOptions()

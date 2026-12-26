@@ -26,11 +26,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
-using System.Text.Json;
 using System.Threading.Tasks;
 using PuppeteerSharp.Helpers;
-using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -202,11 +201,6 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
 
     private static SecurityDetails ToSecurityDetails(object securityDetails)
     {
-        if (securityDetails is JsonElement element)
-        {
-            return element.ToObject<SecurityDetails>();
-        }
-
         if (securityDetails is not IReadOnlyDictionary<string, object> values)
         {
             return null;
@@ -221,6 +215,9 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
             ValidFrom = Convert.ToInt64(Get("validFrom"), CultureInfo.InvariantCulture),
             ValidTo = Convert.ToInt64(Get("validTo"), CultureInfo.InvariantCulture),
             Protocol = Get("protocol") as string,
+            SubjectAlternativeNames = (Get("sanList") as IEnumerable<object>)
+                ?.OfType<string>()
+                .ToArray(),
         };
     }
 

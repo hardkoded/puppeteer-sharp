@@ -147,10 +147,18 @@ public class BidiCdpSession : CDPSession
 
     internal void OnClose()
     {
+        bool wasDetached;
         lock (_sessionIdLock)
         {
+            wasDetached = _detached;
             _detached = true;
             _sessions.TryRemove(_sessionId, out _);
+        }
+
+        // Tracing waits for this event if its target closes before the trace is delivered.
+        if (!wasDetached)
+        {
+            OnDisconnected();
         }
     }
 

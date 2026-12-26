@@ -170,6 +170,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
     {
         var logger = loggerFactory.CreateLogger<BidiOverCdpTransport>();
 
+        string mapperTargetId = null;
         try
         {
             // 2. Create a hidden mapper tab
@@ -180,7 +181,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
                 )
                 .ConfigureAwait(false);
 
-            var mapperTargetId = createTargetResponse.GetProperty("targetId").GetString();
+            mapperTargetId = createTargetResponse.GetProperty("targetId").GetString();
 
             // 3. Attach to the mapper tab
             var attachResponse = await cdpConnection
@@ -247,8 +248,36 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         }
         catch
         {
+            if (mapperTargetId != null)
+            {
+                // The browser may keep running, so the tab must not stay in it.
+                await CloseTargetAsync(cdpConnection, mapperTargetId, logger).ConfigureAwait(false);
+            }
+
             cdpConnection.Dispose();
             throw;
+        }
+    }
+
+    private static async Task CloseTargetAsync(
+        CdpConnection cdpConnection,
+        string targetId,
+        ILogger logger
+    )
+    {
+        try
+        {
+            if (!cdpConnection.IsClosed)
+            {
+                await cdpConnection
+                    .SendAsync("Target.closeTarget", new { targetId })
+                    .WithTimeout(5_000)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.ErrorProcessingMapperBindingCall(ex);
         }
     }
 
@@ -270,24 +299,8 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
     // A browser we disconnect from keeps running, so the mapper tab must not stay in it.
     private async Task CloseMapperTabAsync()
     {
-        try
-        {
-            if (!_cdpConnection.IsClosed)
-            {
-                await _cdpConnection
-                    .SendAsync("Target.closeTarget", new { targetId = _mapperTargetId })
-                    .WithTimeout(5_000)
-                    .ConfigureAwait(false);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.ErrorProcessingMapperBindingCall(ex);
-        }
-        finally
-        {
-            _cdpConnection.Dispose();
-        }
+        await CloseTargetAsync(_cdpConnection, _mapperTargetId, _logger).ConfigureAwait(false);
+        _cdpConnection.Dispose();
     }
 
     private void OnCdpDisconnected(object sender, EventArgs e) => Close();

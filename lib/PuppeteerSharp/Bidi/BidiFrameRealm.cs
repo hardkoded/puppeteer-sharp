@@ -107,7 +107,8 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
         var objectId = response.Object.ObjectId;
 
         // We need the sharedId, so we perform the following to obtain it.
-        return (IElementHandle)await CreateHandleFromObjectIdAsync(objectId).ConfigureAwait(false);
+        return (IElementHandle)
+            await CreateHandleFromObjectIdAsync(frame.Client, objectId).ConfigureAwait(false);
     }
 
     protected override void ThrowIfDetached()

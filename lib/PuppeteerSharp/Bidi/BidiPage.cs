@@ -881,7 +881,7 @@ public class BidiPage : Page
             .ConfigureAwait(false);
         var realm = (BidiRealm)BidiMainFrame.MainRealm;
         return await realm
-            .CreateHandleFromObjectIdAsync(response.Objects.ObjectId)
+            .CreateHandleFromObjectIdAsync(BidiMainFrame.Client, response.Objects.ObjectId)
             .ConfigureAwait(false);
     }
 

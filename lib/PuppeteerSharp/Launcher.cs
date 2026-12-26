@@ -725,7 +725,7 @@ namespace PuppeteerSharp
                 if (await SupportsPureBidiAsync(driver).ConfigureAwait(false))
                 {
                     return await BidiBrowser
-                        .CreateAsync(driver, options, _loggerFactory, null)
+                        .CreateAsync(driver, options, _loggerFactory, null, null, browserWSEndpoint)
                         .ConfigureAwait(false);
                 }
 
@@ -797,6 +797,7 @@ namespace PuppeteerSharp
                         _loggerFactory,
                         null,
                         CloseCallback,
+                        browserWSEndpoint,
                         cdpConnection
                     )
                     .ConfigureAwait(false);
