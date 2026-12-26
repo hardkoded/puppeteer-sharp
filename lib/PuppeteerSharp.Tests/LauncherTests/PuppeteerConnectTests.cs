@@ -362,17 +362,21 @@ namespace PuppeteerSharp.Tests.LauncherTests
         ]
         public async Task ShouldBeAbleToReconnectToADisconnectedBrowser()
         {
+            await using var originalBrowser = await LaunchAsync(
+                TestConstants.DefaultBrowserOptions(),
+                TestConstants.LoggerFactory
+            );
             var options = new ConnectOptions()
             {
-                BrowserWSEndpoint = Browser.WebSocketEndpoint,
-                Protocol = ((Browser)Browser).Protocol,
+                BrowserWSEndpoint = originalBrowser.WebSocketEndpoint,
+                Protocol = ((Browser)originalBrowser).Protocol,
             };
 
             var url = TestConstants.ServerUrl + "/frames/nested-frames.html";
-            var page = await Browser.NewPageAsync();
+            var page = await originalBrowser.NewPageAsync();
             await page.GoToAsync(url);
 
-            Browser.Disconnect();
+            originalBrowser.Disconnect();
 
             await using var browser = await Puppeteer.ConnectAsync(
                 options,
@@ -385,6 +389,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             Assert.That(frameDump, Is.EqualTo(TestConstants.NestedFramesDumpResult));
             var response = await restoredPage.EvaluateExpressionAsync<int>("7 * 8");
             Assert.That(response, Is.EqualTo(56));
+            await browser.CloseAsync();
         }
 
         [

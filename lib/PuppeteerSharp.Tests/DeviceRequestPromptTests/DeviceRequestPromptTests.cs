@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
 
@@ -19,19 +20,22 @@ public class DeviceRequestPromptTests : PuppeteerPageBaseTest
         ];
     }
 
-    // Upstream sets a 1 s timeout here. It is too short for the first HTTPS navigation of a new
-    // browser on a Windows runner, so this test has the default timeout.
-    [Test, PuppeteerTest("device-request-prompt.spec", "device request prompt", "does not crash")]
-    public void DoesNotCrash()
+    [
+        Test,
+        PuppeteerTest(
+            "device-request-prompt.spec",
+            "device request prompt",
+            "does not crash",
+            Timeout = 1_000
+        )
+    ]
+    public async Task DoesNotCrash()
     {
-        var exception = Assert.ThrowsAsync<TimeoutException>(async () =>
-        {
-            await Page.GoToAsync($"{TestConstants.HttpsPrefix}/empty.html");
+        await Page.GoToAsync($"{TestConstants.HttpsPrefix}/empty.html");
 
-            await Page.WaitForDevicePromptAsync(new WaitForOptions(10));
-        });
-
-        Assert.That(exception, Is.Not.Null);
+        Assert.ThrowsAsync<TimeoutException>(() =>
+            Page.WaitForDevicePromptAsync(new WaitForOptions(10))
+        );
     }
 
     [Test, PuppeteerTest("device-request-prompt.spec", "device request prompt", "can be aborted")]
