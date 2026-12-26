@@ -38,6 +38,7 @@ internal class Request : IDisposable
 
     private readonly BrowsingContext _browsingContext;
     private readonly BeforeRequestSentEventArgs _eventArgs;
+    private Action _unsubscribe;
     private bool _isBlocked;
     private string _error;
     private IList<ReadOnlyHeader> _headers;
@@ -66,6 +67,8 @@ internal class Request : IDisposable
     internal event EventHandler<ResponseEventArgs> ResponseStarted;
 
     public bool IsDisposed { get; set; }
+
+    public string Id => _eventArgs.Request.RequestId;
 
     public string Navigation => _eventArgs.NavigationId;
 
@@ -107,8 +110,6 @@ internal class Request : IDisposable
 
     public bool HasPostData => (_eventArgs.Request.BodySize ?? 0) > 0;
 
-    private string Id => _eventArgs.Request.RequestId;
-
     private Session Session => _browsingContext.UserContext.Browser.Session;
 
     public static Request From(BrowsingContext browsingContext, BeforeRequestSentEventArgs args)
@@ -121,6 +122,11 @@ internal class Request : IDisposable
     public void Dispose()
     {
         IsDisposed = true;
+
+        // Like upstream, a disposed request stops listening, so closing its context later
+        // does not report a finished request as failed.
+        _unsubscribe?.Invoke();
+        _unsubscribe = null;
     }
 
     internal async Task ContinueRequestAsync(
@@ -234,14 +240,14 @@ internal class Request : IDisposable
 
     private void Initialize()
     {
-        _browsingContext.Closed += (_, args) =>
+        void OnContextClosed(object sender, ClosedEventArgs args)
         {
             _error = args.Reason;
             OnError(_error);
             Dispose();
-        };
+        }
 
-        Session.NetworkBeforeRequestSent += (_, args) =>
+        void OnBeforeRequestSent(object sender, BeforeRequestSentEventArgs args)
         {
             if (args.BrowsingContextId != _browsingContext.Id || args.Request.RequestId != Id)
             {
@@ -266,9 +272,9 @@ internal class Request : IDisposable
             _redirect = From(_browsingContext, args);
             OnRedirect(_redirect);
             Dispose();
-        };
+        }
 
-        Session.NetworkAuthRequired += (_, args) =>
+        void OnAuthRequired(object sender, AuthRequiredEventArgs args)
         {
             if (args.BrowsingContextId != _browsingContext.Id || args.Request.RequestId != Id)
             {
@@ -284,9 +290,9 @@ internal class Request : IDisposable
             }
 
             OnAuthenticate();
-        };
+        }
 
-        Session.NetworkFetchError += (_, args) =>
+        void OnFetchError(object sender, FetchErrorEventArgs args)
         {
             if (
                 args.BrowsingContextId != _browsingContext.Id
@@ -303,9 +309,9 @@ internal class Request : IDisposable
             Timings = args.Request.Timings;
             OnError(_error);
             Dispose();
-        };
+        }
 
-        Session.NetworkResponseStarted += (_, args) =>
+        void OnNetworkResponseStarted(object sender, ResponseStartedEventArgs args)
         {
             if (
                 args.BrowsingContextId != _browsingContext.Id
@@ -321,9 +327,9 @@ internal class Request : IDisposable
             _headers = args.Request.Headers;
             Timings = args.Request.Timings;
             OnResponseStarted(new ResponseEventArgs(_response));
-        };
+        }
 
-        Session.NetworkResponseComplete += (_, args) =>
+        void OnResponseComplete(object sender, ResponseCompletedEventArgs args)
         {
             if (
                 args.BrowsingContextId != _browsingContext.Id
@@ -355,6 +361,23 @@ internal class Request : IDisposable
             }
 
             Dispose();
+        }
+
+        _browsingContext.Closed += OnContextClosed;
+        Session.NetworkBeforeRequestSent += OnBeforeRequestSent;
+        Session.NetworkAuthRequired += OnAuthRequired;
+        Session.NetworkFetchError += OnFetchError;
+        Session.NetworkResponseStarted += OnNetworkResponseStarted;
+        Session.NetworkResponseComplete += OnResponseComplete;
+
+        _unsubscribe = () =>
+        {
+            _browsingContext.Closed -= OnContextClosed;
+            Session.NetworkBeforeRequestSent -= OnBeforeRequestSent;
+            Session.NetworkAuthRequired -= OnAuthRequired;
+            Session.NetworkFetchError -= OnFetchError;
+            Session.NetworkResponseStarted -= OnNetworkResponseStarted;
+            Session.NetworkResponseComplete -= OnResponseComplete;
         };
     }
 

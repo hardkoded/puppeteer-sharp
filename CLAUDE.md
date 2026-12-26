@@ -95,6 +95,7 @@ The library uses a base class pattern with protocol-specific implementations:
 - Headless mode variations (headless, headful, headless-shell)
 - Local and upstream expectation merging
 - Tests should always match the code in upstream. Tests should never be changed to match the code local code.
+- `PuppeteerSharp.TestServer` sends the same headers as upstream's `packages/testserver`, including `charset=utf-8` on text, JavaScript and JSON files. Without it, Firefox really requests a page's stylesheet twice. When a test sees other requests or events than upstream does, compare the server's response headers before you change the library.
 - Every test method has a timeout, as in upstream's `.mocharc.js`: 15 s, 30 s on Windows, none with a debugger attached. When the upstream test or its `describe` calls `this.timeout(N)`, set `Timeout = N` on `PuppeteerTest`. `test.runsettings` has a longer `DefaultTimeout` as a backstop for a hung `SetUp` or `TearDown`.
 - Each async `SetUp` and `TearDown` runs in `RunHookAsync`, which applies the same timeout, as mocha does for hooks. A hook that launches a browser calls `AdjustBrowserLaunchTimeout`, upstream's `adjustBrowserLaunchTimeout`.
 - A test launches a browser with `LaunchAsync` of `PuppeteerBaseTest` (upstream's `launch`), not with `Puppeteer.LaunchAsync`. It closes a browser that a failed or timed-out test left open, and fails the test.

@@ -18,8 +18,8 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             }
         }
 
-        // Firefox BiDi raises the Request event once for both stylesheet requests, other browsers may
-        // raise it more often. Either way the interceptor's decision has to reach all of them.
+        // A browser may make one request or two for the two links. Either way the interceptor's
+        // decision has to reach both of them.
         [TestCase("abort", "aborted")]
         [TestCase("respond", "mocked")]
         [TestCase("continue", "overridden")]
@@ -135,6 +135,45 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(frames.Distinct().Count(), Is.EqualTo(2));
         }
 
+        [Test]
+        public async Task ShouldNotFailFinishedRequestsWhenTheirFrameIsRemoved()
+        {
+            Server.SetRoute("/frame.html", context =>
+            {
+                context.Response.ContentType = "text/html";
+                return context.Response.WriteAsync("<link rel='stylesheet' href='duplicate.css'>");
+            });
+            Server.SetRoute("/duplicate.css", context =>
+            {
+                context.Response.ContentType = "text/css";
+                return context.Response.WriteAsync("p {}");
+            });
+            var failed = new ConcurrentQueue<IRequest>();
+            Page.RequestFailed += (_, e) => failed.Enqueue(e.Request);
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var finished = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            Page.RequestFinished += (_, e) =>
+            {
+                if (e.Request.Url.EndsWith("/duplicate.css"))
+                {
+                    finished.TrySetResult(true);
+                }
+            };
+            await FrameUtils.AttachFrameAsync(
+                Page,
+                "frame1",
+                TestConstants.ServerUrl + "/frame.html"
+            );
+            await finished.Task;
+
+            await FrameUtils.DetachFrameAsync(Page, "frame1");
+            await Page.EvaluateExpressionAsync("1");
+
+            Assert.That(failed, Is.Empty);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public async Task ShouldRaiseEventsForEveryRepeatedFetchDuringNavigation(bool abort)
@@ -170,6 +209,8 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
 
             Assert.That(requests, Has.Count.EqualTo(2));
             Assert.That(outcomes, Has.Count.EqualTo(2));
+            // Each request has its own id, which network idle tracking relies on.
+            Assert.That(requests.Select(request => request.Id).Distinct().Count(), Is.EqualTo(2));
         }
 
         [Test]
@@ -204,7 +245,7 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 })()"
             );
 
-            // Firefox BiDi may report each of them twice.
+            // A browser may make more than one request per link.
             Assert.That(requests, Has.Count.GreaterThanOrEqualTo(2));
         }
     }
