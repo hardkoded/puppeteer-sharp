@@ -55,16 +55,27 @@ namespace PuppeteerSharp.Tests.CDPSessionTests
             var client = await Page.CreateCDPSessionAsync();
             await client.SendAsync("Network.enable");
             var events = new List<object>();
+            var eventReceived = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
 
             client.MessageReceived += (_, e) =>
             {
-                if (e.MessageID == "Network.requestWillBeSent")
+                if (
+                    e.MessageID == "Network.requestWillBeSent"
+                    && !e
+                        .MessageData.GetProperty("request")
+                        .GetProperty("url")
+                        .GetString()
+                        .Contains("favicon.ico")
+                )
                 {
                     events.Add(e.MessageData);
+                    eventReceived.TrySetResult(true);
                 }
             };
 
-            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Task.WhenAll(eventReceived.Task, Page.GoToAsync(TestConstants.EmptyPage));
             Assert.That(events, Has.Exactly(1).Items);
         }
 

@@ -314,14 +314,13 @@ namespace PuppeteerSharp.Tests.NavigationTests
                 await Page.GoToAsync("asdfasdf")
             );
 
-            if (TestConstants.IsChrome)
-            {
-                Assert.That(exception.Message, Does.Contain("Cannot navigate to invalid URL"));
-            }
-            else
-            {
-                Assert.That(exception.Message, Does.Contain("NS_ERROR_MALFORMED_URI"));
-            }
+            Assert.That(
+                exception.Message,
+                // Firefox WebDriver BiDi.
+                Does.Contain("Cannot navigate to invalid URL")
+                    // Others.
+                    .Or.Contain("invalid argument")
+            );
         }
 
         [

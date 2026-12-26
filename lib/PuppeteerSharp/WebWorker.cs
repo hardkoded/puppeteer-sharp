@@ -125,7 +125,7 @@ namespace PuppeteerSharp
         /// <seealso cref="ExecutionContext.EvaluateExpressionAsync(string)"/>
         /// <returns>Task which resolves to script return value.</returns>
         public virtual async Task<T> EvaluateExpressionAsync<T>(string script) =>
-            await World.EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
+            await GetMainRealm().EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
 
         /// <summary>
         /// Executes a function in browser context.
@@ -138,7 +138,7 @@ namespace PuppeteerSharp
         /// </remarks>
         /// <returns>Task which resolves to script return value.</returns>
         public virtual async Task EvaluateFunctionAsync(string script, params object[] args) =>
-            await World.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
+            await GetMainRealm().EvaluateFunctionAsync(script, args).ConfigureAwait(false);
 
         /// <summary>
         /// Executes a function in the context.
@@ -154,7 +154,7 @@ namespace PuppeteerSharp
         public virtual async Task<T> EvaluateFunctionAsync<T>(
             string script,
             params object[] args
-        ) => await World.EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
+        ) => await GetMainRealm().EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
 
         /// <summary>
         /// Executes a script in browser context.
@@ -166,7 +166,7 @@ namespace PuppeteerSharp
         /// <returns>Task which resolves to script return value.</returns>
         /// <seealso cref="ExecutionContext.EvaluateExpressionHandleAsync(string)"/>
         public virtual async Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
-            await World.EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
+            await GetMainRealm().EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
 
         /// <summary>
         /// Waits for the provided function, <paramref name="script"/>, to return a truthy value when
@@ -196,7 +196,7 @@ namespace PuppeteerSharp
                 };
             }
 
-            return World.WaitForFunctionAsync(script, opts, args);
+            return GetMainRealm().WaitForFunctionAsync(script, opts, args);
         }
 
         /// <summary>

@@ -114,6 +114,14 @@ internal class Request : IDisposable
     // Non-standard attribute.
     public string PostData => GetGoogRequestValue("goog:postData");
 
+    // Non-standard attribute.
+    public IReadOnlyDictionary<string, object> ResourceInitiator =>
+        _eventArgs.Request.AdditionalData.TryGetValue("goog:resourceInitiator", out var value)
+            ? value as IReadOnlyDictionary<string, object>
+            : null;
+
+    public WebDriverBiDi.Network.Initiator Initiator => _eventArgs.Initiator;
+
     private Session Session => _browsingContext.UserContext.Browser.Session;
 
     public static Request From(BrowsingContext browsingContext, BeforeRequestSentEventArgs args)

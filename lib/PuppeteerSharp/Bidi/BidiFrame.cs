@@ -741,9 +741,16 @@ public class BidiFrame : Frame
 
     internal async Task SetFilesAsync(BidiElementHandle element, string[] files)
     {
-        await BrowsingContext
-            .SetFilesAsync(element.Value.As<NodeRemoteValue>().ToSharedReference(), files)
-            .ConfigureAwait(false);
+        try
+        {
+            await BrowsingContext
+                .SetFilesAsync(element.Value.As<NodeRemoteValue>().ToSharedReference(), files)
+                .ConfigureAwait(false);
+        }
+        catch (WebDriverBiDi.WebDriverBiDiException ex)
+        {
+            throw new PuppeteerException(ex.Message, ex);
+        }
     }
 
     internal async Task<IList<NodeRemoteValue>> LocateNodesAsync(

@@ -41,7 +41,8 @@ internal class WindowRealm(BrowsingContext browsingContext, string sandbox = nul
 
     public override Session Session => Context.UserContext.Browser.Session;
 
-    public override ContextTarget Target => new(Context.Id) { Sandbox = _sandbox };
+    public override WebDriverBiDi.Script.Target Target =>
+        new ContextTarget(Context.Id) { Sandbox = _sandbox };
 
     public static WindowRealm From(BrowsingContext context, string sandbox = null)
     {

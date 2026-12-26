@@ -452,7 +452,9 @@ public class BidiPage : Page
     {
         var commandParameters = new WebDriverBiDi.Emulation.SetScriptingEnabledCommandParameters
         {
-            IsScriptingEnabled = enabled,
+            // As in upstream, null means the default and false means disabled. The protocol
+            // does not accept true.
+            IsScriptingEnabled = enabled ? null : false,
         };
         commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
 
