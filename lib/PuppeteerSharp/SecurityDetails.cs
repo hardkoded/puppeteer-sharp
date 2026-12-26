@@ -93,8 +93,8 @@ namespace PuppeteerSharp
         public string[] SubjectAlternativeNames { get; set; }
 
         // CDP's name for SubjectAlternativeNames. A JsonPropertyName on the public property
-        // would also rename it when users serialize this class. System.Text.Json skips a
-        // set-only internal property, so the getter returns null, which is never written.
+        // would also rename it when users serialize this class. The getter exists only because
+        // System.Text.Json skips a set-only internal property. Its null is never written.
         [JsonInclude]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("sanList")]
