@@ -310,6 +310,6 @@ lib/.claude/settings.local.json
 .nuget/
 .claude/*local*.*
 
-# Downloaded at build time from npm (see chromium-bidi.version)
+# Left over in older checkouts: the build now downloads mapperTab.js into obj/
 lib/PuppeteerSharp/Bidi/mapperTab.js
 lib/PuppeteerSharp/Bidi/mapperTab.js.version
