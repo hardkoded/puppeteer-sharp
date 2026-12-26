@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -153,7 +155,19 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             var response = await page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
 
             Assert.That(response.SecurityDetails.Protocol, Does.StartWith("TLS"));
-            Assert.That(response.SecurityDetails.SubjectAlternativeNames, Is.Not.Empty);
+
+            // The test certificate differs per platform: the one CI creates on Windows has no
+            // subject alternative names.
+            using var certificate = X509CertificateLoader.LoadCertificateFromFile(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "testCert.cer")
+            );
+            var hasAlternativeNames = certificate.Extensions.Any(extension =>
+                extension.Oid.Value == "2.5.29.17"
+            );
+            Assert.That(
+                response.SecurityDetails.SubjectAlternativeNames.Contains("localhost"),
+                Is.EqualTo(hasAlternativeNames)
+            );
         }
 
         [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should emulate offline mode")]
