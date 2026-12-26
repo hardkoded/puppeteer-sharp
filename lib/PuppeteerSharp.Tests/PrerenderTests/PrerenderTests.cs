@@ -291,4 +291,46 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.ReloadAsync();
         Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.injected"), Is.False);
     }
+
+    // Not in upstream: upstream replaces the older script that has the same identifier.
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "keeps preload script identifiers unique after activation"
+        )
+    ]
+    public async Task KeepsPreloadScriptIdentifiersUniqueAfterActivation()
+    {
+        var removed = await Page.EvaluateFunctionOnNewDocumentAsync("() => {}");
+        var older = await Page.EvaluateFunctionOnNewDocumentAsync("() => globalThis.older = true");
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(removed.Identifier);
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+
+        await Task.WhenAll(
+            Server.WaitForRequest("/prerender/target.html"),
+            Page.ClickAsync("button")
+        );
+
+        // An ordinary navigation keeps the session, so the identifiers would not collide.
+        var activated = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
+        await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+        await activated.Task.WithTimeout();
+
+        var newer = await Page.EvaluateFunctionOnNewDocumentAsync("() => globalThis.newer = true");
+        Assert.That(newer.Identifier, Is.Not.EqualTo(older.Identifier));
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(newer.Identifier);
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.older"), Is.True);
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.newer"), Is.False);
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(older.Identifier);
+        await Page.ReloadAsync();
+        Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.older"), Is.False);
+    }
 }

@@ -198,12 +198,24 @@ namespace PuppeteerSharp.Cdp
                 .ConfigureAwait(false);
 
             var preloadScript = new CdpPreloadScript(mainSession, response.Identifier, source);
-            _scriptsToEvaluateOnNewDocument.TryAdd(response.Identifier, preloadScript);
+
+            // Chrome counts identifiers per session, and activating a prerendered page replaces the
+            // session of the main frame, so an older script can have this identifier. Deliberately
+            // unlike upstream, which replaces the older script.
+            var identifier = response.Identifier;
+            for (
+                var suffix = 2;
+                !_scriptsToEvaluateOnNewDocument.TryAdd(identifier, preloadScript);
+                suffix++
+            )
+            {
+                identifier = $"{response.Identifier}-{suffix}";
+            }
 
             await ForEachFrameAsync(frame => frame.AddPreloadScriptAsync(preloadScript))
                 .ConfigureAwait(false);
 
-            return new NewDocumentScriptEvaluation(response.Identifier);
+            return new NewDocumentScriptEvaluation(identifier);
         }
 
         internal async Task RemoveScriptToEvaluateOnNewDocumentAsync(string identifier)
