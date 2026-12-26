@@ -42,6 +42,7 @@ namespace PuppeteerSharp
             ContextId = contextPayload.Id;
             ContextName = contextPayload.Name;
             World = world;
+            client.Disconnected += OnSessionDisconnected;
         }
 
         /// <summary>
@@ -106,6 +107,8 @@ namespace PuppeteerSharp
         /// <inheritdoc />
         public async ValueTask DisposeAsync()
         {
+            Client.Disconnected -= OnSessionDisconnected;
+
             if (_puppeteerUtilQueue != null)
             {
                 await _puppeteerUtilQueue.DisposeAsync().ConfigureAwait(false);
@@ -216,6 +219,15 @@ namespace PuppeteerSharp
             }
 
             return message;
+        }
+
+        private void OnSessionDisconnected(object sender, EventArgs e)
+        {
+            Client.Disconnected -= OnSessionDisconnected;
+
+            // As upstream, the context is disposed with its session. The world owns it, so the
+            // world drops it and disposes it.
+            World?.ClearContext(this);
         }
 
         private async Task InstallGlobalBindingAsync(Binding binding)

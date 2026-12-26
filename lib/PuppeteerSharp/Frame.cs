@@ -95,28 +95,51 @@ namespace PuppeteerSharp
         public abstract Task<IResponse> WaitForNavigationAsync(NavigationOptions options = null);
 
         /// <inheritdoc/>
-        public Task EvaluateExpressionAsync(string script) =>
-            MainRealm.EvaluateExpressionAsync(script);
+        public async Task EvaluateExpressionAsync(string script)
+        {
+            ThrowIfDetached();
+            await MainRealm.EvaluateExpressionAsync(script).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public Task<T> EvaluateExpressionAsync<T>(string script) =>
-            MainRealm.EvaluateExpressionAsync<T>(script);
+        public async Task<T> EvaluateExpressionAsync<T>(string script)
+        {
+            ThrowIfDetached();
+            return await MainRealm.EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public Task EvaluateFunctionAsync(string script, params object[] args) =>
-            MainRealm.EvaluateFunctionAsync(script, args);
+        public async Task EvaluateFunctionAsync(string script, params object[] args)
+        {
+            ThrowIfDetached();
+            await MainRealm.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args) =>
-            MainRealm.EvaluateFunctionAsync<T>(script, args);
+        public async Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
+        {
+            ThrowIfDetached();
+            return await MainRealm.EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
-            MainRealm.EvaluateExpressionHandleAsync(script);
+        public async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
+        {
+            ThrowIfDetached();
+            return await MainRealm.EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
-        public Task<IJSHandle> EvaluateFunctionHandleAsync(string function, params object[] args) =>
-            MainRealm.EvaluateFunctionHandleAsync(function, args);
+        public async Task<IJSHandle> EvaluateFunctionHandleAsync(
+            string function,
+            params object[] args
+        )
+        {
+            ThrowIfDetached();
+            return await MainRealm
+                .EvaluateFunctionHandleAsync(function, args)
+                .ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
         public async Task<IElementHandle> WaitForSelectorAsync(
@@ -124,6 +147,7 @@ namespace PuppeteerSharp
             WaitForSelectorOptions options = null
         )
         {
+            ThrowIfDetached();
             if (string.IsNullOrEmpty(selector))
             {
                 throw new ArgumentNullException(nameof(selector));
@@ -137,12 +161,18 @@ namespace PuppeteerSharp
         }
 
         /// <inheritdoc/>
-        public Locators.Locator Locator(string selector) =>
-            Locators.NodeLocator.Create(this, selector);
+        public Locators.Locator Locator(string selector)
+        {
+            ThrowIfDetached();
+            return Locators.NodeLocator.Create(this, selector);
+        }
 
         /// <inheritdoc/>
-        public Locators.Locator LocatorFunction(string func) =>
-            Locators.FunctionLocator.Create(this, func);
+        public Locators.Locator LocatorFunction(string func)
+        {
+            ThrowIfDetached();
+            return Locators.FunctionLocator.Create(this, func);
+        }
 
         /// <inheritdoc/>
         public Task<IElementHandle> WaitForXPathAsync(
@@ -150,6 +180,7 @@ namespace PuppeteerSharp
             WaitForSelectorOptions options = null
         )
         {
+            ThrowIfDetached();
             if (string.IsNullOrEmpty(xpath))
             {
                 throw new ArgumentNullException(nameof(xpath));
@@ -173,6 +204,7 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            ThrowIfDetached();
             if (options == null)
             {
                 throw new ArgumentNullException(nameof(options));
@@ -184,6 +216,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public Task<IJSHandle> WaitForExpressionAsync(string script, WaitForFunctionOptions options)
         {
+            ThrowIfDetached();
             if (options == null)
             {
                 throw new ArgumentNullException(nameof(options));
@@ -195,6 +228,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<string[]> SelectAsync(string selector, params string[] values)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
 
             if (handle == null)
@@ -211,6 +245,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IJSHandle> QuerySelectorAllHandleAsync(string selector)
         {
+            ThrowIfDetached();
             var document = await GetDocumentAsync().ConfigureAwait(false);
             return await document.QuerySelectorAllHandleAsync(selector).ConfigureAwait(false);
         }
@@ -218,6 +253,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IElementHandle> QuerySelectorAsync(string selector)
         {
+            ThrowIfDetached();
             var document = await GetDocumentAsync().ConfigureAwait(false);
             return await document.QuerySelectorAsync(selector).ConfigureAwait(false);
         }
@@ -225,6 +261,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IElementHandle[]> QuerySelectorAllAsync(string selector)
         {
+            ThrowIfDetached();
             var document = await GetDocumentAsync().ConfigureAwait(false);
             return await document.QuerySelectorAllAsync(selector).ConfigureAwait(false);
         }
@@ -235,6 +272,7 @@ namespace PuppeteerSharp
             QueryOptions options
         )
         {
+            ThrowIfDetached();
             var document = await GetDocumentAsync().ConfigureAwait(false);
             return await document.QuerySelectorAllAsync(selector, options).ConfigureAwait(false);
         }
@@ -242,13 +280,21 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IElementHandle[]> XPathAsync(string expression)
         {
+            ThrowIfDetached();
             var document = await GetDocumentAsync().ConfigureAwait(false);
             return await document.XPathAsync(expression).ConfigureAwait(false);
         }
 
         /// <inheritdoc/>
-        public Task<DeviceRequestPrompt> WaitForDevicePromptAsync(WaitForOptions options = null) =>
-            GetDeviceRequestPromptManager().WaitForDevicePromptAsync(options);
+        public async Task<DeviceRequestPrompt> WaitForDevicePromptAsync(
+            WaitForOptions options = null
+        )
+        {
+            ThrowIfDetached();
+            return await GetDeviceRequestPromptManager()
+                .WaitForDevicePromptAsync(options)
+                .ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
         public abstract Task<IElementHandle> AddStyleTagAsync(AddTagOptions options);
@@ -256,6 +302,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IElementHandle> AddScriptTagAsync(AddTagOptions options)
         {
+            ThrowIfDetached();
             EnsureExactlyOneTagSource(options);
 
             var content = options.Content;
@@ -368,12 +415,18 @@ namespace PuppeteerSharp
 #pragma warning restore CS0618
 
         /// <inheritdoc/>
-        public Task<string> GetTitleAsync() =>
-            IsolatedRealm.EvaluateExpressionAsync<string>("document.title");
+        public async Task<string> GetTitleAsync()
+        {
+            ThrowIfDetached();
+            return await IsolatedRealm
+                .EvaluateExpressionAsync<string>("document.title")
+                .ConfigureAwait(false);
+        }
 
         /// <inheritdoc/>
         public async Task ClickAsync(string selector, ClickOptions options = null)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
 
             if (handle == null)
@@ -390,6 +443,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task HoverAsync(string selector)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
 
             if (handle == null)
@@ -406,6 +460,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task FocusAsync(string selector)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
 
             if (handle == null)
@@ -422,6 +477,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task TapAsync(string selector)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
             if (handle == null)
             {
@@ -437,6 +493,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task TypeAsync(string selector, string text, TypeOptions options = null)
         {
+            ThrowIfDetached();
             var handle = await QuerySelectorAsync(selector).ConfigureAwait(false);
 
             if (handle == null)
@@ -453,6 +510,7 @@ namespace PuppeteerSharp
         /// <inheritdoc />
         public virtual async Task<ElementHandle> FrameElementAsync()
         {
+            ThrowIfDetached();
             var parentFrame = ParentFrame;
             if (parentFrame == null)
             {
@@ -513,6 +571,17 @@ namespace PuppeteerSharp
                 throw new ArgumentException(
                     "Exactly one of `Url`, `Path`, or `Content` must be specified."
                 );
+            }
+        }
+
+        /// <summary>
+        /// Upstream's <c>throwIfDetached</c> decorator.
+        /// </summary>
+        internal void ThrowIfDetached()
+        {
+            if (Detached)
+            {
+                throw new PuppeteerException($"Attempted to use detached Frame '{Id}'.");
             }
         }
 

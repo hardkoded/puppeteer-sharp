@@ -116,7 +116,7 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
         if (Frame.Detached)
         {
             throw new PuppeteerException(
-                $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
+                $"Execution context is not available in detached frame or worker \"{Frame.Url}\" (are you trying to evaluate?)"
             );
         }
     }
