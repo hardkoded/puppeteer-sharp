@@ -19,6 +19,7 @@ using PuppeteerSharp.Transport;
 using CdpConnection = PuppeteerSharp.Cdp.Connection;
 #if !CDP_ONLY
 using PuppeteerSharp.Bidi;
+using WebDriverBiDi;
 #endif
 
 #if !CDP_ONLY
@@ -291,7 +292,7 @@ namespace PuppeteerSharp
         }
 
         /// <summary>
-        /// Attaches Puppeteer to an existing process instance. The browser will be closed when the Browser is disposed.
+        /// Attaches Puppeteer to an existing process instance. Disposing the Browser disconnects from it. Call <see cref="IBrowser.CloseAsync"/> to close it.
         /// </summary>
         /// <param name="options">Options for connecting.</param>
         /// <returns>A connected browser.</returns>
@@ -445,10 +446,13 @@ namespace PuppeteerSharp
             var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, options)
                 .ConfigureAwait(false);
 #pragma warning restore CA2000
-            var browser = await CreateBidiBrowserAsync(driver, process, options)
+            return await CreateBidiBrowserAsync(
+                    driver,
+                    process,
+                    options,
+                    bidiOverCdpTransport.CdpConnection
+                )
                 .ConfigureAwait(false);
-            ((BidiBrowser)browser).CdpConnection = bidiOverCdpTransport.CdpConnection;
-            return browser;
         }
 #endif
 
@@ -588,19 +592,23 @@ namespace PuppeteerSharp
             var transportFactory = options.TransportFactory;
             using var handshakeCts = new CancellationTokenSource();
 
-#if NET8_0_OR_GREATER
-            // The driver's own connection doesn't expose the upgrade response headers.
-            if (transportFactory == null && options.WsOptions?.OnResponseHeaders != null)
+            // The driver's own connection knows nothing about the WebSocket options. As upstream, the
+            // pure BiDi attempt has to connect the same way as BiDi over CDP does.
+            var needsOwnTransport =
+                options.WebSocketFactory != null
+                || options.WsOptions != null
+                || ConnectionOptionsHelper.GetEffectiveHeaders(options) != null;
+
+            if (transportFactory == null && needsOwnTransport)
             {
                 transportFactory = WebSocketTransport.DefaultTransportFactory;
 
                 // Keep the 10 seconds limit that the driver's own connection puts on the handshake.
-                if (options.WsOptions.HandshakeTimeout == null)
+                if (options.WsOptions?.HandshakeTimeout == null)
                 {
                     handshakeCts.CancelAfter(TimeSpan.FromSeconds(10));
                 }
             }
-#endif
 
             if (transportFactory != null)
             {
@@ -653,6 +661,59 @@ namespace PuppeteerSharp
             return defaultDriver;
         }
 
+        // Returns false when the endpoint answers, but not as a WebDriver BiDi one, which is
+        // the case of a CDP endpoint.
+        private static async Task<bool> SupportsPureBidiAsync(BidiConnection driver)
+        {
+            var notBidi = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+
+            // A CDP error response is not in BiDi format, so the driver can't match it with the command.
+            var observer = driver.OnUnknownMessageReceived.AddObserver(e =>
+            {
+                if (IsCdpResponse(e.Message))
+                {
+                    notBidi.TrySetResult(true);
+                }
+            });
+
+            try
+            {
+                var status = driver.Session.StatusAsync();
+                if (await Task.WhenAny(status, notBidi.Task).ConfigureAwait(false) != status)
+                {
+                    // Nothing is going to complete the command; its fault is of no interest.
+                    _ = status.ContinueWith(
+                        t => _ = t.Exception,
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted,
+                        TaskScheduler.Default
+                    );
+                    return false;
+                }
+
+                await status.ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception ex)
+                when (ex is WebDriverBiDiErrorResponseException or WebDriverBiDiTimeoutException)
+            {
+                return false;
+            }
+            finally
+            {
+                observer.Unobserve();
+            }
+        }
+
+        private static bool IsCdpResponse(string message)
+        {
+            using var document = JsonDocument.Parse(message);
+            return document.RootElement.TryGetProperty("id", out _)
+                && !document.RootElement.TryGetProperty("type", out _);
+        }
+
         private async Task<IBrowser> ConnectBidiAsync(
             string browserWSEndpoint,
             ConnectOptions options
@@ -661,10 +722,91 @@ namespace PuppeteerSharp
             BidiConnection driver = null;
             try
             {
+                // Try pure BiDi first.
                 driver = await CreateBidiDriverAsync(browserWSEndpoint, options)
                     .ConfigureAwait(false);
+
+                if (await SupportsPureBidiAsync(driver).ConfigureAwait(false))
+                {
+                    return await BidiBrowser
+                        .CreateAsync(driver, options, _loggerFactory, null, null, browserWSEndpoint)
+                        .ConfigureAwait(false);
+                }
+
+                await driver.StopAsync().ConfigureAwait(false);
+                driver = null;
+            }
+            catch (Exception ex)
+            {
+                if (driver != null)
+                {
+                    await driver.StopAsync().ConfigureAwait(false);
+                }
+
+                throw new ProcessException("Failed to create connection", ex);
+            }
+
+            return await ConnectBidiOverCdpAsync(browserWSEndpoint, options).ConfigureAwait(false);
+        }
+
+        private async Task<IBrowser> ConnectBidiOverCdpAsync(
+            string browserWSEndpoint,
+            ConnectOptions options
+        )
+        {
+            CdpConnection cdpConnection = null;
+            BidiConnection driver = null;
+            var transportOwnsConnection = false;
+            try
+            {
+                cdpConnection = await CdpConnection
+                    .Create(browserWSEndpoint, options, _loggerFactory)
+                    .ConfigureAwait(false);
+
+                var version = await cdpConnection
+                    .SendAsync<BrowserGetVersionResponse>("Browser.getVersion")
+                    .ConfigureAwait(false);
+
+                if (version.Product.Contains("Firefox", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new PuppeteerException("Firefox is not supported in BiDi over CDP mode.");
+                }
+
+                // The transport takes ownership of the connection, and disposes it after it has
+                // closed the mapper tab, also when creating the transport or the driver fails.
+                transportOwnsConnection = true;
+                var transport = await BidiOverCdpTransport
+                    .CreateAsync(cdpConnection, _loggerFactory)
+                    .ConfigureAwait(false);
+#pragma warning disable CA2000 // The driver is owned by the returned browser.
+                driver = await CreateBidiDriverAsync(transport, options).ConfigureAwait(false);
+#pragma warning restore CA2000
+
+                // In case of BiDi over CDP, we need to close browser via CDP.
+                async Task CloseCallback()
+                {
+                    try
+                    {
+                        await cdpConnection.SendAsync("Browser.close").ConfigureAwait(false);
+                    }
+                    catch (PuppeteerException ex)
+                    {
+                        _loggerFactory
+                            ?.CreateLogger<Launcher>()
+                            .FailedToSendBrowserCloseCommand(ex);
+                    }
+                }
+
                 return await BidiBrowser
-                    .CreateAsync(driver, options, _loggerFactory, null)
+                    .CreateAsync(
+                        driver,
+                        options,
+                        _loggerFactory,
+                        null,
+                        CloseCallback,
+                        browserWSEndpoint,
+                        cdpConnection
+                    )
                     .ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -672,6 +814,10 @@ namespace PuppeteerSharp
                 if (driver != null)
                 {
                     await driver.StopAsync().ConfigureAwait(false);
+                }
+                else if (!transportOwnsConnection)
+                {
+                    cdpConnection?.Dispose();
                 }
 
                 throw new ProcessException("Failed to create connection", ex);
@@ -787,7 +933,8 @@ namespace PuppeteerSharp
         private async Task<IBrowser> CreateBidiBrowserAsync(
             BidiConnection driver,
             LauncherBase process,
-            LaunchOptions options
+            LaunchOptions options,
+            CdpConnection cdpConnection = null
         )
         {
             async Task CloseCallback()
@@ -804,7 +951,7 @@ namespace PuppeteerSharp
             }
 
             return await BidiBrowser
-                .CreateAsync(driver, options, _loggerFactory, process, CloseCallback)
+                .CreateAsync(driver, options, _loggerFactory, process, CloseCallback, cdpConnection)
                 .ConfigureAwait(false);
         }
 #endif

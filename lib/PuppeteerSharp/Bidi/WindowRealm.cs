@@ -109,9 +109,7 @@ internal class WindowRealm(BrowsingContext browsingContext, string sandbox = nul
             return;
         }
 
-        Id = args.RealmId;
-        Origin = args.Origin;
-        OnUpdated();
+        OnUpdated(args.RealmId, args.Origin);
     }
 }
 

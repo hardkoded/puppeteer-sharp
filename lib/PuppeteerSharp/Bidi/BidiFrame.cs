@@ -756,6 +756,21 @@ public class BidiFrame : Frame
             .ConfigureAwait(false);
     }
 
+    internal async Task<ICDPSession> CreateCDPSessionAsync()
+    {
+        if (!BidiPage.BidiBrowser.CdpSupported)
+        {
+            throw new PuppeteerException("Not supported");
+        }
+
+        return await BidiPage
+            .BidiBrowser.CdpConnection.CreateSessionAsync(
+                new TargetInfo { TargetId = Id },
+                isAutoAttachEmulated: true
+            )
+            .ConfigureAwait(false);
+    }
+
     /// <inheritdoc />
     protected internal override DeviceRequestPromptManager GetDeviceRequestPromptManager() =>
         throw new System.NotImplementedException();

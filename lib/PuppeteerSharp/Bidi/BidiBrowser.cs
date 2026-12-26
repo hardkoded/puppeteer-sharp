@@ -100,13 +100,15 @@ public class BidiBrowser : Browser
 
     internal static string[] SubscribeCdpEvents { get; } =
     [
-        "cdp.Debugger.scriptParsed",
-        "cdp.CSS.styleSheetAdded",
-        "cdp.Runtime.executionContextsCleared",
-        "cdp.Tracing.tracingComplete",
-        "cdp.Network.requestWillBeSent",
-        "cdp.Debugger.scriptParsed",
-        "cdp.Page.screencastFrame",
+        // Coverage
+        "goog:cdp.Debugger.scriptParsed",
+        "goog:cdp.CSS.styleSheetAdded",
+        "goog:cdp.Runtime.executionContextsCleared",
+        // Tracing
+        "goog:cdp.Tracing.tracingComplete",
+        // TODO: subscribe to all CDP events in the future.
+        "goog:cdp.Network.requestWillBeSent",
+        "goog:cdp.Page.screencastFrame",
     ];
 
     internal ILoggerFactory LoggerFactory { get; set; }
@@ -118,12 +120,11 @@ public class BidiBrowser : Browser
     internal override ProtocolType Protocol => ProtocolType.WebdriverBiDi;
 
     /// <summary>
-    /// Gets or sets the CDP connection the browser is driven through, when BiDi runs over CDP.
+    /// Gets the CDP connection the browser is driven through, when BiDi runs over CDP.
     /// </summary>
-    internal CdpConnection CdpConnection { get; set; }
+    internal CdpConnection CdpConnection { get; private init; }
 
-    // TODO: Implement. Only BidiCdpSession uses CdpConnection so far.
-    internal bool CdpSupported => false;
+    internal bool CdpSupported => CdpConnection != null;
 
     internal string BrowserVersion => BrowserCore.Session.Info.Capabilities.BrowserVersion;
 
@@ -387,16 +388,18 @@ public class BidiBrowser : Browser
         LaunchOptions options,
         ILoggerFactory loggerFactory,
         LauncherBase launcher,
-        Func<Task> closeCallback = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null);
+        Func<Task> closeCallback = null,
+        CdpConnection cdpConnection = null
+    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
 
     internal static Task<BidiBrowser> CreateAsync(
         BidiConnection driver,
         ConnectOptions options,
         ILoggerFactory loggerFactory,
         LauncherBase launcher,
-        Func<Task> closeCallback = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null);
+        Func<Task> closeCallback = null,
+        CdpConnection cdpConnection = null
+    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
 
     [SuppressMessage(
         "Reliability",
@@ -409,7 +412,8 @@ public class BidiBrowser : Browser
         ILoggerFactory loggerFactory,
         LauncherBase launcher,
         Func<Task> closeCallback,
-        string webSocketEndpoint
+        string webSocketEndpoint,
+        CdpConnection cdpConnection = null
     )
     {
         var capabilityRequest = new CapabilityRequest()
@@ -441,15 +445,15 @@ public class BidiBrowser : Browser
             )
             .ConfigureAwait(false);
 
-        // CDP events (cdp.*) are only available with Chrome's native BiDi support.
-        // The chromium-bidi mapper (used for Chrome BiDi-over-CDP) doesn't support them,
-        // so we only subscribe to standard BiDi modules for now.
-        var modules = SubscribeModules;
+        // Subscribe to all WebDriver BiDi events. Also subscribe to CDP events if CDP
+        // connection is available.
+        var modules =
+            cdpConnection != null ? [.. SubscribeModules, .. SubscribeCdpEvents] : SubscribeModules;
 
         if (!options.NetworkEnabled)
         {
             modules = modules
-                .Where(m => m != "network" && m != "cdp.Network.requestWillBeSent")
+                .Where(m => m != "network" && m != "goog:cdp.Network.requestWillBeSent")
                 .ToArray();
         }
 
@@ -508,6 +512,7 @@ public class BidiBrowser : Browser
         {
             Launcher = launcher,
             CloseCallback = closeCallback,
+            CdpConnection = cdpConnection,
         };
         browser.InitializeAsync();
 
@@ -610,7 +615,7 @@ public class BidiBrowser : Browser
     private void OnBrowserCoreDisconnected(object sender, ClosedEventArgs e)
     {
         // A launched browser the caller disconnected from keeps running.
-        if (!_isDisconnectRequested || CloseCallback == null)
+        if (!_isDisconnectRequested || Launcher == null)
         {
             _isClosed = true;
         }

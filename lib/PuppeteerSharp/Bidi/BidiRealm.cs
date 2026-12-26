@@ -179,6 +179,40 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
         return BidiJSHandle.From(remoteValue, this);
     }
 
+    // A handle for an object id obtained through CDP. WebDriver BiDi has its own handles, so
+    // the object is passed through a script to get one.
+    internal async Task<IJSHandle> CreateHandleFromObjectIdAsync(
+        ICDPSession client,
+        string objectId
+    )
+    {
+        try
+        {
+            return await EvaluateFunctionHandleAsync(
+                    "element => element",
+                    new RemoteObjectReference(objectId)
+                )
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                // WebDriver BiDi does not know this object id, so it has to be released through CDP.
+                await client
+                    .SendAsync(
+                        "Runtime.releaseObject",
+                        new Cdp.Messaging.RuntimeReleaseObjectRequest { ObjectId = objectId }
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch (PuppeteerException)
+            {
+                // The page can be navigated or closed meanwhile, which already releases the handle.
+            }
+        }
+    }
+
     protected virtual void ThrowIfDetached()
     {
         // Base implementation does nothing

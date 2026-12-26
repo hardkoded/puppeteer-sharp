@@ -22,10 +22,12 @@
 
 #if !CDP_ONLY
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.QueryHandlers;
 using WebDriverBiDi.BrowsingContext;
 using WebDriverBiDi.Script;
@@ -37,6 +39,8 @@ internal class BidiElementHandle(RemoteValue value, BidiRealm realm)
     : ElementHandle(BidiJSHandle.From(value, realm))
 #pragma warning restore CA2000
 {
+    private int? _backendNodeId;
+
     /// <summary>
     /// Bidi Remote value.
     /// </summary>
@@ -113,7 +117,7 @@ internal class BidiElementHandle(RemoteValue value, BidiRealm realm)
         return null;
     }
 
-    public override Task<int> BackendNodeIdAsync()
+    public override async Task<int> BackendNodeIdAsync()
     {
         if (!BidiFrame.BidiPage.BidiBrowser.CdpSupported)
         {
@@ -122,13 +126,36 @@ internal class BidiElementHandle(RemoteValue value, BidiRealm realm)
             );
         }
 
-        throw new PuppeteerException(
-            "BackendNodeId is not supported in the current configuration."
-        );
+        if (_backendNodeId.HasValue)
+        {
+            return _backendNodeId.Value;
+        }
+
+        _backendNodeId = await DescribeBackendNodeIdAsync().ConfigureAwait(false);
+        return _backendNodeId.Value;
     }
 
-    public override Task AutofillAsync(AutofillData data) =>
-        throw new PuppeteerException("Autofill is not supported in the current configuration.");
+    public override async Task AutofillAsync(AutofillData data)
+    {
+        if (data is null)
+        {
+            throw new ArgumentNullException(nameof(data));
+        }
+
+        var fieldId = await DescribeBackendNodeIdAsync().ConfigureAwait(false);
+        await BidiFrame
+            .Client.SendAsync(
+                "Autofill.trigger",
+                new AutofillTriggerRequest
+                {
+                    FieldId = fieldId,
+                    FrameId = BidiFrame.Id,
+                    Card = data.CreditCard,
+                    Address = data.Address,
+                }
+            )
+            .ConfigureAwait(false);
+    }
 
     internal async IAsyncEnumerable<IElementHandle> QueryAXTreeAsync(string name, string role)
     {
@@ -139,6 +166,17 @@ internal class BidiElementHandle(RemoteValue value, BidiRealm realm)
         {
             yield return new BidiElementHandle(node, realm);
         }
+    }
+
+    private async Task<int> DescribeBackendNodeIdAsync()
+    {
+        var response = await BidiFrame
+            .Client.SendAsync<DomDescribeNodeResponse>(
+                "DOM.describeNode",
+                new DomDescribeNodeRequest { ObjectId = Id }
+            )
+            .ConfigureAwait(false);
+        return response.Node.BackendNodeId.GetInt32();
     }
 }
 
