@@ -202,7 +202,7 @@ The debugging port number to use. Defaults to `null`, which lets the browser pic
 
 **Value:** [int?](https://learn.microsoft.com/dotnet/api/system.int32)
 
-Cannot be used along with [Pipe](#PuppeteerSharp_LaunchOptions_Pipe). It has no effect when [Args](#PuppeteerSharp_LaunchOptions_Args) already
+Cannot be used along with [Pipe](#PuppeteerSharp_LaunchOptions_Pipe); as upstream, Chrome ignores a port of `0` in pipe mode. It has no effect when [Args](#PuppeteerSharp_LaunchOptions_Args) already
 contains a `--remote-debugging-` argument.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L275)

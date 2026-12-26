@@ -282,7 +282,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 );
                 Assert.That(
                     Puppeteer.GetDefaultArgs(new LaunchOptions { UserDataDir = "foo" }),
-                    Does.Contain($"--user-data-dir={Path.GetFullPath("foo")}")
+                    Does.Contain($"--user-data-dir={Path.GetFullPath("foo").QuoteArgument()}")
                 );
             }
             else
@@ -328,7 +328,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                                 : SupportedBrowser.Firefox,
                         }
                     ),
-                    Does.Contain("\"foo\"")
+                    Does.Contain("foo")
                 );
             }
         }
@@ -378,7 +378,9 @@ namespace PuppeteerSharp.Tests.LauncherTests
             await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             await browser.CloseAsync();
 
-            Assert.That(Directory.GetFiles(userDataDir), Is.Not.Empty);
+            // A file only the browser writes, so it is known to have used this directory.
+            var browserFile = TestConstants.IsChrome ? "Local State" : "compatibility.ini";
+            Assert.That(Path.Combine(userDataDir, browserFile), Does.Exist);
         }
 
         [TestCase(false)]

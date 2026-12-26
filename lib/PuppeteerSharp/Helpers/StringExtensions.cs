@@ -63,34 +63,55 @@ namespace PuppeteerSharp.Helpers
         }
 
         /// <summary>
-        /// Reverses <see cref="QuoteArgument"/>. A value that is not quoted is returned as is.
+        /// Removes the quoting of a command-line argument, with the rules .NET uses to split
+        /// <see cref="System.Diagnostics.ProcessStartInfo.Arguments"/>. Unquoted whitespace is kept.
         /// </summary>
-        /// <param name="value">The value to unquote.</param>
-        /// <returns>The unquoted value.</returns>
+        /// <param name="value">The argument as written in the command line.</param>
+        /// <returns>The value the process receives.</returns>
         public static string UnquoteArgument(this string value)
         {
-            if (value.Length < 2 || !IsQuoted(value))
-            {
-                return value;
-            }
-
             var result = new StringBuilder();
             var backslashes = 0;
+            var inQuotes = false;
+            var index = 0;
 
-            foreach (var c in value.Substring(1, value.Length - 2))
+            while (index < value.Length)
             {
+                var c = value[index++];
+
                 if (c == '\\')
                 {
                     backslashes++;
                     continue;
                 }
 
-                result.Append('\\', c == '"' ? backslashes / 2 : backslashes).Append(c);
+                if (c != '"')
+                {
+                    result.Append('\\', backslashes).Append(c);
+                }
+                else
+                {
+                    result.Append('\\', backslashes / 2);
+
+                    if (backslashes % 2 == 1)
+                    {
+                        result.Append('"');
+                    }
+                    else if (inQuotes && index < value.Length && value[index] == '"')
+                    {
+                        result.Append('"');
+                        index++;
+                    }
+                    else
+                    {
+                        inQuotes = !inQuotes;
+                    }
+                }
+
                 backslashes = 0;
             }
 
-            // Trailing backslashes precede the closing quote, so they were doubled.
-            return result.Append('\\', (backslashes + 1) / 2).ToString();
+            return result.Append('\\', backslashes).ToString();
         }
 
         private static bool IsQuoted(this string value)

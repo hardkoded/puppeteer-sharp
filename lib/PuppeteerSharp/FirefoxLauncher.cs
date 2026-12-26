@@ -53,7 +53,7 @@ namespace PuppeteerSharp
             if (!string.IsNullOrEmpty(options.UserDataDir))
             {
                 firefoxArguments.Add("--profile");
-                firefoxArguments.Add($"{options.UserDataDir.Quote()}");
+                firefoxArguments.Add(options.UserDataDir.Unquote().QuoteArgument());
             }
 
             if (options.HeadlessMode == HeadlessMode.True)
@@ -181,6 +181,9 @@ namespace PuppeteerSharp
                 {
                     throw new PuppeteerException("Missing value for profile command line argument");
                 }
+
+                // Prepare and clean up the directory the browser receives.
+                userDataDir = userDataDir.UnquoteArgument();
             }
             else
             {
@@ -188,7 +191,7 @@ namespace PuppeteerSharp
                 userDataDir = tempUserDataDirectory.Path;
 
                 firefoxArguments.Add("--profile");
-                firefoxArguments.Add($"{userDataDir.Quote()}");
+                firefoxArguments.Add(userDataDir.QuoteArgument());
             }
 
             Firefox.CreateProfile(
@@ -196,7 +199,7 @@ namespace PuppeteerSharp
                 GetPreferences(options.Protocol, options.ExtraPrefsFirefox)
             );
 
-            return (firefoxArguments, tempUserDataDirectory, userDataDir.Unquote());
+            return (firefoxArguments, tempUserDataDirectory, userDataDir);
         }
 
         private static Dictionary<string, object> GetPreferences(

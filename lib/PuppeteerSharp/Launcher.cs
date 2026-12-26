@@ -76,7 +76,14 @@ namespace PuppeteerSharp
 
             if (options.Browser == SupportedBrowser.Firefox)
             {
-                if (options.Pipe)
+                // A debugging port along with the pipe is reported by FirefoxLauncher, as upstream does.
+                var reportsDebuggingPort =
+                    options.DebuggingPort != null
+                    && !options.Args.Any(arg =>
+                        arg.StartsWith("--remote-debugging-", StringComparison.Ordinal)
+                    );
+
+                if (options.Pipe && !reportsDebuggingPort)
                 {
                     throw new ArgumentException("Pipe transport is not supported for Firefox.");
                 }
@@ -273,8 +280,9 @@ namespace PuppeteerSharp
                 await Process.KillAsync().ConfigureAwait(false);
                 await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
 
+                // As upstream, a missing executable is not reported as a profile already in use.
                 var userDataDir = Process.UserDataDir;
-                if (userDataDir != null)
+                if (userDataDir != null && File.Exists(executable))
                 {
                     ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
                 }
