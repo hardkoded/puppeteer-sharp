@@ -328,10 +328,17 @@ namespace PuppeteerSharp.Tests.WorkerTests
                 "() => new Worker('data:text/javascript,1')"
             );
             var worker = await workerCreatedTcs.Task;
+            await using var workerThisObj = await worker.EvaluateExpressionHandleAsync("this");
             var workerDestroyedTcs = new TaskCompletionSource<WebWorker>();
             Page.WorkerDestroyed += (_, e) => workerDestroyedTcs.TrySetResult(e.Worker);
             await Page.EvaluateFunctionAsync("workerObj => workerObj.terminate()", workerObj);
             Assert.That(await workerDestroyedTcs.Task, Is.SameAs(worker));
+            var error = Assert.CatchAsync(() => workerThisObj.GetPropertyAsync("self"));
+            Assert.That(
+                error.Message,
+                Does.Contain("Realm already destroyed.")
+                    .Or.Contain("Execution context is not available in detached frame")
+            );
         }
 
         [Test, PuppeteerTest("worker.spec", "Workers", "should report console logs")]

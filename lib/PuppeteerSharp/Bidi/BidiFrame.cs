@@ -124,6 +124,7 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     public override async Task<IElementHandle> AddStyleTagAsync(AddTagOptions options)
     {
+        ThrowIfDetached();
         EnsureExactlyOneTagSource(options);
 
         var content = options.Content;
@@ -179,6 +180,7 @@ public class BidiFrame : Frame
     [Obsolete]
     public override async Task SetContentAsync(string html, NavigationOptions options)
     {
+        ThrowIfDetached();
         options?.CancellationToken?.ThrowIfCancellationRequested();
         var timeout = options?.Timeout ?? TimeoutSettings.NavigationTimeout;
 
@@ -244,6 +246,7 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     public override async Task<IResponse> GoToAsync(string url, NavigationOptions options)
     {
+        ThrowIfDetached();
         options?.CancellationToken?.ThrowIfCancellationRequested();
 
         // Check if this is a same-document (fragment) navigation.
@@ -310,6 +313,7 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     public override async Task<IResponse> WaitForNavigationAsync(NavigationOptions options = null)
     {
+        ThrowIfDetached();
         options?.CancellationToken?.ThrowIfCancellationRequested();
         var timeout = options?.Timeout ?? TimeoutSettings.NavigationTimeout;
 
@@ -667,6 +671,7 @@ public class BidiFrame : Frame
     /// <inheritdoc />
     public override async Task<ElementHandle> FrameElementAsync()
     {
+        ThrowIfDetached();
         var parentFrame = ParentFrame as BidiFrame;
         if (parentFrame == null)
         {
@@ -741,6 +746,7 @@ public class BidiFrame : Frame
 
     internal async Task SetFilesAsync(BidiElementHandle element, string[] files)
     {
+        ThrowIfDetached();
         await BrowsingContext
             .SetFilesAsync(element.Value.As<NodeRemoteValue>().ToSharedReference(), files)
             .ConfigureAwait(false);
@@ -751,6 +757,7 @@ public class BidiFrame : Frame
         BidiLocator locator
     )
     {
+        ThrowIfDetached();
         return await BrowsingContext
             .LocateNodesAsync(locator, [element.Value.As<NodeRemoteValue>().ToSharedReference()])
             .ConfigureAwait(false);

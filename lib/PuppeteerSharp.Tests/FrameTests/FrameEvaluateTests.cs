@@ -22,10 +22,7 @@ namespace PuppeteerSharp.Tests.FrameTests
             var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
                 frame.EvaluateExpressionAsync("5 * 8")
             );
-            Assert.That(
-                exception.Message,
-                Does.Contain("Execution Context is not available in detached frame")
-            );
+            Assert.That(exception.Message, Does.Contain("Attempted to use detached Frame"));
         }
 
         [

@@ -271,9 +271,7 @@ namespace PuppeteerSharp
             if (_detached)
             {
                 throw new PuppeteerException(
-                    Frame != null
-                        ? $"Execution Context is not available in detached frame \"{Frame.Url}\" (are you trying to evaluate?)"
-                        : $"Execution context is not available in detached frame or worker \"{Worker.Url}\" (are you trying to evaluate?)"
+                    $"Execution context is not available in detached frame or worker \"{Frame?.Url ?? Worker.Url}\" (are you trying to evaluate?)"
                 );
             }
 
