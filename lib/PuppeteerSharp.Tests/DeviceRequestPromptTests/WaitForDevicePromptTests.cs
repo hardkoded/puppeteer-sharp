@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Nunit;
 
@@ -67,7 +68,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             var promptTask = manager.WaitForDevicePromptAsync();
             var promptData = new DeviceAccessDeviceRequestPromptedResponse()
             {
@@ -97,7 +98,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             Assert.ThrowsAsync<TimeoutException>(() =>
                 manager.WaitForDevicePromptAsync(new WaitForOptions(1))
             );
@@ -115,7 +116,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             timeoutSettings.Timeout = 1;
             Assert.ThrowsAsync<TimeoutException>(() => manager.WaitForDevicePromptAsync());
         }
@@ -132,7 +133,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             timeoutSettings.Timeout = 0;
             Assert.ThrowsAsync<TimeoutException>(() =>
                 manager.WaitForDevicePromptAsync(new WaitForOptions(1))
@@ -151,7 +152,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             var promptTask = manager.WaitForDevicePromptAsync(new WaitForOptions(0));
             var promptData = new DeviceAccessDeviceRequestPromptedResponse()
             {
@@ -181,7 +182,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
 
             Assert.CatchAsync<OperationCanceledException>(() =>
                 manager.WaitForDevicePromptAsync(
@@ -207,7 +208,7 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
         {
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
-            var manager = new DeviceRequestPromptManager(client, timeoutSettings);
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
             var promptTask = manager.WaitForDevicePromptAsync();
             var promptTask2 = manager.WaitForDevicePromptAsync();
             var promptData = new DeviceAccessDeviceRequestPromptedResponse()

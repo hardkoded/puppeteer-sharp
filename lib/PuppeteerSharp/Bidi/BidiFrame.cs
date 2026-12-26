@@ -773,7 +773,7 @@ public class BidiFrame : Frame
 
     /// <inheritdoc />
     protected internal override DeviceRequestPromptManager GetDeviceRequestPromptManager() =>
-        throw new System.NotImplementedException();
+        BrowsingContext.GetDeviceRequestPromptManager(TimeoutSettings);
 
     private static ConsoleType ConvertConsoleMessageLevel(string method)
     {

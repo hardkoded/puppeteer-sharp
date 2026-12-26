@@ -353,7 +353,7 @@ namespace PuppeteerSharp.Cdp
         internal DeviceRequestPromptManager GetDeviceRequestPromptManager(CDPSession client) =>
             _deviceRequestPromptManagerMap.GetOrAdd(
                 client,
-                client => new DeviceRequestPromptManager(client, TimeoutSettings)
+                client => new CdpDeviceRequestPromptManager(client, TimeoutSettings)
             );
 
         internal Frame[] GetFrames() => FrameTree.Frames;

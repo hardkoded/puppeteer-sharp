@@ -26,6 +26,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WebDriverBiDi.BrowsingContext;
 using WebDriverBiDi.Emulation;
@@ -42,6 +43,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
     private string _reason;
     private Navigation _navigation;
     private bool _clientHintsAreSet;
+    private BidiDeviceRequestPromptManager _deviceRequestPromptManager;
 
     private BrowsingContext(
         UserContext userContext,
@@ -196,6 +198,14 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
     Task<StopScreencastCommandResult> IScreencastBrowsingContext.StopScreencastAsync(
         string screencast
     ) => StopScreencastAsync(screencast);
+
+    // The frame owns the timeout settings, so it passes them in.
+    internal BidiDeviceRequestPromptManager GetDeviceRequestPromptManager(
+        TimeoutSettings timeoutSettings
+    ) =>
+        LazyInitializer.EnsureInitialized(ref _deviceRequestPromptManager, () =>
+            new BidiDeviceRequestPromptManager(Id, Session, timeoutSettings)
+        );
 
     internal async Task NavigateAsync(string url, ReadinessState wait)
     {
