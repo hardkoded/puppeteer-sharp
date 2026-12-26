@@ -254,7 +254,7 @@ namespace PuppeteerSharp
                     connection?.Dispose();
                     browser?.Dispose();
 
-                    var userDataDir = options.UserDataDir ?? Process.TempUserDataDir?.Path;
+                    var userDataDir = Process.UserDataDir;
                     if (userDataDir != null)
                     {
                         // Pipe mode does not wait on the DevTools endpoint, so stderr
@@ -273,7 +273,7 @@ namespace PuppeteerSharp
                 await Process.KillAsync().ConfigureAwait(false);
                 await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
 
-                var userDataDir = options.UserDataDir ?? Process.TempUserDataDir?.Path;
+                var userDataDir = Process.UserDataDir;
                 if (userDataDir != null)
                 {
                     ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);

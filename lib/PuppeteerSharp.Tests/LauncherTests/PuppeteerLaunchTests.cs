@@ -282,7 +282,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 );
                 Assert.That(
                     Puppeteer.GetDefaultArgs(new LaunchOptions { UserDataDir = "foo" }),
-                    Does.Contain("--user-data-dir=\"foo\"")
+                    Does.Contain($"--user-data-dir={Path.GetFullPath("foo")}")
                 );
             }
             else
@@ -331,6 +331,54 @@ namespace PuppeteerSharp.Tests.LauncherTests
                     Does.Contain("\"foo\"")
                 );
             }
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "Launcher specs Puppeteer Puppeteer.launch",
+                "should not allow setting debuggingPort and pipe",
+                Timeout = 30_000
+            )
+        ]
+        public void ShouldNotAllowSettingDebuggingPortAndPipe()
+        {
+            var options = TestConstants.DefaultBrowserOptions();
+            options.DefaultViewport = null;
+            options.DebuggingPort = 9999;
+            options.Pipe = true;
+
+            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+                LaunchAsync(options, TestConstants.LoggerFactory)
+            );
+
+            Assert.That(exception!.Message, Does.Contain("either pipe or debugging port"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        [PuppeteerTest(
+            "launcher.spec",
+            "PuppeteerSharp",
+            "should pass a user data dir with special characters to the browser",
+            Timeout = 30_000
+        )]
+        public async Task ShouldPassAUserDataDirWithSpecialCharactersToTheBrowser(bool pipe)
+        {
+            using var parent = new TempDirectory();
+            var name = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                ? "a b $HOME 'c'"
+                : "a b $HOME `id` 'c' \"d\"";
+            var userDataDir = Path.Combine(parent.Path, name);
+            var options = TestConstants.DefaultBrowserOptions();
+            options.UserDataDir = userDataDir;
+            options.Pipe = pipe && TestConstants.IsChrome;
+
+            await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
+            await browser.CloseAsync();
+
+            Assert.That(Directory.GetFiles(userDataDir), Is.Not.Empty);
         }
 
         [TestCase(false)]
@@ -920,7 +968,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.DefaultViewport = null;
-            options.Args = options.Args.Concat(new[] { "--remote-debugging-port=9999" }).ToArray();
+            options.DebuggingPort = 9999;
 
             await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             var url = new Uri(browser.WebSocketEndpoint);

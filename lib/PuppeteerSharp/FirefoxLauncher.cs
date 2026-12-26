@@ -18,7 +18,6 @@ namespace PuppeteerSharp
         private static readonly string[] _defaultArgs = ["--no-remote"];
 
         private static readonly string[] _profileCommandLineArguments = ["-profile", "--profile"];
-        private readonly string _userDataDir;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="FirefoxLauncher"/> class.
@@ -28,7 +27,7 @@ namespace PuppeteerSharp
         public FirefoxLauncher(string executable, LaunchOptions options)
             : base(executable, options)
         {
-            (var firefoxArgs, TempUserDataDir, _userDataDir) = PrepareFirefoxArgs(options);
+            (var firefoxArgs, TempUserDataDir, UserDataDir) = PrepareFirefoxArgs(options);
 
             Process.StartInfo.Arguments = string.Join(" ", firefoxArgs);
         }
@@ -120,7 +119,7 @@ namespace PuppeteerSharp
 
         internal override void OnExit()
         {
-            CleanUserDataDir(_userDataDir, TempUserDataDir is not null);
+            CleanUserDataDir(UserDataDir, TempUserDataDir is not null);
             base.OnExit();
         }
 
@@ -149,11 +148,22 @@ namespace PuppeteerSharp
 
             if (
                 !firefoxArguments.Any(a =>
-                    a.StartsWith("-remote-debugging", StringComparison.OrdinalIgnoreCase)
+                    a.StartsWith("--remote-debugging-", StringComparison.Ordinal)
                 )
             )
             {
-                firefoxArguments.Add("--remote-debugging-port=0");
+                if (options.Pipe && options.DebuggingPort != null)
+                {
+                    throw new PuppeteerException(
+                        "Browser should be launched with either pipe or debugging port - not both."
+                    );
+                }
+
+                firefoxArguments.Add(
+                    FormattableString.Invariant(
+                        $"--remote-debugging-port={options.DebuggingPort ?? 0}"
+                    )
+                );
             }
 
             // Check for the profile argument, which will always be set even
@@ -166,8 +176,8 @@ namespace PuppeteerSharp
 
             if (profileArgIndex != -1)
             {
-                userDataDir = firefoxArguments[profileArgIndex + 1];
-                if (userDataDir == null)
+                userDataDir = firefoxArguments.ElementAtOrDefault(profileArgIndex + 1);
+                if (string.IsNullOrEmpty(userDataDir))
                 {
                     throw new PuppeteerException("Missing value for profile command line argument");
                 }
@@ -186,7 +196,7 @@ namespace PuppeteerSharp
                 GetPreferences(options.Protocol, options.ExtraPrefsFirefox)
             );
 
-            return (firefoxArguments, tempUserDataDirectory, userDataDir);
+            return (firefoxArguments, tempUserDataDirectory, userDataDir.Unquote());
         }
 
         private static Dictionary<string, object> GetPreferences(
