@@ -202,6 +202,22 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             await bidiBrowser.DisposeAsync();
             Assert.That(await cdpPage.EvaluateExpressionAsync<int>("1 + 1"), Is.EqualTo(2));
 
+            // The same goes for synchronous disposal, over either protocol.
+            foreach (var protocol in new[] { ProtocolType.Cdp, ProtocolType.WebdriverBiDi })
+            {
+                var connected = await Puppeteer.ConnectAsync(
+                    new ConnectOptions
+                    {
+                        BrowserWSEndpoint = cdpBrowser.WebSocketEndpoint,
+                        Protocol = protocol,
+                    },
+                    TestConstants.LoggerFactory
+                );
+                connected.Dispose();
+                Assert.That(connected.IsConnected, Is.False);
+                Assert.That(await cdpPage.EvaluateExpressionAsync<int>("1 + 1"), Is.EqualTo(2));
+            }
+
             // The mapper tab does not stay behind in the browser.
             while (cdpBrowser.Targets().Length != targets)
             {

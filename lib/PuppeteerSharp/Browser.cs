@@ -298,8 +298,7 @@ namespace PuppeteerSharp
         }
 
         /// <summary>
-        /// Closes <see cref="Connection"/> and any Chromium <see cref="Process"/> that was
-        /// created by Puppeteer.
+        /// Closes a browser launched by Puppeteer. Disconnects from any other browser.
         /// </summary>
         /// <returns>ValueTask.</returns>
         public async ValueTask DisposeAsync()
@@ -392,11 +391,10 @@ namespace PuppeteerSharp
         internal void OnConsole(ConsoleEventArgs e) => Console?.Invoke(this, e);
 
         /// <summary>
-        /// Closes <see cref="Connection"/> and any Chromium <see cref="Process"/> that was
-        /// created by Puppeteer.
+        /// Closes a browser launched by Puppeteer. Disconnects from any other browser.
         /// </summary>
         /// <param name="disposing">Indicates whether disposal was initiated by <see cref="Dispose()"/> operation.</param>
-        protected virtual void Dispose(bool disposing) => _ = CloseAsync();
+        protected virtual void Dispose(bool disposing) => _ = DisposeAsync().AsTask();
 
         /// <summary>
         /// Emits <see cref="Closed"/> event.
