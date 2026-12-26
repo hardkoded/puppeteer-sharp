@@ -1,5 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Connections.Features;
 using NUnit.Framework;
@@ -27,16 +31,55 @@ namespace PuppeteerSharp.Tests.IgnoreHttpsErrorsTests
         ]
         public async Task ShouldWork()
         {
-            // Checking for the TLS socket is it is in upstreams proves to be flaky in .NET Framework.
-            // We don't need to test that here.
+            var requestTask = HttpsServer.WaitForRequest("/empty.html", request =>
+                request.HttpContext.Features.Get<ITlsHandshakeFeature>().Protocol
+            );
+            var responseTask = Page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
 
-            var response = await Page.GoToAsync(TestConstants.HttpsPrefix + "/empty.html");
+            await Task.WhenAll(requestTask, responseTask).WithTimeout();
+
+            // Upstream asserts the fields of its checked-in certificate. Ours is generated on
+            // each machine, so read the expected values from it.
+            using var certificate = X509CertificateLoader.LoadCertificateFromFile(
+                Path.Combine(TestContext.CurrentContext.TestDirectory, "testCert.cer")
+            );
+            var alternativeNames = certificate
+                .Extensions.OfType<X509SubjectAlternativeNameExtension>()
+                .SelectMany(extension =>
+                    extension
+                        .EnumerateDnsNames()
+                        .Concat(extension.EnumerateIPAddresses().Select(ip => ip.ToString()))
+                );
+
+            var securityDetails = responseTask.Result.SecurityDetails;
             Assert.Multiple(() =>
             {
-                Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-                Assert.That(response.SecurityDetails, Is.Not.Null);
+                Assert.That(responseTask.Result.Status, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(
+                    securityDetails.Issuer,
+                    Is.EqualTo(certificate.GetNameInfo(X509NameType.SimpleName, true))
+                );
+                Assert.That(
+                    TestUtils.CurateProtocol(securityDetails.Protocol),
+                    Is.EqualTo(TestUtils.CurateProtocol(requestTask.Result.ToString()))
+                );
+                Assert.That(
+                    securityDetails.SubjectName,
+                    Is.EqualTo(certificate.GetNameInfo(X509NameType.SimpleName, false))
+                );
+                Assert.That(
+                    securityDetails.ValidFrom,
+                    Is.EqualTo(new DateTimeOffset(certificate.NotBefore).ToUnixTimeSeconds())
+                );
+                Assert.That(
+                    securityDetails.ValidTo,
+                    Is.EqualTo(new DateTimeOffset(certificate.NotAfter).ToUnixTimeSeconds())
+                );
+                Assert.That(
+                    securityDetails.SubjectAlternativeNames,
+                    Is.EquivalentTo(alternativeNames)
+                );
             });
-            Assert.That(response.SecurityDetails.Protocol, Does.Contain("TLS"));
         }
 
         [
