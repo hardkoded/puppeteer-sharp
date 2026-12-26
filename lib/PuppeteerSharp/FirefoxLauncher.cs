@@ -87,11 +87,10 @@ namespace PuppeteerSharp
             {
                 var backupSuffix = ".puppeteer";
                 string[] backupFiles = ["prefs.js", "user.js"];
-                var basePath = userDataDir.Unquote();
                 foreach (var backupFile in backupFiles)
                 {
-                    var backupPath = Path.Combine(basePath, backupFile + backupSuffix);
-                    var originalPath = Path.Combine(basePath, backupFile);
+                    var backupPath = Path.Combine(userDataDir, backupFile + backupSuffix);
+                    var originalPath = Path.Combine(userDataDir, backupFile);
                     if (File.Exists(backupPath))
                     {
                         // We don't have the overwrite parameter in netstandard

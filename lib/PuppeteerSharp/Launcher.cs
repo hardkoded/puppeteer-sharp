@@ -76,15 +76,16 @@ namespace PuppeteerSharp
 
             if (options.Browser == SupportedBrowser.Firefox)
             {
-                // A debugging port along with the pipe is reported by FirefoxLauncher, as upstream does.
-                var reportsDebuggingPort =
-                    options.DebuggingPort != null
-                    && !options.Args.Any(arg =>
-                        arg.StartsWith("--remote-debugging-", StringComparison.Ordinal)
-                    );
-
-                if (options.Pipe && !reportsDebuggingPort)
+                if (options.Pipe)
                 {
+                    // Upstream reports the debugging port before it rejects the pipe.
+                    if (options.DebuggingPort != null)
+                    {
+                        throw new PuppeteerException(
+                            "Browser should be launched with either pipe or debugging port - not both."
+                        );
+                    }
+
                     throw new ArgumentException("Pipe transport is not supported for Firefox.");
                 }
 
