@@ -73,6 +73,12 @@ namespace PuppeteerSharp
             }
 
             // Merge default disabled features with user-provided ones, if any.
+            var turnOnExperimentalFeaturesForTesting = string.Equals(
+                Environment.GetEnvironmentVariable("PUPPETEER_TEST_EXPERIMENTAL_CHROME_FEATURES"),
+                "true",
+                StringComparison.Ordinal
+            );
+
             var disabledFeatures = new List<string>
             {
                 "Translate",
@@ -82,11 +88,17 @@ namespace PuppeteerSharp
                 "WebUIReloadButton",
                 "WebUIOmniboxPopup",
                 "WebUIOmniboxAimPopup",
-                "IPH_ReadingModePageActionLabel",
-                "ReadAnythingOmniboxChip",
-                "ProcessPerSiteUpToMainFrameThreshold",
-                "IsolateSandboxedIframes",
             };
+
+            if (!turnOnExperimentalFeaturesForTesting)
+            {
+                disabledFeatures.AddRange([
+                    // https://crbug.com/1492053
+                    "ProcessPerSiteUpToMainFrameThreshold",
+                    // https://github.com/puppeteer/puppeteer/issues/10715
+                    "IsolateSandboxedIframes",
+                ]);
+            }
 
             disabledFeatures.AddRange(userDisabledFeatures);
             disabledFeatures = disabledFeatures
@@ -102,6 +114,7 @@ namespace PuppeteerSharp
                 "--disable-breakpad",
                 "--disable-client-side-phishing-detection",
                 "--disable-component-extensions-with-background-pages",
+                "--disable-crash-reporter", // No crash reporting in CfT.
                 "--disable-default-apps",
                 "--disable-dev-shm-usage",
                 "--disable-hang-monitor",
@@ -113,10 +126,9 @@ namespace PuppeteerSharp
                 "--disable-search-engine-choice-screen",
                 "--disable-sync",
                 "--enable-automation",
-                "--enable-blink-features=IdleDetection",
                 "--export-tagged-pdf",
-                "--generate-pdf-document-outline",
                 "--force-color-profile=srgb",
+                "--generate-pdf-document-outline",
                 "--metrics-recording-only",
                 "--no-first-run",
                 "--password-store=basic",
@@ -178,7 +190,7 @@ namespace PuppeteerSharp
         {
             var prefix = flag.EndsWith("=", StringComparison.Ordinal) ? flag : $"{flag}=";
             return (options ?? [])
-                .Where(s => s.StartsWith(prefix, StringComparison.InvariantCultureIgnoreCase))
+                .Where(s => s.StartsWith(prefix, StringComparison.Ordinal))
                 .SelectMany(s =>
                     s.Substring(s.IndexOf('=') + 1)
                         .Trim()
@@ -192,9 +204,7 @@ namespace PuppeteerSharp
         internal static string[] RemoveMatchingFlags(string[] array, string flag)
         {
             var prefix = flag.EndsWith("=", StringComparison.Ordinal) ? flag : $"{flag}=";
-            return array
-                .Where(arg => !arg.StartsWith(prefix, StringComparison.InvariantCultureIgnoreCase))
-                .ToArray();
+            return array.Where(arg => !arg.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
         }
 
         /// <summary>
