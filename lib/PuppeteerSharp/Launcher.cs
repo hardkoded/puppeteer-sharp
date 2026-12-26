@@ -117,6 +117,15 @@ namespace PuppeteerSharp
 
             Process = CreateProcess(executable, options);
 
+            // LaunchOptions.Pipe is rejected above, this is the pipe argument passed by the user.
+            if (Process is FirefoxLauncher { UsePipe: true } firefoxLauncher)
+            {
+                await firefoxLauncher.CleanUserDataDirAsync().ConfigureAwait(false);
+                throw new PuppeteerException(
+                    "Pipe connections are not supported with Firefox and WebDriver BiDi"
+                );
+            }
+
             try
             {
                 // Chrome doesn't have native BiDi; it only outputs a CDP endpoint.

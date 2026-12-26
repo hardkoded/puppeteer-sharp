@@ -29,9 +29,15 @@ namespace PuppeteerSharp
             : base(executable, options)
         {
             (var firefoxArgs, TempUserDataDir, _userDataDir) = PrepareFirefoxArgs(options);
+            UsePipe = firefoxArgs.Contains("--remote-debugging-pipe");
 
             Process.StartInfo.Arguments = string.Join(" ", firefoxArgs);
         }
+
+        /// <summary>
+        /// Gets a value indicating whether the launch arguments ask for a pipe connection.
+        /// </summary>
+        internal bool UsePipe { get; }
 
         /// <inheritdoc />
         public override string ToString() =>
@@ -117,6 +123,12 @@ namespace PuppeteerSharp
         }
 
         internal Task<string> GetDefaultBuildIdAsync() => Firefox.GetDefaultBuildIdAsync();
+
+        internal Task CleanUserDataDirAsync()
+        {
+            CleanUserDataDir(_userDataDir, TempUserDataDir is not null);
+            return CleanTempUserDataDirAsync();
+        }
 
         internal override void OnExit()
         {
