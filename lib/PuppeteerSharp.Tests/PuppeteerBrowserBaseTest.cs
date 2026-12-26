@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 
@@ -48,11 +49,7 @@ namespace PuppeteerSharp.Tests
                     {
                         // The next test launches again. A hook which timed out can get here
                         // late, so it must not drop a newer launch.
-                        if (_launch == launch)
-                        {
-                            _launch = null;
-                        }
-
+                        _ = Interlocked.CompareExchange(ref _launch, null, launch);
                         throw;
                     }
                 },
