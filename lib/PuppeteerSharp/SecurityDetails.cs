@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PuppeteerSharp
 {
     /// <summary>
@@ -89,5 +91,17 @@ namespace PuppeteerSharp
         /// </summary>
         /// <value>The list of subject alternative names (SANs) of the certificate.</value>
         public string[] SubjectAlternativeNames { get; set; }
+
+        // CDP's name for SubjectAlternativeNames. A JsonPropertyName on the public property
+        // would also rename it when users serialize this class. System.Text.Json skips a
+        // set-only internal property, so the getter returns null, which is never written.
+        [JsonInclude]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("sanList")]
+        internal string[] SanList
+        {
+            get => null;
+            set => SubjectAlternativeNames = value;
+        }
     }
 }
