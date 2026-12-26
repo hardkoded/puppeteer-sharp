@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
+using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.CdpTests;
@@ -279,7 +280,9 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         var requested = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        var released = false;
+        var released = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         h.Transport.FrameFor = sessionId =>
         {
             if (sessionId != "session-child")
@@ -288,7 +291,7 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             }
 
             requested.TrySetResult();
-            released = release.Wait(_timeout);
+            released.TrySetResult(release.Wait(_timeout));
             return UnloadedTabsTests
                 .MockTransport.FrameJson("loader-2", "https://example.com/child")
                 .Replace("\"main-frame\"", "\"child\",\"parentId\":\"main-frame\"");
@@ -297,8 +300,8 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         try
         {
-            // The script has been sent to the iframe once its frame tree is requested.
             await requested.Task.WaitAsync(_timeout);
+            await WaitForScriptSentToChildAsync(h);
             await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
         }
         finally
@@ -313,7 +316,8 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             await Task.Delay(20);
         }
 
-        Assert.That(released, Is.True);
+        // The removal does not wait for the frame tree, so this can finish after it.
+        Assert.That(await released.Task.WaitAsync(_timeout), Is.True);
         Assert.That(
             RemovalSessions(),
             Is.EquivalentTo(new[] { tab.Page.SessionId, "session-child" })
@@ -321,6 +325,139 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         List<string> RemovalSessions() =>
             h.Transport.SessionsOf("Page.removeScriptToEvaluateOnNewDocument");
+    }
+
+    [Test]
+    public async Task ShouldRemoveAScriptFromAFrameThatStayedUnknown()
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+        var script = await page.EvaluateExpressionOnNewDocumentAsync("1");
+
+        // The iframe fails to initialize, so its frame stays unknown.
+        h.Transport.ErrorFor = method => method == "Page.getFrameTree" ? "failed" : null;
+        h.AttachChild(tab.Page.SessionId, "child", "iframe");
+
+        await WaitForScriptSentToChildAsync(h);
+
+        await page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+
+        Assert.That(
+            h.Transport.SessionsOf("Page.removeScriptToEvaluateOnNewDocument"),
+            Is.EquivalentTo(new[] { tab.Page.SessionId, "session-child" })
+        );
+    }
+
+    [Test]
+    public async Task ShouldRegisterAScriptOnceInAFrameNestedInAnOutOfProcessFrame()
+    {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test covers how CDP sessions are tracked.");
+        }
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        var frame = await FrameUtils.AttachFrameAsync(
+            Page,
+            "child",
+            TestConstants.CrossProcessHttpPrefix + "/empty.html"
+        );
+        await FrameUtils.AttachFrameAsync(
+            frame,
+            "nested",
+            TestConstants.CrossProcessHttpPrefix + "/empty.html"
+        );
+
+        var script = await Page.EvaluateExpressionOnNewDocumentAsync(
+            "window.__count = (window.__count || 0) + 1"
+        );
+        await frame.GoToAsync(TestConstants.CrossProcessHttpPrefix + "/empty.html");
+        Assert.That(await frame.EvaluateExpressionAsync<int>("window.__count"), Is.EqualTo(1));
+
+        await Page.RemoveScriptToEvaluateOnNewDocumentAsync(script.Identifier);
+        await frame.GoToAsync(TestConstants.CrossProcessHttpPrefix + "/empty.html");
+        Assert.That(
+            await frame.EvaluateExpressionAsync<string>("typeof window.__count"),
+            Is.EqualTo("undefined")
+        );
+    }
+
+    [Test]
+    public async Task ShouldAddAScriptToAFrameThatMovesOutOfProcessAgain()
+    {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test covers how CDP sessions are tracked.");
+        }
+
+        await Page.GoToAsync(TestConstants.EmptyPage);
+        await Page.EvaluateExpressionOnNewDocumentAsync("window.__preload = 1");
+        var frame = await FrameUtils.AttachFrameAsync(
+            Page,
+            "child",
+            TestConstants.CrossProcessHttpPrefix + "/empty.html"
+        );
+
+        // The parent navigates the frame, so the navigation survives the change of process.
+        await NavigateChildAsync(TestConstants.EmptyPage);
+        await NavigateChildAsync(TestConstants.CrossProcessHttpPrefix + "/empty.html");
+
+        Assert.That(await frame.EvaluateExpressionAsync<int>("window.__preload"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ShouldSendAScriptOnceToASessionWhileItsRegistrationIsPending()
+    {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test covers how CDP sessions are tracked.");
+        }
+
+        var session = (CDPSession)await Page.CreateCDPSessionAsync();
+        var script = new CdpPreloadScript(((CdpFrame)Page.MainFrame).CdpCDPSession, "main", "1");
+
+        var first = script.AddToSessionAsync(session);
+        var second = script.AddToSessionAsync(session);
+
+        Assert.That(second, Is.SameAs(first));
+        Assert.That(script.GetIdForSession(session), Is.SameAs(first));
+        Assert.That(await first, Is.Not.Empty);
+    }
+
+    [Test]
+    public async Task ShouldNotSendAScriptThatWasRemoved()
+    {
+        if (!PuppeteerTestAttribute.IsCdp)
+        {
+            Assert.Ignore("The test covers how CDP sessions are tracked.");
+        }
+
+        var session = (CDPSession)await Page.CreateCDPSessionAsync();
+        var script = new CdpPreloadScript(((CdpFrame)Page.MainFrame).CdpCDPSession, "main", "1");
+
+        script.MarkRemoved();
+
+        Assert.That(await script.AddToSessionAsync(session), Is.Null);
+        Assert.That(script.GetIdForSession(session), Is.Null);
+    }
+
+    // The frame tree is requested before the script is sent, so its request is not enough.
+    private static async Task WaitForScriptSentToChildAsync(UnloadedTabsTests.Harness h)
+    {
+        var deadline = DateTime.UtcNow + _timeout;
+        while (!IsSent() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.That(IsSent(), Is.True);
+
+        bool IsSent() =>
+            h
+                .Transport.SessionsOf("Page.addScriptToEvaluateOnNewDocument")
+                .Contains("session-child");
     }
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
@@ -334,6 +471,16 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
             "async () => window.__preload + await window.exposed()"
         );
     }
+
+    private Task NavigateChildAsync(string url) =>
+        Page.EvaluateFunctionAsync(
+            @"url => new Promise(resolve => {
+                const frame = document.getElementById('child');
+                frame.onload = () => resolve();
+                frame.src = url;
+            })",
+            url
+        );
 
     private async Task<IFrame[]> WaitForChildFramesAsync(int count = FrameCount)
     {

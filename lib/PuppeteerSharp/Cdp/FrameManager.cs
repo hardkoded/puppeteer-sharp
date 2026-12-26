@@ -36,6 +36,9 @@ namespace PuppeteerSharp.Cdp
             CdpPreloadScript
         > _scriptsToEvaluateOnNewDocument = new();
         private readonly HashSet<Binding> _bindings = new();
+
+        // Sessions that got preload scripts before their frame was known, so GetFrames lacks them.
+        private readonly ConcurrentDictionary<CDPSession, bool> _sessionsOfUnknownFrames = new();
         private TaskCompletionSource<bool> _frameTreeHandled = new(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
@@ -186,15 +189,15 @@ namespace PuppeteerSharp.Cdp
 
         internal async Task<NewDocumentScriptEvaluation> EvaluateOnNewDocumentAsync(string source)
         {
-            var mainFrame = (CdpFrame)MainFrame;
-            var response = await mainFrame
-                .Client.SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
+            var mainSession = (CDPSession)MainFrame.Client;
+            var response = await mainSession
+                .SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
                     "Page.addScriptToEvaluateOnNewDocument",
                     new PageAddScriptToEvaluateOnNewDocumentRequest { Source = source }
                 )
                 .ConfigureAwait(false);
 
-            var preloadScript = new CdpPreloadScript(mainFrame, response.Identifier, source);
+            var preloadScript = new CdpPreloadScript(mainSession, response.Identifier, source);
             _scriptsToEvaluateOnNewDocument.TryAdd(response.Identifier, preloadScript);
 
             await ForEachFrameAsync(frame => frame.AddPreloadScriptAsync(preloadScript))
@@ -212,42 +215,20 @@ namespace PuppeteerSharp.Cdp
                 );
             }
 
+            preloadScript.MarkRemoved();
+
+            // Read before the frames: a session leaves this list only after its frame is known.
+            var unknownSessions = _sessionsOfUnknownFrames.Keys;
+
             await Task.WhenAll(
                     GetFrames()
-                        .Select(frame =>
-                        {
-                            var cdpFrame = (CdpFrame)frame;
-                            var frameIdentifier = preloadScript.GetIdForFrame(cdpFrame);
-                            if (frameIdentifier == null)
-                            {
-                                return Task.CompletedTask;
-                            }
-
-                            return RemoveScriptFromFrameAsync(cdpFrame, frameIdentifier);
-                        })
+                        .Select(frame => (CDPSession)((CdpFrame)frame).Client)
+                        .Concat(unknownSessions)
+                        .Distinct()
+                        .Select(client => RemoveScriptFromSessionAsync(client, preloadScript))
                 )
                 .ConfigureAwait(false);
         }
-
-        internal bool HasScriptToEvaluateOnNewDocument(string identifier) =>
-            _scriptsToEvaluateOnNewDocument.ContainsKey(identifier);
-
-        internal Task RemoveScriptFromFrameAsync(CdpFrame frame, string identifier) =>
-            frame
-                .Client.SendAsync(
-                    "Page.removeScriptToEvaluateOnNewDocument",
-                    new PageRemoveScriptToEvaluateOnNewDocumentRequest { Identifier = identifier }
-                )
-                .ContinueWith(
-                    task =>
-                    {
-                        if (task.IsFaulted)
-                        {
-                            _logger.ErrorMessage(task.Exception?.ToString());
-                        }
-                    },
-                    TaskScheduler.Default
-                );
 
         /// <summary>
         /// Sends the input visualization configuration to the session of the main frame and to the session
@@ -318,6 +299,8 @@ namespace PuppeteerSharp.Cdp
             {
                 return;
             }
+
+            _sessionsOfUnknownFrames.TryRemove(target.Session, out _);
 
             var frame = GetFrame(target.TargetInfo.TargetId);
             if (frame != null)
@@ -403,22 +386,17 @@ namespace PuppeteerSharp.Cdp
                 // frame, so they are sent to the session of the target. Deliberately unlike
                 // upstream, which skips them.
                 var isFrameUnknown = frame == null && client != Client;
+                if (isFrameUnknown)
+                {
+                    _sessionsOfUnknownFrames.TryAdd(client, true);
+                }
+
                 var earlyScripts = isFrameUnknown
-                    ? _scriptsToEvaluateOnNewDocument
-                        .Values.Select(script =>
-                            (
-                                Script: script,
-                                Task: client.SendAsync<PageAddScriptToEvaluateOnNewDocumentResponse>(
-                                    "Page.addScriptToEvaluateOnNewDocument",
-                                    new PageAddScriptToEvaluateOnNewDocumentRequest
-                                    {
-                                        Source = script.Source,
-                                    }
-                                )
-                            )
-                        )
-                        .ToArray()
+                    ? _scriptsToEvaluateOnNewDocument.Values.ToArray()
                     : [];
+                var earlyScriptTasks = earlyScripts
+                    .Select(script => (Task)script.AddToSessionAsync(client))
+                    .ToArray();
 
                 var bindingsTask =
                     frame != null || isFrameUnknown
@@ -464,8 +442,7 @@ namespace PuppeteerSharp.Cdp
 
                 async Task SetUpUnknownFrameAsync()
                 {
-                    await Task.WhenAll(earlyScripts.Select(script => script.Task))
-                        .ConfigureAwait(false);
+                    await Task.WhenAll(earlyScriptTasks).ConfigureAwait(false);
                     await frameTreeTask.ConfigureAwait(false);
 
                     // The frame tree of the target has made the frame known.
@@ -476,16 +453,10 @@ namespace PuppeteerSharp.Cdp
                         return;
                     }
 
-                    foreach (var (script, task) in earlyScripts)
+                    // The frames cover this session from now on, if the frame uses it.
+                    if (knownFrame.Client == client)
                     {
-                        script.SetIdForFrame(knownFrame, task.Result.Identifier);
-
-                        // A removal that ran before the identifier was stored skipped this frame.
-                        if (!_scriptsToEvaluateOnNewDocument.ContainsKey(script.Id))
-                        {
-                            await RemoveScriptFromFrameAsync(knownFrame, task.Result.Identifier)
-                                .ConfigureAwait(false);
-                        }
+                        _sessionsOfUnknownFrames.TryRemove(client, out _);
                     }
 
                     // Adds the scripts and bindings that were registered after the target attached.
@@ -540,14 +511,6 @@ namespace PuppeteerSharp.Cdp
                 // Deliberately unlike upstream, which emulates DOMContentLoaded and load here even
                 // if the activated document is still loading.
                 frame.LifecycleEvents.Clear();
-
-                // The new session has none of the preload scripts, but the identifiers of the old
-                // one would make the frame skip them. Deliberately unlike upstream, which keeps the
-                // identifiers, so the scripts are lost.
-                foreach (var script in _scriptsToEvaluateOnNewDocument.Values)
-                {
-                    script.RemoveIdForFrame(frame);
-                }
             }
 
             Client.MessageReceived += Client_MessageReceived;
@@ -1224,6 +1187,36 @@ namespace PuppeteerSharp.Cdp
                         })
                 )
                 .ConfigureAwait(false);
+        }
+
+        private async Task RemoveScriptFromSessionAsync(
+            CDPSession client,
+            CdpPreloadScript preloadScript
+        )
+        {
+            var registration = preloadScript.GetIdForSession(client);
+            if (registration == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var identifier = await registration.ConfigureAwait(false);
+                await client
+                    .SendAsync(
+                        "Page.removeScriptToEvaluateOnNewDocument",
+                        new PageRemoveScriptToEvaluateOnNewDocumentRequest
+                        {
+                            Identifier = identifier,
+                        }
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.ErrorMessage(ex.ToString());
+            }
         }
 
         private async Task CreateIsolatedWorldAsync(CDPSession session, string name)
