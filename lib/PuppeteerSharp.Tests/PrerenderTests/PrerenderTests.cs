@@ -308,7 +308,10 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.RemoveScriptToEvaluateOnNewDocumentAsync(removed.Identifier);
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
 
-        await Page.ClickAsync("button");
+        await Task.WhenAll(
+            Server.WaitForRequest("/prerender/target.html"),
+            Page.ClickAsync("button")
+        );
 
         // An ordinary navigation keeps the session, so the identifiers would not collide.
         var activated = new TaskCompletionSource<bool>(
