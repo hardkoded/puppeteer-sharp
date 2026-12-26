@@ -32,10 +32,11 @@ namespace PuppeteerSharp.Tests.GetQueryHandler
 
             try
             {
-                Assert.That(
-                    registry.GetQueryHandlerAndSelector("aria/x").Polling,
-                    Is.EqualTo(WaitForFunctionPollingOption.Raf)
-                );
+                var (_, queryHandler, polling) = registry.GetQueryHandlerAndSelector("aria/x");
+
+                // The built-in aria handler polls on RAF too.
+                Assert.That(queryHandler.QuerySelector, Does.Contain("customQuerySelectors"));
+                Assert.That(polling, Is.EqualTo(WaitForFunctionPollingOption.Raf));
             }
             finally
             {
