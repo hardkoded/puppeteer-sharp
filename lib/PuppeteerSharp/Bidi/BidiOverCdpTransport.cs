@@ -295,6 +295,32 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         }
     }
 
+    // Chrome reports line -1 for an exception without a JavaScript stack, such as a canceled
+    // navigator.bluetooth.requestDevice(). The BiDi spec and WebDriverBiDi only take unsigned
+    // numbers, so the response would fail to deserialize. Upstream does not validate them.
+    private static string FixNegativeExceptionPosition(string payload)
+    {
+        const string NegativeLine = "\"lineNumber\":-1,";
+
+        if (!payload.Contains(NegativeLine))
+        {
+            return payload;
+        }
+
+        using var document = JsonDocument.Parse(payload);
+
+        // Only a script exception result. Raw CDP results keep their values.
+        var isException =
+            document.RootElement.TryGetProperty("result", out var result)
+            && result.ValueKind == JsonValueKind.Object
+            && result.TryGetProperty("type", out var type)
+            && type.ValueKind == JsonValueKind.String
+            && type.GetString() == "exception"
+            && result.TryGetProperty("exceptionDetails", out _);
+
+        return isException ? payload.Replace(NegativeLine, "\"lineNumber\":0,") : payload;
+    }
+
     private static string LoadMapperTabSource()
     {
         var assembly = Assembly.GetExecutingAssembly();
@@ -333,7 +359,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             if (name == "sendBidiResponse")
             {
                 var payload = e.MessageData.GetProperty("payload").GetString();
-                var bytes = Encoding.UTF8.GetBytes(payload);
+                var bytes = Encoding.UTF8.GetBytes(FixNegativeExceptionPosition(payload));
                 MessageReceived?.Invoke(this, new MessageReceivedEventArgs(bytes));
             }
             else if (name == "sendDebugMessage")

@@ -86,6 +86,8 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
 
     public event EventHandler<FileDialogOpenedEventArgs> InputFileDialogOpened;
 
+    public event EventHandler<WebDriverBiDi.Bluetooth.RequestDevicePromptUpdatedEventArgs> BluetoothRequestDevicePromptUpdated;
+
     public BidiConnection Driver { get; } = driver;
 
     public NewCommandResult Info { get; } = info;
@@ -177,6 +179,9 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
         Driver.BrowsingContext.OnUserPromptClosed.AddObserver(OnBrowsingContextUserPromptClosed);
         Driver.Log.OnEntryAdded.AddObserver(OnLogEntryAdded);
         Driver.Input.OnFileDialogOpened.AddObserver(OnInputFileDialogOpened);
+        Driver.Bluetooth.OnRequestDevicePromptUpdated.AddObserver(
+            OnBluetoothRequestDevicePromptUpdated
+        );
 
         Driver.Closed += OnConnectionClosed;
 
@@ -263,6 +268,10 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
 
     private void OnInputFileDialogOpened(FileDialogOpenedEventArgs obj) =>
         InputFileDialogOpened?.Invoke(this, obj);
+
+    private void OnBluetoothRequestDevicePromptUpdated(
+        WebDriverBiDi.Bluetooth.RequestDevicePromptUpdatedEventArgs obj
+    ) => BluetoothRequestDevicePromptUpdated?.Invoke(this, obj);
 }
 
 #endif
