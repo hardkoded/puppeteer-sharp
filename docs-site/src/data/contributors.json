@@ -40,14 +40,14 @@
     "url": "https://github.com/bdurrani"
   },
   {
-    "id": 4009570,
-    "login": "campersau",
-    "url": "https://github.com/campersau"
-  },
-  {
     "id": 684925,
     "login": "ggeurts",
     "url": "https://github.com/ggeurts"
+  },
+  {
+    "id": 4009570,
+    "login": "campersau",
+    "url": "https://github.com/campersau"
   },
   {
     "id": 13045792,
@@ -63,6 +63,11 @@
     "id": 15351380,
     "login": "arnaudmaichac",
     "url": "https://github.com/arnaudmaichac"
+  },
+  {
+    "id": 81847,
+    "login": "claude",
+    "url": "https://github.com/claude"
   },
   {
     "id": 21263939,
