@@ -94,6 +94,48 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     public override bool IsInterceptResolutionHandled { get; protected set; }
 
     /// <summary>
+    /// Gets the type of the resource. It is only available when the browser supports CDP.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
+    public override ResourceType ResourceType
+    {
+        get
+        {
+            if (!BidiPage.BidiBrowser.CdpSupported)
+            {
+                throw new NotSupportedException(
+                    "ResourceType is not supported in WebDriver BiDi without CDP."
+                );
+            }
+
+            var resourceType = _request.ResourceType;
+            return EnumHelper.FromValueString<ResourceType>(
+                string.IsNullOrEmpty(resourceType) ? "other" : resourceType
+            );
+        }
+    }
+
+    /// <summary>
+    /// Gets the post data. It is only available when the browser supports CDP.
+    /// <see cref="FetchPostDataAsync"/> does not need CDP, but not every browser can retrieve request bodies.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
+    public override string PostData
+    {
+        get
+        {
+            if (!BidiPage.BidiBrowser.CdpSupported)
+            {
+                throw new NotSupportedException(
+                    "PostData is not supported in WebDriver BiDi without CDP. Try FetchPostDataAsync instead."
+                );
+            }
+
+            return _request.PostData;
+        }
+    }
+
+    /// <summary>
     /// Not supported in WebDriver BiDi. Unlike the CDP implementation, this getter always throws.
     /// </summary>
     /// <exception cref="NotSupportedException">Always thrown. Initiator requests are not available in WebDriver BiDi.</exception>
@@ -151,18 +193,13 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         BidiHttpRequest redirect = null
     )
     {
-        var isNavigationRequest = bidiRequest.Navigation != null;
         var request = new BidiHttpRequest(bidiRequest, frame, redirect)
         {
             Id = bidiRequest.Id,
             Url = bidiRequest.Url,
             Method = new System.Net.Http.HttpMethod(bidiRequest.Method),
-            IsNavigationRequest = isNavigationRequest,
+            IsNavigationRequest = bidiRequest.Navigation != null,
             HasPostData = bidiRequest.HasPostData,
-            ResourceType = MapDestinationToResourceType(
-                bidiRequest.Destination,
-                isNavigationRequest
-            ),
             Initiator = ToInitiator(bidiRequest.Initiator, bidiRequest.ResourceInitiator),
         };
         request.Initialize();
@@ -423,38 +460,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
 
     private static string GetReasonPhrase(int statusCode) =>
         HttpStatusTextHelper.GetStatusText(statusCode);
-
-    private static ResourceType MapDestinationToResourceType(
-        string destination,
-        bool isNavigationRequest
-    )
-    {
-        // Navigation requests are always Document type
-        if (isNavigationRequest)
-        {
-            return ResourceType.Document;
-        }
-
-        // Map BiDi destination to ResourceType based on the Fetch spec
-        // https://fetch.spec.whatwg.org/#concept-request-destination
-        return destination switch
-        {
-            "document" or "frame" or "iframe" => ResourceType.Document,
-            "style" => ResourceType.StyleSheet,
-            "script" => ResourceType.Script,
-            "image" => ResourceType.Image,
-            "font" => ResourceType.Font,
-            "audio" or "video" => ResourceType.Media,
-            "track" => ResourceType.TextTrack,
-            "manifest" => ResourceType.Manifest,
-            "worker" or "sharedworker" or "serviceworker" => ResourceType.Other,
-            "xslt" => ResourceType.Other,
-            "json" => ResourceType.Fetch,
-            "report" => ResourceType.Ping,
-            "" => ResourceType.Other, // Empty string is for generic requests
-            _ => ResourceType.Other,
-        };
-    }
 
     private static void HandleError(Exception ex)
     {

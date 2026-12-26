@@ -17,6 +17,8 @@ internal class TestConnectionTransport : IConnectionTransport
 
     public bool IsClosed { get; private set; }
 
+    public bool IsDisposed { get; private set; }
+
     public static BidiConnection CreateBidiConnection(IConnectionTransport transport) =>
 #pragma warning disable CA2000 // Ownership is transferred to the driver
         BidiConnection.Create(TimeSpan.FromSeconds(30), new PuppeteerConnection(transport));
@@ -26,7 +28,7 @@ internal class TestConnectionTransport : IConnectionTransport
 
     public void StopReading() { }
 
-    public void Dispose() { }
+    public void Dispose() => IsDisposed = true;
 
     public void Close()
     {

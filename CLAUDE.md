@@ -147,6 +147,10 @@ When investigating flaky tests, always look for root causes (race conditions, no
 
 `ShouldCloseAServiceWorker` can time out on headless Linux, and `ShouldCloseAServiceWorkerTarget` takes the same path. `Target.closeTarget` succeeds, the worker session gets `Inspector.targetCrashed`, Puppeteer detaches it, and Chrome never sends `Target.targetDestroyed`, so `CloseAsync()` stays pending. Upstream Puppeteer hangs the same way with the same Chrome binary (7 of 600 repeats on Chrome 161.0.8219.4; PuppeteerSharp: 8 of 400). Neither hung in 1500 repeats when an evaluation on the worker ran before the close, so the trigger is a close that reaches Chrome while the worker is still starting. Keep the library and the tests as upstream has them: do not add a wait, a retry, or an expectation (issue #4161). Re-run the job if every retry fails.
 
+### Known upstream limitation: over BiDi, same-process frames share one CDP session ID
+
+The chromium-bidi mapper gives a same-process child frame its parent's CDP target, so `goog:cdp.getSession` returns the same ID for both. `BidiCdpSession` keeps one receiver per ID, as upstream's `bidi/CDPSession.ts` does, so only one of the frames gets the CDP events. For example, JS coverage on a page with a same-process iframe can return no entries. Upstream Puppeteer 26.3.0 does the same with Chrome 159. PuppeteerSharp requests the ID on a frame's first CDP command, so a child frame takes the events only after it sends one; upstream requests it when the frame is created. Keep the single-entry map: do not send an event to several sessions unless upstream does (issue #4169).
+
 ## Continuous improvement
 
 Every time you find a code style error during builds, for instance rules failures like "SA1648". Update this document to include the new rule and a brief description of how the codebase adheres to it. This will help maintain a high standard of code quality and consistency throughout the project.

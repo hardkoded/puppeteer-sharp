@@ -64,6 +64,7 @@ public class CdpWebWorker : WebWorker
         _consoleAPICalled = consoleAPICalled;
         _exceptionThrown = exceptionThrown;
         client.MessageReceived += OnMessageReceived;
+        client.Disconnected += OnSessionDisconnected;
 
         // Both listeners (the isolated world above and this worker) are now attached, so replay any
         // init events Chrome already delivered on this freshly-attached worker session
@@ -302,6 +303,29 @@ public class CdpWebWorker : WebWorker
             _logger.ErrorWithException(ex, message);
             Client.Close(message);
         }
+    }
+
+    private void OnSessionDisconnected(object sender, EventArgs e)
+    {
+        Client.Disconnected -= OnSessionDisconnected;
+
+        // The worker might be destroyed before its script loads (e.g. a 404 script), in which
+        // case Inspector.workerScriptLoaded never fires.
+        if (
+            _workerScriptLoaded.TrySetException(
+                new TargetClosedException(
+                    "Worker was closed before its script finished loading",
+                    "Worker closed"
+                )
+            )
+        )
+        {
+            // Mark it as observed. Nobody may be waiting for the script.
+            _ = _workerScriptLoaded.Task.Exception;
+        }
+
+        // As upstream, fails the callers that wait for a context, which a closed worker never gets.
+        World.Detach();
     }
 
     private void OnExceptionThrown(RuntimeExceptionThrownResponse e)

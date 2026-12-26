@@ -130,9 +130,10 @@ namespace PuppeteerSharp
 
             try
             {
+                IJSHandle poller;
                 if (_pollingInterval.HasValue)
                 {
-                    _poller = await _realm
+                    poller = await _realm
                         .EvaluateFunctionHandleAsync(
                             @"
                             ({IntervalPoller, createFunction}, ms, fn, ...args) => {
@@ -154,7 +155,7 @@ namespace PuppeteerSharp
                 }
                 else if (_polling == WaitForFunctionPollingOption.Raf)
                 {
-                    _poller = await _realm
+                    poller = await _realm
                         .EvaluateFunctionHandleAsync(
                             @"
                             ({RAFPoller, createFunction}, fn, ...args) => {
@@ -175,7 +176,7 @@ namespace PuppeteerSharp
                 }
                 else
                 {
-                    _poller = await _realm
+                    poller = await _realm
                         .EvaluateFunctionHandleAsync(
                             @"
                             ({MutationPoller, createFunction}, root, fn, ...args) => {
@@ -195,6 +196,15 @@ namespace PuppeteerSharp
                         )
                         .ConfigureAwait(false);
                 }
+
+                // A newer rerun owns the wait task. This poller has not started, so disposing it is enough.
+                if (rerunCts.IsCancellationRequested)
+                {
+                    await poller.DisposeAsync().ConfigureAwait(false);
+                    return;
+                }
+
+                _poller = poller;
 
                 // Avoid starting a poller created after the task has already terminated.
                 if (_terminated)
