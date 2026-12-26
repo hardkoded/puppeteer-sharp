@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Nunit;
@@ -443,6 +445,138 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
         Assert.That(script.GetIdForSession(session), Is.Null);
     }
 
+    [Test]
+    public async Task ShouldSendANewScriptToAFrameThatIsNotKnownYet()
+    {
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync();
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+
+        // Holds the frame tree of the iframe, so its frame stays unknown.
+        using var release = new ManualResetEventSlim();
+        var requested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var timedOut = false;
+        h.Transport.FrameFor = sessionId =>
+        {
+            if (sessionId != "session-child")
+            {
+                return null;
+            }
+
+            requested.TrySetResult();
+            timedOut = !release.Wait(_timeout);
+            return ChildFrameJson("child");
+        };
+        h.AttachChild(tab.Page.SessionId, "child", "iframe");
+
+        try
+        {
+            await requested.Task.WaitAsync(_timeout);
+            await page.EvaluateExpressionOnNewDocumentAsync("1").WaitAsync(_timeout);
+
+            Assert.That(
+                h.Transport.SessionsOf("Page.addScriptToEvaluateOnNewDocument"),
+                Does.Contain("session-child")
+            );
+
+            // Otherwise the frame tree was received before the assertion.
+            Assert.That(timedOut, Is.False);
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
+
+    [Test]
+    public async Task ShouldUseTheTargetSessionWhenTheTargetAttachesWhileTheFrameIsAdded()
+    {
+        using var loggerFactory = new HookLoggerFactory();
+        await using var h = await UnloadedTabsTests.Harness.CreateAsync(
+            loggerFactory: loggerFactory
+        );
+        var tab = h.AttachTab("main");
+        await h.FlushAsync();
+        var page = await h.FindTarget("page-main").PageAsync();
+
+        // Holds the frame tree of another iframe, so the events wait and are then handled off
+        // the thread of the connection.
+        using var releaseEvents = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var requested = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        h.Transport.FrameFor = sessionId =>
+        {
+            if (sessionId == "session-held")
+            {
+                requested.TrySetResult();
+                releaseEvents.Wait(_timeout);
+                return ChildFrameJson("held");
+            }
+
+            if (sessionId != "session-child")
+            {
+                return null;
+            }
+
+            release.Wait(_timeout);
+            return ChildFrameJson("child");
+        };
+
+        var attached = new TaskCompletionSource<IFrame>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        page.FrameAttached += (_, e) =>
+        {
+            if (((CdpFrame)e.Frame).Id == "child")
+            {
+                attached.TrySetResult(e.Frame);
+                return;
+            }
+
+            // A frame creates its logger after its session is chosen and before it is added.
+            // The next frame is the child.
+            loggerFactory.OnCreateLogger = category =>
+            {
+                if (category != typeof(Frame).FullName)
+                {
+                    return;
+                }
+
+                loggerFactory.OnCreateLogger = null;
+                h.AttachChild(tab.Page.SessionId, "child", "iframe");
+                SpinWait.SpinUntil(
+                    () => h.Transport.SessionsOf("Page.enable").Contains("session-child"),
+                    _timeout
+                );
+            };
+        };
+
+        try
+        {
+            h.AttachChild(tab.Page.SessionId, "held", "iframe");
+            await requested.Task.WaitAsync(_timeout);
+            h.Transport.EmitEvent(
+                "Page.frameAttached",
+                new { frameId = "child", parentFrameId = "main-frame" },
+                tab.Page.SessionId
+            );
+            releaseEvents.Set();
+            var frame = (CdpFrame)await attached.Task.WaitAsync(_timeout);
+
+            Assert.That(frame.Client.Id, Is.EqualTo("session-child"));
+        }
+        finally
+        {
+            releaseEvents.Set();
+            release.Set();
+        }
+    }
+
     // The frame tree is requested before the script is sent, so its request is not enough.
     private static async Task WaitForScriptSentToChildAsync(UnloadedTabsTests.Harness h)
     {
@@ -459,6 +593,11 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
                 .Transport.SessionsOf("Page.addScriptToEvaluateOnNewDocument")
                 .Contains("session-child");
     }
+
+    private static string ChildFrameJson(string id) =>
+        UnloadedTabsTests
+            .MockTransport.FrameJson("loader-2", "https://example.com/child")
+            .Replace("\"main-frame\"", $"\"{id}\",\"parentId\":\"main-frame\"");
 
     private static async Task<int> CallExposedFunctionAsync(IFrame frame)
     {
@@ -503,5 +642,20 @@ public class OutOfProcessFrameAttachTests : PuppeteerPageBaseTest
 
         Assert.That(frames, Has.Length.EqualTo(count));
         return frames;
+    }
+
+    private sealed class HookLoggerFactory : ILoggerFactory
+    {
+        public Action<string> OnCreateLogger { get; set; }
+
+        public ILogger CreateLogger(string categoryName)
+        {
+            OnCreateLogger?.Invoke(categoryName);
+            return NullLogger.Instance;
+        }
+
+        public void AddProvider(ILoggerProvider provider) { }
+
+        public void Dispose() { }
     }
 }

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using NUnit.Framework;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Helpers;
@@ -782,10 +783,14 @@ public class UnloadedTabsTests
         private readonly Connection _connection;
         private CdpBrowser _browser;
 
-        private Harness()
+        private Harness(ILoggerFactory loggerFactory)
         {
             Transport = new MockTransport();
-            _connection = Connection.CreateFromTransport(Transport, new ConnectOptions());
+            _connection = Connection.CreateFromTransport(
+                Transport,
+                new ConnectOptions(),
+                loggerFactory
+            );
         }
 
         public MockTransport Transport { get; }
@@ -800,9 +805,12 @@ public class UnloadedTabsTests
 
         public CdpBrowser Browser => _browser;
 
-        public static async Task<Harness> CreateAsync(bool attach = true)
+        public static async Task<Harness> CreateAsync(
+            bool attach = true,
+            ILoggerFactory loggerFactory = null
+        )
         {
-            var harness = new Harness();
+            var harness = new Harness(loggerFactory);
             if (attach)
             {
                 await harness.AttachAsync();
