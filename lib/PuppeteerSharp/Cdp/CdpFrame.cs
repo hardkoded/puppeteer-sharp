@@ -88,6 +88,7 @@ public class CdpFrame : Frame
     /// <inheritdoc/>
     public override async Task<IResponse> GoToAsync(string url, NavigationOptions options)
     {
+        ThrowIfDetached();
         if (options == null)
         {
             throw new ArgumentNullException(nameof(options));
@@ -176,6 +177,7 @@ public class CdpFrame : Frame
     /// <inheritdoc/>
     public override async Task<IResponse> WaitForNavigationAsync(NavigationOptions options = null)
     {
+        ThrowIfDetached();
         var timeout = options?.Timeout ?? FrameManager.TimeoutSettings.NavigationTimeout;
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
@@ -210,6 +212,7 @@ public class CdpFrame : Frame
     [Obsolete]
     public override async Task SetContentAsync(string html, NavigationOptions options)
     {
+        ThrowIfDetached();
         var waitUntil = options?.WaitUntil ?? new[] { WaitUntilNavigation.Load };
         var timeout = options?.Timeout ?? FrameManager.TimeoutSettings.NavigationTimeout;
         var cancellationToken = options?.CancellationToken ?? default;
@@ -237,6 +240,7 @@ public class CdpFrame : Frame
     /// <inheritdoc/>
     public override async Task<IElementHandle> AddStyleTagAsync(AddTagOptions options)
     {
+        ThrowIfDetached();
         EnsureExactlyOneTagSource(options);
 
         var content = options.Content;
@@ -291,6 +295,7 @@ public class CdpFrame : Frame
     /// <inheritdoc/>
     public override async Task<ElementHandle> FrameElementAsync()
     {
+        ThrowIfDetached();
         var parentFrame = ParentFrame;
         if (parentFrame == null)
         {
@@ -318,6 +323,7 @@ public class CdpFrame : Frame
 
     internal async Task AddPreloadScriptAsync(CdpPreloadScript preloadScript)
     {
+        ThrowIfDetached();
         // A frame that shares the session of its parent gets the script from that registration.
         if (ParentFrame is CdpFrame parentFrame && Client == parentFrame.Client)
         {
@@ -329,6 +335,7 @@ public class CdpFrame : Frame
 
     internal async Task AddExposedFunctionBindingAsync(Binding binding)
     {
+        ThrowIfDetached();
         // If a frame has not started loading, it might never start. Rely on
         // addScriptToEvaluateOnNewDocument in that case.
         if (this != FrameManager.MainFrame && !HasStartedLoading)
@@ -361,6 +368,7 @@ public class CdpFrame : Frame
 
     internal async Task RemoveExposedFunctionBindingAsync(Binding binding)
     {
+        ThrowIfDetached();
         // If a frame has not started loading, it might never start. Rely on
         // addScriptToEvaluateOnNewDocument in that case.
         if (this != FrameManager.MainFrame && !HasStartedLoading)
@@ -420,6 +428,12 @@ public class CdpFrame : Frame
             PuppeteerWorld.ClearStaleContext();
             MainWorld.FrameUpdated(previousClient);
             PuppeteerWorld.FrameUpdated(previousClient);
+
+            foreach (var world in ExtensionWorlds.Values)
+            {
+                world.ClearStaleContext();
+                world.FrameUpdated(previousClient);
+            }
         }
     }
 
