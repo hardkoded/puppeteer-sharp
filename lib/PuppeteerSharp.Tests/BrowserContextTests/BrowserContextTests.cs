@@ -195,7 +195,7 @@ namespace PuppeteerSharp.Tests.BrowserContextTests
             var page = await context.NewPageAsync();
             await page.GoToAsync(TestConstants.EmptyPage);
             var popupTargetCompletion = new TaskCompletionSource<ITarget>();
-            Browser.TargetCreated += (_, e) => popupTargetCompletion.SetResult(e.Target);
+            Browser.TargetCreated += (_, e) => popupTargetCompletion.TrySetResult(e.Target);
 
             await Task.WhenAll(
                 popupTargetCompletion.Task,

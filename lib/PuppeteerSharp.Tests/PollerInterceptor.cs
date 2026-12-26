@@ -40,13 +40,17 @@ namespace PuppeteerSharp.Tests
 
             // Wait for function will release the execution faster than in node.
             // We intercept the poller.start() call to prevent tests from continuing before the polling has started.
-            MessageSent += (_, message) =>
+            void OnMessageSent(object sender, byte[] message)
             {
                 if (message.AsSpan().IndexOf("poller.start()"u8) != -1)
                 {
-                    startedPolling.SetResult(true);
+                    // The interceptor lives as long as the browser, which the tests share.
+                    MessageSent -= OnMessageSent;
+                    startedPolling.TrySetResult(true);
                 }
-            };
+            }
+
+            MessageSent += OnMessageSent;
 
             return startedPolling.Task;
         }

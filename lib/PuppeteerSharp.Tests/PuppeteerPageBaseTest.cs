@@ -19,16 +19,6 @@ namespace PuppeteerSharp.Tests
                     : TestConstants.DefaultPuppeteerTimeout;
             });
 
-        [TearDown]
-        public Task ClosePageAsync() =>
-            RunHookAsync(async () =>
-            {
-                if (Page is not null)
-                {
-                    await Page.CloseAsync();
-                }
-            });
-
         protected Task WaitForError()
         {
             var wrapper = new TaskCompletionSource<bool>();

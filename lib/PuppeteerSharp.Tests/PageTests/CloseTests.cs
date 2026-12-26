@@ -170,8 +170,14 @@ namespace PuppeteerSharp.Tests.PageTests
         ]
         public async Task ShouldCloseWhenConnectionBreaksPrematurely()
         {
-            Browser.Disconnect();
-            await Page.CloseAsync();
+            // A browser of its own, because the other tests share Browser.
+            await using var browser = await LaunchAsync(
+                TestConstants.DefaultBrowserOptions(),
+                TestConstants.LoggerFactory
+            );
+            var page = await browser.NewPageAsync();
+            browser.Disconnect();
+            await page.CloseAsync();
         }
     }
 }
