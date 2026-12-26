@@ -292,7 +292,7 @@ namespace PuppeteerSharp
         }
 
         /// <summary>
-        /// Attaches Puppeteer to an existing process instance. The browser will be closed when the Browser is disposed.
+        /// Attaches Puppeteer to an existing process instance. Disposing the Browser disconnects from it. Call <see cref="IBrowser.CloseAsync"/> to close it.
         /// </summary>
         /// <param name="options">Options for connecting.</param>
         /// <returns>A connected browser.</returns>

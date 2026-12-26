@@ -113,7 +113,7 @@ namespace PuppeteerSharp
         ) => new Launcher(loggerFactory).LaunchAsync(options);
 
         /// <summary>
-        /// Attaches Puppeteer to an existing Chromium instance. The browser will be closed when the Browser is disposed.
+        /// Attaches Puppeteer to an existing Chromium instance. Disposing the Browser disconnects from it. Call <see cref="IBrowser.CloseAsync"/> to close it.
         /// </summary>
         /// <param name="options">Options for connecting.</param>
         /// <param name="loggerFactory">The logger factory.</param>
