@@ -312,3 +312,4 @@ lib/.claude/settings.local.json
 
 # Downloaded at build time from npm (see chromium-bidi.version)
 lib/PuppeteerSharp/Bidi/mapperTab.js
+lib/PuppeteerSharp/Bidi/mapperTab.js.version
