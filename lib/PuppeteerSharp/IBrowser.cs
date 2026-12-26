@@ -273,6 +273,7 @@ namespace PuppeteerSharp
         /// After registration, the handler can be used everywhere where a selector is
         /// expected by prepending the selection string with `name/`. The name is
         /// only allowed to consist of lower- and upper case latin letters.
+        /// The name is case-sensitive.
         /// </summary>
         /// <example>
         /// Puppeteer.RegisterCustomQueryHandler("text", "{ … }");
@@ -290,6 +291,12 @@ namespace PuppeteerSharp
         /// <param name="name">The name of the query handler to unregistered.</param>
         /// <exception cref="PuppeteerException">There is no handler under the given name.</exception>
         void UnregisterCustomQueryHandler(string name);
+
+        /// <summary>
+        /// Gets the names of all custom query handlers.
+        /// </summary>
+        /// <returns>The registered names.</returns>
+        string[] GetCustomQueryHandlerNames();
 
         /// <summary>
         /// Clears all registered handlers.

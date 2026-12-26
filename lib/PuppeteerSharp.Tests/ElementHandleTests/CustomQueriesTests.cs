@@ -44,8 +44,8 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
                 Is.EqualTo("foo")
             );
 
-            var handlerNamesAfterRegistering = ((Browser)Browser).GetCustomQueryHandlerNames();
-            Assert.That(handlerNamesAfterRegistering.ToArray(), Does.Contain("getById"));
+            var handlerNamesAfterRegistering = Browser.GetCustomQueryHandlerNames();
+            Assert.That(handlerNamesAfterRegistering, Does.Contain("getById"));
 
             // Unregister.
             Browser.UnregisterCustomQueryHandler("getById");
@@ -62,7 +62,7 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
                 );
             }
 
-            var handlerNamesAfterUnregistering = ((Browser)Browser).GetCustomQueryHandlerNames();
+            var handlerNamesAfterUnregistering = Browser.GetCustomQueryHandlerNames();
             Assert.That(handlerNamesAfterUnregistering, Does.Not.Contain("getById"));
         }
 
@@ -369,6 +369,49 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             );
 
             Assert.That(await Page.QuerySelectorAsync("pierce/foo"), Is.Not.Null);
+        }
+
+        // Not in upstream: upstream has no test for the case of a selector prefix.
+        [Test]
+        public async Task ShouldMatchCustomHandlerNamesCaseSensitively()
+        {
+            await Page.SetContentAsync("<div id='lower'></div><div id='upper'></div>");
+            Browser.RegisterCustomQueryHandler(
+                "byId",
+                new CustomQueryHandler { QueryOne = "(element) => element.querySelector('#lower')" }
+            );
+            Browser.RegisterCustomQueryHandler(
+                "ById",
+                new CustomQueryHandler { QueryOne = "(element) => element.querySelector('#upper')" }
+            );
+
+            var lower = await Page.QuerySelectorAsync("byId/x");
+            var upper = await Page.QuerySelectorAsync("ById/x");
+
+            Assert.That(
+                await lower.EvaluateFunctionAsync<string>("(e) => e.id"),
+                Is.EqualTo("lower")
+            );
+            Assert.That(
+                await upper.EvaluateFunctionAsync<string>("(e) => e.id"),
+                Is.EqualTo("upper")
+            );
+        }
+
+        // Not in upstream: upstream has no test for the order of the names.
+        [Test]
+        public void ShouldListHandlerNamesInRegistrationOrder()
+        {
+            var handler = new CustomQueryHandler { QueryOne = "(element) => element" };
+            Browser.RegisterCustomQueryHandler("first", handler);
+            Browser.RegisterCustomQueryHandler("second", handler);
+            Browser.UnregisterCustomQueryHandler("first");
+            Browser.RegisterCustomQueryHandler("third", handler);
+
+            Assert.That(
+                Browser.GetCustomQueryHandlerNames(),
+                Is.EqualTo(new[] { "second", "third" })
+            );
         }
 
         // Not in upstream: XPathAsync and WaitForXPathAsync don't exist upstream.
