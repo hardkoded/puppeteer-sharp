@@ -1269,8 +1269,12 @@ public class CdpPage : Page
             Tracing.UpdateClient(Client);
             Coverage.UpdateClient(Client);
             _webMcp.UpdateClient(Client);
-            await FrameManager.SwapFrameTreeAsync(Client).ConfigureAwait(false);
+
+            // Deliberately before the swap, unlike upstream. The new document can raise events
+            // while the swap initializes the session, and nothing else receives them. Upstream gets
+            // the binding and console calls from its execution contexts, which exist by then.
             SetupPrimaryTargetListeners();
+            await FrameManager.SwapFrameTreeAsync(Client).ConfigureAwait(false);
             AttachExistingTargets();
         }
         catch (Exception ex)
