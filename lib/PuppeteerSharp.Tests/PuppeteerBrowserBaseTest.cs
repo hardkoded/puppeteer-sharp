@@ -10,6 +10,12 @@ namespace PuppeteerSharp.Tests
     /// </summary>
     public class PuppeteerBrowserBaseTest : PuppeteerBaseTest
     {
+        // As browserPromise in upstream. It keeps a launch which outlived its hook, so that the
+        // next test waits for it and the tear down closes it.
+#pragma warning disable NUnit1032 // A task needs no disposal. The OneTimeTearDown disposes its browser.
+        private Task<IBrowser> _launch;
+#pragma warning restore NUnit1032
+
         protected IBrowser Browser { get; set; }
 
         protected LaunchOptions DefaultOptions { get; set; }
@@ -29,9 +35,22 @@ namespace PuppeteerSharp.Tests
             var hookTimeout = AdjustBrowserLaunchTimeout(options);
 
             // Not LaunchAsync of the base class, which closes the browser after the test.
+            _launch ??= Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+
             return RunHookAsync(
                 async () =>
-                    Browser = await Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory),
+                {
+                    try
+                    {
+                        Browser = await _launch;
+                    }
+                    catch
+                    {
+                        // The next test launches again.
+                        _launch = null;
+                        throw;
+                    }
+                },
                 hookTimeout
             );
         }
@@ -42,9 +61,9 @@ namespace PuppeteerSharp.Tests
             {
                 try
                 {
-                    if (Browser is not null)
+                    if (_launch is not null)
                     {
-                        await Browser.DisposeAsync();
+                        await using var browser = await _launch;
                     }
                 }
                 catch
@@ -52,6 +71,7 @@ namespace PuppeteerSharp.Tests
                     // Ignore exceptions during browser disposal
                 }
 
+                _launch = null;
                 Browser = null;
             });
     }
