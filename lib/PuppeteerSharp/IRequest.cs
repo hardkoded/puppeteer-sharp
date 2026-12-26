@@ -44,6 +44,7 @@ namespace PuppeteerSharp
         /// Gets the type of the resource.
         /// </summary>
         /// <value>The type of the resource.</value>
+        /// <exception cref="System.NotSupportedException">The browser is driven over WebDriver BiDi without CDP, as in Firefox.</exception>
         ResourceType ResourceType { get; }
 
         /// <summary>
@@ -79,6 +80,7 @@ namespace PuppeteerSharp
         /// Gets the post data.
         /// </summary>
         /// <value>The post data.</value>
+        /// <exception cref="System.NotSupportedException">The browser is driven over WebDriver BiDi without CDP, as in Firefox. Use <see cref="FetchPostDataAsync"/> instead.</exception>
         string PostData { get; }
 
         /// <summary>

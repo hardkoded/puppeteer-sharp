@@ -70,6 +70,14 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         _mapperTargetId = mapperTargetId;
         _logger = logger;
 
+        // There is no mapper when the CDP connection was closed before it could start.
+        if (_mapperSession == null)
+        {
+            _isClosed = 1;
+            _isDisposed = 1;
+            return;
+        }
+
         // Listen for BiDi responses from the mapper via Runtime.bindingCalled
         _mapperSession.MessageReceived += OnMapperSessionMessage;
         _cdpConnection.Disconnected += OnCdpDisconnected;
@@ -169,6 +177,12 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
     )
     {
         var logger = loggerFactory.CreateLogger<BidiOverCdpTransport>();
+
+        // Like upstream, an already closed CDP connection gives a closed transport.
+        if (cdpConnection.IsClosed)
+        {
+            return new BidiOverCdpTransport(cdpConnection, null, null, logger);
+        }
 
         string mapperTargetId = null;
         try

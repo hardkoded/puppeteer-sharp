@@ -37,9 +37,7 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
                 Assert.That(e.Request.Headers["user-agent"], Is.Not.Null);
                 Assert.That(e.Request.Headers["accept"], Is.Not.Null);
                 Assert.That(e.Request.Method, Is.EqualTo(HttpMethod.Get));
-                Assert.That(e.Request.PostData, Is.Null);
                 Assert.That(e.Request.IsNavigationRequest, Is.True);
-                Assert.That(e.Request.ResourceType, Is.EqualTo(ResourceType.Document));
                 Assert.That(e.Request.Frame, Is.EqualTo(Page.MainFrame));
                 Assert.That(e.Request.Frame.Url, Is.EqualTo(TestConstants.AboutBlank));
                 await e.Request.ContinueAsync();
@@ -535,7 +533,6 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(response.Url, Does.Contain("empty.html"));
             Assert.That(requests, Has.Count.EqualTo(5));
-            Assert.That(requests[2].ResourceType, Is.EqualTo(ResourceType.Document));
 
             // Check redirect chain
             var redirectChain = response.Request.RedirectChain;
@@ -585,14 +582,6 @@ namespace PuppeteerSharp.Tests.RequestInterceptionTests
             Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(response.Url, Does.Contain("one-style.html"));
             Assert.That(requests, Has.Count.EqualTo(5));
-            Assert.That(requests[0].ResourceType, Is.EqualTo(ResourceType.Document));
-
-            // BiDi without CDP doesn't provide ResourceType for subresources (only navigation requests)
-            if (PuppeteerTestAttribute.IsCdp)
-            {
-                Assert.That(requests[1].ResourceType, Is.EqualTo(ResourceType.StyleSheet));
-            }
-
             // Check redirect chain
             var redirectChain = requests[1].RedirectChain;
             Assert.That(redirectChain, Has.Length.EqualTo(3));

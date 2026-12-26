@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using PuppeteerSharp.Bidi;
+using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 using PuppeteerSharp.Transport;
@@ -91,6 +93,76 @@ public class BidiOverCdpTests
         Assert.That(events, Is.EqualTo(new[] { "log.entryAdded", "closed" }));
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "BidiOverCdp.test",
+            "connectBidiOverCdp",
+            "handles already-closed CDP connection without starting BidiServer"
+        )
+    ]
+    public async Task ShouldHandleAnAlreadyClosedCdpConnectionWithoutStartingTheMapper()
+    {
+        using var cdpTransport = new TestCdpTransport();
+        using var cdpConnection = await CreateCdpConnectionAsync(cdpTransport);
+        cdpConnection.Dispose();
+
+        var transport = await BidiOverCdpTransport.CreateAsync(
+            cdpConnection,
+            NullLoggerFactory.Instance
+        );
+        await using var connection = TestConnectionTransport.CreateBidiConnection(transport);
+        await connection.StartAsync("bidi-over-cdp://local");
+
+        Assert.That(cdpTransport.SentMethods, Is.Empty);
+        Assert.That(connection.IsClosed, Is.True);
+        Assert.That(CountDisconnectedListeners(cdpConnection), Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "BidiOverCdp.test",
+            "connectBidiOverCdp",
+            "removes the CDP disconnect listener when createAndStart fails"
+        )
+    ]
+    public async Task ShouldNotKeepACdpDisconnectListenerWhenTheMapperFailsToStart()
+    {
+        using var cdpTransport = new TestCdpTransport { FailMapperStart = true };
+        using var cdpConnection = await CreateCdpConnectionAsync(cdpTransport);
+
+        var exception = Assert.CatchAsync<PuppeteerException>(() =>
+            BidiOverCdpTransport.CreateAsync(cdpConnection, NullLoggerFactory.Instance)
+        );
+
+        Assert.That(exception!.Message, Does.Contain("startup failed"));
+        Assert.That(CountDisconnectedListeners(cdpConnection), Is.Zero);
+    }
+
+    private static Task<Connection> CreateCdpConnectionAsync(TestCdpTransport cdpTransport) =>
+        Connection.Create(
+            "ws://127.0.0.1",
+            new ConnectOptions
+            {
+                TransportFactory = (_, _, _) => Task.FromResult<IConnectionTransport>(cdpTransport),
+            },
+            NullLoggerFactory.Instance
+        );
+
+    private static int CountDisconnectedListeners(Connection connection) =>
+        (
+            (Delegate)
+                typeof(Connection)
+                    .GetField(
+                        nameof(Connection.Disconnected),
+                        BindingFlags.Instance | BindingFlags.NonPublic
+                    )!
+                    .GetValue(connection)
+        )
+            ?.GetInvocationList()
+            .Length ?? 0;
+
     private static Task<BidiOverCdpTransport> CreateBidiOverCdpTransportAsync(
         TestCdpTransport cdpTransport
     ) =>
@@ -113,6 +185,10 @@ public class BidiOverCdpTests
 
         public bool CloseAfterMapperStarts { get; init; }
 
+        public bool FailMapperStart { get; init; }
+
+        public ConcurrentQueue<string> SentMethods { get; } = new();
+
         public void EmitBidiMessage(string message) =>
             Emit(
                 new
@@ -129,6 +205,7 @@ public class BidiOverCdpTests
             var root = request.RootElement;
             var id = root.GetProperty("id").GetInt32();
             var method = root.GetProperty("method").GetString();
+            SentMethods.Enqueue(method);
 
             if (root.TryGetProperty("sessionId", out var sessionId))
             {
@@ -138,6 +215,19 @@ public class BidiOverCdpTests
                         .GetProperty("expression")
                         .GetString()!
                         .StartsWith("window.runMapperInstance", StringComparison.Ordinal);
+
+                if (startsMapper && FailMapperStart)
+                {
+                    Emit(
+                        new
+                        {
+                            id,
+                            sessionId = sessionId.GetString(),
+                            error = new { message = "startup failed" },
+                        }
+                    );
+                    return Task.CompletedTask;
+                }
 
                 Emit(
                     new
