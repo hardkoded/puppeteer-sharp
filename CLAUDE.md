@@ -143,6 +143,10 @@ When investigating flaky tests, always look for root causes (race conditions, no
 
 `ShouldEvaluateBeforeMouseEvent` can time out on any platform. The click reaches the page before the `Runtime.callFunctionOn` that adds the listener, so the promise never resolves. Upstream Puppeteer hangs the same way with the same Chrome binary (about 1 in 10 repeats), and relies on retries. Keep the test as upstream has it: do not add a wait or an expectation (issue #4142). Re-run the job if every retry fails.
 
+### Known flake: Chrome can hang while closing a service worker that is still starting
+
+`ShouldCloseAServiceWorker` can time out on headless Linux, and `ShouldCloseAServiceWorkerTarget` takes the same path. `Target.closeTarget` succeeds, the worker session gets `Inspector.targetCrashed`, Puppeteer detaches it, and Chrome never sends `Target.targetDestroyed`, so `CloseAsync()` stays pending. Upstream Puppeteer hangs the same way with the same Chrome binary (7 of 600 repeats on Chrome 161.0.8219.4; PuppeteerSharp: 8 of 400). Neither hung in 1500 repeats when an evaluation on the worker ran before the close, so the trigger is a close that reaches Chrome while the worker is still starting. Keep the library and the tests as upstream has them: do not add a wait, a retry, or an expectation (issue #4161). Re-run the job if every retry fails.
+
 ## Continuous improvement
 
 Every time you find a code style error during builds, for instance rules failures like "SA1648". Update this document to include the new rule and a brief description of how the codebase adheres to it. This will help maintain a high standard of code quality and consistency throughout the project.
