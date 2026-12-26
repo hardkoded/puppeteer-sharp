@@ -26,6 +26,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
 
             internal override Task<IBrowser> CreateBiDiOverCdpBrowserAsync(
                 LauncherBase process,
+                PuppeteerSharp.Cdp.Connection cdpConnection,
                 LaunchOptions options
             ) => Task.FromResult(browser);
         }

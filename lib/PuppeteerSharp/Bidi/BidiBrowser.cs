@@ -81,7 +81,15 @@ public class BidiBrowser : Browser
 
     /// <inheritdoc />
     public override string WebSocketEndpoint =>
-        _webSocketEndpoint ?? (Launcher?.EndPoint != null ? Launcher.EndPoint + "/session" : null);
+        _webSocketEndpoint
+        ?? Launcher?.EndPoint switch
+        {
+            null => null,
+
+            // There is no endpoint over a pipe.
+            "" => string.Empty,
+            var endPoint => endPoint + "/session",
+        };
 
     /// <inheritdoc />
     public override ITarget Target => _target;

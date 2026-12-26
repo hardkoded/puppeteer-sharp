@@ -108,6 +108,12 @@ namespace PuppeteerSharp
         internal string UserDataDir { get; init; }
 
         /// <summary>
+        /// Gets a value indicating whether the browser is connected to over a pipe. As upstream, the
+        /// arguments the browser is launched with decide it.
+        /// </summary>
+        internal bool UsePipe { get; init; }
+
+        /// <summary>
         /// Gets the pipe transport when pipe mode is enabled.
         /// </summary>
         internal virtual PipeTransport PipeTransport => null;
@@ -184,6 +190,12 @@ namespace PuppeteerSharp
             TempUserDataDir is { } tempUserDataDir
                 ? tempUserDataDir.DeleteAsync()
                 : Task.CompletedTask;
+
+        /// <summary>
+        /// Releases this process's ends of the pipes to the browser. Only call it once the browser has
+        /// exited. Node does this by itself for the stdio pipes upstream uses.
+        /// </summary>
+        internal virtual void ClosePipes() { }
 
         /// <summary>
         /// Recent stderr lines from the browser process, used for launch diagnostics.

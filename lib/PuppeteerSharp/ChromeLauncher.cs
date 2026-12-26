@@ -31,7 +31,9 @@ namespace PuppeteerSharp
         {
             (var chromiumArgs, TempUserDataDir, UserDataDir) = ComputeLaunchArguments(options);
 
-            if (options.Pipe)
+            UsePipe = chromiumArgs.Contains("--remote-debugging-pipe");
+
+            if (UsePipe)
             {
                 ConfigurePipeProcess(executable, chromiumArgs);
             }
@@ -298,6 +300,13 @@ namespace PuppeteerSharp
 
             _pipeTransport = new PipeTransport(_pipeToProcess, _pipeFromProcess);
             _pipeTransport.Start();
+        }
+
+        /// <inheritdoc />
+        internal override void ClosePipes()
+        {
+            _pipeToProcess?.Dispose();
+            _pipeFromProcess?.Dispose();
         }
 
         /// <inheritdoc />
