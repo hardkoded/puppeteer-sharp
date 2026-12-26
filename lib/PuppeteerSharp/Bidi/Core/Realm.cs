@@ -45,7 +45,7 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
 
     public bool Disposed { get; private set; }
 
-    public virtual ContextTarget Target => new(Id);
+    public virtual WebDriverBiDi.Script.Target Target => new RealmTarget(Id);
 
     public abstract Session Session { get; }
 

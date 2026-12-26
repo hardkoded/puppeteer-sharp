@@ -217,13 +217,6 @@ namespace PuppeteerSharp.Tests
             "ElementHandle specs ElementHandle.touchMove",
             "should work with a pre-existing Touch"
         )]
-        // PuppeteerSharp does not have a DebuggingPort property; users pass --remote-debugging-port as an arg
-        [PuppeteerTest(
-            "launcher.spec",
-            "Launcher specs Puppeteer Puppeteer.launch",
-            "should not allow setting debuggingPort and pipe",
-            Timeout = 30_000
-        )]
         // AbortSignal is a JS concept; C# uses CancellationToken which is not yet wired into LaunchAsync
         [PuppeteerTest(
             "launcher.spec",

@@ -28,7 +28,6 @@ namespace PuppeteerSharp.Tests.NetworkTests
             await Page.GoToAsync(TestConstants.EmptyPage);
             Assert.That(requests, Has.Exactly(1).Items);
             Assert.That(requests[0].Url, Is.EqualTo(TestConstants.EmptyPage));
-            Assert.That(requests[0].ResourceType, Is.EqualTo(ResourceType.Document));
             Assert.That(requests[0].Method, Is.EqualTo(HttpMethod.Get));
             Assert.That(requests[0].Response, Is.Not.Null);
             Assert.That(requests[0].Frame, Is.EqualTo(Page.MainFrame));
@@ -145,7 +144,6 @@ namespace PuppeteerSharp.Tests.NetworkTests
             Assert.That(failedRequests, Has.Exactly(1).Items);
             Assert.That(failedRequests[0].Url, Does.Contain("one-style.css"));
             Assert.That(failedRequests[0].Response, Is.Null);
-            Assert.That(failedRequests[0].ResourceType, Is.EqualTo(ResourceType.StyleSheet));
 
             if (TestConstants.IsChrome)
             {

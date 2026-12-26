@@ -48,7 +48,12 @@ namespace PuppeteerSharp.Tests
         }
 
         [OneTimeTearDown]
-        public Task ShutDownAsync() => Task.WhenAll(Server.StopAsync(), HttpsServer.StopAsync());
+        public Task ShutDownAsync() =>
+            Task.WhenAll(
+                Server.StopAsync(),
+                HttpsServer.StopAsync(),
+                PuppeteerBrowserBaseTest.CloseSharedBrowserAsync()
+            );
 
         // The first launch on a new CI runner can take longer than the launch timeout of the tests
         // (e.g. Firefox on a cold disk cache). This launch loads the browser files into the OS

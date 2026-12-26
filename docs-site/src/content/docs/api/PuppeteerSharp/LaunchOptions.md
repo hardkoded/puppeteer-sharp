@@ -92,7 +92,7 @@ Cannot be used along with [BlockList](#PuppeteerSharp_LaunchOptions_BlockList).
 Pattern to allow a specific domain: `*://example.com/*`
 Pattern to allow all subdomains: `*://*.example.com/*`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L329)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L338)
 
 <a id="PuppeteerSharp_LaunchOptions_Args_"></a>
 <a id="PuppeteerSharp_LaunchOptions_Args"></a>
@@ -151,7 +151,7 @@ Cannot be used along with [Allowlist](#PuppeteerSharp_LaunchOptions_Allowlist).
 Pattern to block a specific domain: `*://example.com/*`
 Pattern to block all subdomains: `*://*.evil.com/*`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L299)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L308)
 
 <a id="PuppeteerSharp_LaunchOptions_Browser_"></a>
 <a id="PuppeteerSharp_LaunchOptions_Browser"></a>
@@ -186,6 +186,26 @@ Chrome Release Channel.
 **Value:** `ChromeReleaseChannel?`
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L21)
+
+<a id="PuppeteerSharp_LaunchOptions_DebuggingPort_"></a>
+<a id="PuppeteerSharp_LaunchOptions_DebuggingPort"></a>
+
+### DebuggingPort
+
+
+```csharp
+public int? DebuggingPort { get; set; }
+```
+
+
+The debugging port number to use. Defaults to `null`, which lets the browser pick a free port.
+
+**Value:** [int?](https://learn.microsoft.com/dotnet/api/system.int32)
+
+Cannot be used along with [Pipe](#PuppeteerSharp_LaunchOptions_Pipe); as upstream, Chrome ignores a port of `0` in pipe mode. It has no effect when [Args](#PuppeteerSharp_LaunchOptions_Args) already
+contains a `--remote-debugging-` argument.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L275)
 
 <a id="PuppeteerSharp_LaunchOptions_DefaultViewport_"></a>
 <a id="PuppeteerSharp_LaunchOptions_DefaultViewport"></a>
@@ -602,7 +622,7 @@ Firefox always uses WebDriver BiDi regardless of this setting.
 
 **Value:** [ProtocolType](/api/PuppeteerSharp/ProtocolType/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L273)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/LaunchOptions.cs#L282)
 
 <a id="PuppeteerSharp_LaunchOptions_ProtocolTimeout_"></a>
 <a id="PuppeteerSharp_LaunchOptions_ProtocolTimeout"></a>

@@ -137,7 +137,7 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
     {
         var ariaHandler = (AriaQueryHandler)
             CustomQuerySelectorRegistry.Default.InternalQueryHandlers["aria"];
-        var isolate = !string.IsNullOrEmpty(_realm.Target?.Sandbox);
+        var isolate = !string.IsNullOrEmpty((_realm.Target as ContextTarget)?.Sandbox);
 
         var queryOneBinding = await ExposableFunction
             .FromAsync(

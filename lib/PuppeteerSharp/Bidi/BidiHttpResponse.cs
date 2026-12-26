@@ -37,6 +37,8 @@ namespace PuppeteerSharp.Bidi;
 public class BidiHttpResponse : Response<BidiHttpRequest>
 {
     private readonly BidiHttpRequest _request;
+    private readonly SecurityDetails _securityDetails;
+    private readonly bool _cdpSupported;
     private WebDriverBiDi.Network.ResponseData _data;
 
     private BidiHttpResponse(
@@ -47,6 +49,7 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
     {
         _data = data;
         _request = request;
+        _cdpSupported = cdpSupported;
         Request = request;
         Status = (HttpStatusCode)data.Status;
         StatusText = data.StatusText;
@@ -91,18 +94,8 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
             && securityDetails != null
         )
         {
-            SecurityDetails = ToSecurityDetails(securityDetails);
+            _securityDetails = ToSecurityDetails(securityDetails);
         }
-    }
-
-    // Internal constructor for synthetic responses (e.g., cached history navigation)
-    private BidiHttpResponse(string url, HttpStatusCode status, bool fromCache)
-    {
-        _data = null;
-        _request = null;
-        Url = url;
-        Status = status;
-        FromCache = fromCache;
     }
 
     // Constructor for creating response from raw data without a request
@@ -122,6 +115,25 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
 
     /// <inheritdoc />
     public override bool FromCache { get; }
+
+    /// <summary>
+    /// Gets the security details of a secure response. It is only available when the browser supports CDP.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
+    public override SecurityDetails SecurityDetails
+    {
+        get
+        {
+            if (!_cdpSupported)
+            {
+                throw new NotSupportedException(
+                    "SecurityDetails is not supported in WebDriver BiDi without CDP."
+                );
+            }
+
+            return _securityDetails;
+        }
+    }
 
     /// <inheritdoc />
     public override long EncodedDataLength => Math.Max((long)(_data?.BytesReceived ?? 0), 0L);
@@ -163,13 +175,6 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
         var response = new BidiHttpResponse(data, request, cdpSupported);
         response.Initialize();
         return response;
-    }
-
-    // Creates a synthetic response for cached navigation (e.g., history navigation)
-    // See: https://github.com/w3c/webdriver-bidi/issues/502
-    internal static BidiHttpResponse FromCachedNavigation(string url)
-    {
-        return new BidiHttpResponse(url, HttpStatusCode.OK, fromCache: true);
     }
 
     // Creates a response from raw ResponseData when we don't have a tracked request

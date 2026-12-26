@@ -42,7 +42,7 @@ namespace PuppeteerSharp
         public abstract bool FromCache { get; }
 
         /// <inheritdoc/>
-        public SecurityDetails SecurityDetails { get; protected init; }
+        public virtual SecurityDetails SecurityDetails { get; protected init; }
 
         /// <inheritdoc/>
         public bool FromServiceWorker { get; protected init; }

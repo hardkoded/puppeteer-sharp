@@ -32,7 +32,7 @@ namespace PuppeteerSharp
         IResponse IRequest.Response => Response;
 
         /// <inheritdoc/>
-        public ResourceType ResourceType { get; internal init; }
+        public virtual ResourceType ResourceType { get; internal init; }
 
         /// <inheritdoc/>
         public IFrame Frame { get; internal init; }
@@ -50,7 +50,7 @@ namespace PuppeteerSharp
         public HttpMethod Method { get; internal init; }
 
         /// <inheritdoc/>
-        public string PostData { get; internal init; }
+        public virtual string PostData { get; internal init; }
 
         /// <inheritdoc/>
         public virtual Dictionary<string, string> Headers { get; protected set; }

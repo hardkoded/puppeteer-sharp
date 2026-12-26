@@ -29,7 +29,7 @@ namespace PuppeteerSharp
         public ChromeLauncher(string executable, LaunchOptions options)
             : base(executable ?? throw new ArgumentNullException(nameof(executable)), options)
         {
-            (var chromiumArgs, TempUserDataDir) = PrepareChromiumArgs(options);
+            (var chromiumArgs, TempUserDataDir, UserDataDir) = ComputeLaunchArguments(options);
 
             if (options.Pipe)
             {
@@ -152,7 +152,9 @@ namespace PuppeteerSharp
 
             if (!string.IsNullOrEmpty(options.UserDataDir))
             {
-                chromiumArguments.Add($"{UserDataDirArgument}={options.UserDataDir.Quote()}");
+                chromiumArguments.Add(
+                    $"{UserDataDirArgument}={ResolveUserDataDir(options.UserDataDir).QuoteArgument()}"
+                );
             }
 
             if (options.Devtools)
@@ -207,6 +209,82 @@ namespace PuppeteerSharp
             return array.Where(arg => !arg.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
         }
 
+        internal static (
+            List<string> ChromiumArgs,
+            TempDirectory TempUserDataDirectory,
+            string UserDataDir
+        ) ComputeLaunchArguments(LaunchOptions options)
+        {
+            var chromiumArgs = new List<string>();
+
+            if (!options.IgnoreDefaultArgs)
+            {
+                chromiumArgs.AddRange(GetDefaultArgs(options));
+            }
+            else if (options.IgnoredDefaultArgs?.Length > 0)
+            {
+                chromiumArgs.AddRange(GetDefaultArgs(options).Except(options.IgnoredDefaultArgs));
+            }
+            else
+            {
+                chromiumArgs.AddRange(options.Args);
+            }
+
+            if (
+                !chromiumArgs.Any(argument =>
+                    argument.StartsWith("--remote-debugging-", StringComparison.Ordinal)
+                )
+            )
+            {
+                if (options.Pipe)
+                {
+                    if (options.DebuggingPort is not (null or 0))
+                    {
+                        throw new PuppeteerException(
+                            "Browser should be launched with either pipe or debugging port - not both."
+                        );
+                    }
+
+                    chromiumArgs.Add("--remote-debugging-pipe");
+                }
+                else
+                {
+                    chromiumArgs.Add(
+                        FormattableString.Invariant(
+                            $"--remote-debugging-port={options.DebuggingPort ?? 0}"
+                        )
+                    );
+                }
+            }
+
+            TempDirectory tempUserDataDirectory = null;
+            string userDataDir;
+
+            // Check for the user data dir argument, which will always be set even
+            // with a custom directory specified via the userDataDir option.
+            var userDataDirOption = chromiumArgs.FirstOrDefault(i =>
+                i.StartsWith(UserDataDirArgument, StringComparison.Ordinal)
+            );
+            if (userDataDirOption == null)
+            {
+                tempUserDataDirectory = new TempDirectory();
+                userDataDir = tempUserDataDirectory.Path;
+                chromiumArgs.Add($"{UserDataDirArgument}={userDataDir.QuoteArgument()}");
+            }
+            else
+            {
+                var separatorIndex = userDataDirOption.IndexOf('=');
+                if (separatorIndex == -1)
+                {
+                    throw new PuppeteerException("`--user-data-dir` is malformed");
+                }
+
+                userDataDir = userDataDirOption.Substring(separatorIndex + 1).UnquoteArgument();
+            }
+
+            return (chromiumArgs, tempUserDataDirectory, userDataDir);
+        }
+
         /// <summary>
         /// Creates the pipe transport after the process has started.
         /// Must be called after <see cref="LauncherBase.StartAsync"/>.
@@ -235,55 +313,36 @@ namespace PuppeteerSharp
             base.Dispose(disposing);
         }
 
-        private static (
-            List<string> ChromiumArgs,
-            TempDirectory TempUserDataDirectory
-        ) PrepareChromiumArgs(LaunchOptions options)
+        // If absolute (for any platform) path is given, we should not resolve it.
+        private static string ResolveUserDataDir(string userDataDir)
         {
-            var chromiumArgs = new List<string>();
+            var path = userDataDir.Unquote();
 
-            if (!options.IgnoreDefaultArgs)
+            if (IsAbsolutePath(path))
             {
-                chromiumArgs.AddRange(GetDefaultArgs(options));
-            }
-            else if (options.IgnoredDefaultArgs?.Length > 0)
-            {
-                chromiumArgs.AddRange(GetDefaultArgs(options).Except(options.IgnoredDefaultArgs));
-            }
-            else
-            {
-                chromiumArgs.AddRange(options.Args);
+                return path;
             }
 
-            TempDirectory tempUserDataDirectory = null;
+            var fullPath = Path.GetFullPath(path);
 
-            if (
-                !chromiumArgs.Any(argument =>
-                    argument.StartsWith("--remote-debugging-", StringComparison.Ordinal)
-                )
-            )
-            {
-                if (options.Pipe)
-                {
-                    chromiumArgs.Add("--remote-debugging-pipe");
-                }
-                else
-                {
-                    chromiumArgs.Add("--remote-debugging-port=0");
-                }
-            }
-
-            var userDataDirOption = chromiumArgs.FirstOrDefault(i =>
-                i.StartsWith(UserDataDirArgument, StringComparison.Ordinal)
-            );
-            if (string.IsNullOrEmpty(userDataDirOption))
-            {
-                tempUserDataDirectory = new TempDirectory();
-                chromiumArgs.Add($"{UserDataDirArgument}={tempUserDataDirectory.Path.Quote()}");
-            }
-
-            return (chromiumArgs, tempUserDataDirectory);
+            // Like Node's path.resolve, do not keep a trailing separator.
+            return fullPath.Length > Path.GetPathRoot(fullPath).Length
+                ? fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                : fullPath;
         }
+
+        // Upstream's path.posix.isAbsolute(path) || path.win32.isAbsolute(path).
+        private static bool IsAbsolutePath(string path) =>
+            path.Length > 0
+            && (
+                path[0] is '/' or '\\'
+                || (
+                    path.Length > 2
+                    && char.IsLetter(path[0])
+                    && path[1] == ':'
+                    && path[2] is '/' or '\\'
+                )
+            );
 
         private static string FindShell()
         {
@@ -332,13 +391,14 @@ namespace PuppeteerSharp
                 // {fd}<&- / {fd}>&- → close the original pipe FDs to avoid leaking them
                 var shell = FindShell();
 
-                var escapedExecutable = executable.Replace("\"", "\\\"");
-                var escapedArguments = arguments.Replace("\"", "\\\"");
+                // The executable and its arguments are passed to the script as parameters ($0 and $@),
+                // so the shell never parses them: a path with quotes or `$` reaches the browser as is.
                 var script =
-                    $"exec 3<&{readHandle} 4>&{writeHandle} {readHandle}<&- {writeHandle}>&-; exec \\\"{escapedExecutable}\\\" {escapedArguments}";
+                    $"exec 3<&{readHandle} 4>&{writeHandle} {readHandle}<&- {writeHandle}>&-; exec \\\"$0\\\" \\\"$@\\\"";
 
                 Process.StartInfo.FileName = shell;
-                Process.StartInfo.Arguments = $"-c \"{script}\"";
+                Process.StartInfo.Arguments =
+                    $"-c \"{script}\" {executable.QuoteArgument()} {arguments}";
             }
         }
     }

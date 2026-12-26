@@ -200,7 +200,7 @@ internal class BidiWorkerRealm : BidiRealm
         var handleArgs = args.Arguments?.Select(arg => (IJSHandle)CreateHandle(arg)).ToArray()
             ?? [];
 
-        var logEntryText = args.Text;
+        // As in upstream's getConsoleMessage, only a primitive value is printed as itself.
         var text = string.Join(
                 " ",
                 handleArgs.Select(arg =>
@@ -215,15 +215,7 @@ internal class BidiWorkerRealm : BidiRealm
                             );
                     }
 
-                    if (
-                        arg is BidiJSHandle { RemoteValue.Type: RemoteValueType.Error }
-                        && !string.IsNullOrEmpty(logEntryText)
-                    )
-                    {
-                        return (object)logEntryText.Split('\n')[0];
-                    }
-
-                    return arg.ToString();
+                    return (object)arg.ToString();
                 })
             )
             .Trim();

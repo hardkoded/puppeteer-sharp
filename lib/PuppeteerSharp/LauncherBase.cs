@@ -103,6 +103,11 @@ namespace PuppeteerSharp
         internal TempDirectory TempUserDataDir { get; init; }
 
         /// <summary>
+        /// Gets the user data directory the browser was launched with.
+        /// </summary>
+        internal string UserDataDir { get; init; }
+
+        /// <summary>
         /// Gets the pipe transport when pipe mode is enabled.
         /// </summary>
         internal virtual PipeTransport PipeTransport => null;

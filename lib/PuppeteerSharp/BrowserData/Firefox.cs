@@ -131,8 +131,6 @@ namespace PuppeteerSharp.BrowserData
             Dictionary<string, object> preferences
         )
         {
-            tempUserDataDirectory = tempUserDataDirectory.Unquote();
-
             if (!Directory.Exists(tempUserDataDirectory))
             {
                 Directory.CreateDirectory(tempUserDataDirectory);

@@ -32,28 +32,32 @@ namespace PuppeteerSharp.Bidi;
 
 internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
 {
-    private readonly PointerSourceActions _touchSource = new()
-    {
-        Parameters = new PointerParameters { PointerType = WebDriverBiDi.Input.PointerType.Touch },
-    };
-
     private readonly TaskQueue _actionsQueue = new();
+    private int _lastTouchId;
 
     public override Task<ITouchHandle> TouchStartAsync(decimal x, decimal y)
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            _touchSource.Actions.Add(
+            // As in upstream, each finger is its own input source.
+            var touchSource = new PointerSourceActions($"__puppeteer_finger_{++_lastTouchId}")
+            {
+                Parameters = new PointerParameters
+                {
+                    PointerType = WebDriverBiDi.Input.PointerType.Touch,
+                },
+            };
+            touchSource.Actions.Add(
                 new PointerMoveAction { X = (long)Math.Round(x), Y = (long)Math.Round(y) }
             );
-            _touchSource.Actions.Add(new PointerDownAction(0));
+            touchSource.Actions.Add(new PointerDownAction(0));
 
             await page
-                .BidiMainFrame.BrowsingContext.PerformActionsAsync([_touchSource])
+                .BidiMainFrame.BrowsingContext.PerformActionsAsync([touchSource])
                 .ConfigureAwait(false);
-            _touchSource.Actions.Clear();
+            touchSource.Actions.Clear();
 
-            var handle = new BidiTouchHandle(this, page, _touchSource, _actionsQueue);
+            var handle = new BidiTouchHandle(this, page, touchSource, _actionsQueue);
             Touches.Add(handle);
             return (ITouchHandle)handle;
         });

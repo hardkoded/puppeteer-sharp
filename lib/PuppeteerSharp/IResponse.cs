@@ -57,6 +57,7 @@ namespace PuppeteerSharp
         /// Gets or sets the security details.
         /// </summary>
         /// <value>The security details.</value>
+        /// <exception cref="System.NotSupportedException">The browser is driven over WebDriver BiDi without CDP, as in Firefox.</exception>
         SecurityDetails SecurityDetails { get; }
 
         /// <summary>

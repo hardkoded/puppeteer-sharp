@@ -8,6 +8,12 @@ namespace PuppeteerSharp.Tests.CookiesTests
 {
     public class BrowserContextCookiesTests : PuppeteerPageBaseTest
     {
+        public BrowserContextCookiesTests()
+        {
+            DefaultOptions = TestConstants.DefaultBrowserOptions();
+            DefaultOptions.AcceptInsecureCerts = true;
+        }
+
         [
             Test,
             PuppeteerTest(

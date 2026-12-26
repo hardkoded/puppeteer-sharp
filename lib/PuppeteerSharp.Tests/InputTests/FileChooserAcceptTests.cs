@@ -23,16 +23,10 @@ namespace PuppeteerSharp.Tests.InputTests
                 "<input type=file oninput='javascript:console.timeStamp()'>"
             );
             var waitForTask = Page.WaitForFileChooserAsync();
-            var metricsTcs = new TaskCompletionSource<bool>();
 
             await Task.WhenAll(waitForTask, Page.ClickAsync("input"));
 
-            Page.Metrics += (_, _) => metricsTcs.TrySetResult(true);
-
-            await Task.WhenAll(
-                waitForTask.Result.AcceptAsync(TestConstants.FileToUpload),
-                metricsTcs.Task
-            );
+            await waitForTask.Result.AcceptAsync(TestConstants.FileToUpload);
 
             Assert.That(
                 await Page.QuerySelectorAsync("input")

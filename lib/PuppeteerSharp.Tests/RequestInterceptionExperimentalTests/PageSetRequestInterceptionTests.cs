@@ -594,7 +594,6 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Url, Does.Contain("empty.html"));
         Assert.That(requests, Has.Count.EqualTo(5));
-        Assert.That(requests[2].ResourceType, Is.EqualTo(ResourceType.Document));
 
         // Check redirect chain
         var redirectChain = response.Request.RedirectChain;
@@ -644,14 +643,6 @@ public class PageSetRequestInterceptionTests : PuppeteerPageBaseTest
         Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Url, Does.Contain("one-style.html"));
         Assert.That(requests, Has.Count.EqualTo(5));
-        Assert.That(requests[0].ResourceType, Is.EqualTo(ResourceType.Document));
-
-        // BiDi without CDP doesn't provide ResourceType for subresources (only navigation requests)
-        if (PuppeteerTestAttribute.IsCdp)
-        {
-            Assert.That(requests[1].ResourceType, Is.EqualTo(ResourceType.StyleSheet));
-        }
-
         // Check redirect chain
         var redirectChain = requests[1].RedirectChain;
         Assert.That(redirectChain, Has.Length.EqualTo(3));

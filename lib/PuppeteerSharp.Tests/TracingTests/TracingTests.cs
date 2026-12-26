@@ -15,6 +15,12 @@ namespace PuppeteerSharp.Tests.TracingTests
     {
         private readonly string _file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
+        public TracingTests()
+        {
+            // Upstream's tracing.spec has its own browser.
+            DefaultOptions = TestConstants.DefaultBrowserOptions();
+        }
+
         public async ValueTask DisposeAsync()
         {
             var attempts = 0;

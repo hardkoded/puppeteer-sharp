@@ -106,9 +106,21 @@ internal class Request : IDisposable
 
     public WebDriverBiDi.Network.InitiatorType? InitiatorType => _eventArgs.Initiator?.Type;
 
-    public string Destination => _eventArgs.Request.Destination;
-
     public bool HasPostData => (_eventArgs.Request.BodySize ?? 0) > 0;
+
+    // Non-standard attribute.
+    public string ResourceType => GetGoogRequestValue("goog:resourceType");
+
+    // Non-standard attribute.
+    public string PostData => GetGoogRequestValue("goog:postData");
+
+    // Non-standard attribute.
+    public IReadOnlyDictionary<string, object> ResourceInitiator =>
+        _eventArgs.Request.AdditionalData.TryGetValue("goog:resourceInitiator", out var value)
+            ? value as IReadOnlyDictionary<string, object>
+            : null;
+
+    public WebDriverBiDi.Network.Initiator Initiator => _eventArgs.Initiator;
 
     private Session Session => _browsingContext.UserContext.Browser.Session;
 
@@ -206,6 +218,9 @@ internal class Request : IDisposable
         _responseContentPromise ??= GetResponseContentInternalAsync();
         return await _responseContentPromise.ConfigureAwait(false);
     }
+
+    private string GetGoogRequestValue(string name) =>
+        _eventArgs.Request.AdditionalData.TryGetValue(name, out var value) ? value as string : null;
 
     private async Task<byte[]> GetRequestContentInternalAsync()
     {

@@ -11,7 +11,7 @@ public class RequestResourceTypeTests : PuppeteerPageBaseTest
         Test,
         PuppeteerTest(
             "requestinterception-experimental.spec",
-            "Request.resourceType",
+            "cooperative request interception Request.resourceType",
             "should work for document type"
         )
     ]
@@ -28,7 +28,7 @@ public class RequestResourceTypeTests : PuppeteerPageBaseTest
         Test,
         PuppeteerTest(
             "requestinterception-experimental.spec",
-            "Request.resourceType",
+            "cooperative request interception Request.resourceType",
             "should work for stylesheets"
         )
     ]

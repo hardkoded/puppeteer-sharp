@@ -266,6 +266,15 @@ namespace PuppeteerSharp
         public bool Pipe { get; set; }
 
         /// <summary>
+        /// The debugging port number to use. Defaults to <c>null</c>, which lets the browser pick a free port.
+        /// </summary>
+        /// <remarks>
+        /// Cannot be used along with <see cref="Pipe"/>; as upstream, Chrome ignores a port of <c>0</c> in pipe mode. It has no effect when <see cref="Args"/> already
+        /// contains a <c>--remote-debugging-</c> argument.
+        /// </remarks>
+        public int? DebuggingPort { get; set; }
+
+        /// <summary>
         /// The protocol to use for browser communication.
         /// Defaults to <see cref="ProtocolType.Cdp"/>. Set to <see cref="ProtocolType.WebdriverBiDi"/> to use WebDriver BiDi.
         /// Firefox always uses WebDriver BiDi regardless of this setting.

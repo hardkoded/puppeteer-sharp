@@ -27,6 +27,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -93,6 +94,48 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     public override bool IsInterceptResolutionHandled { get; protected set; }
 
     /// <summary>
+    /// Gets the type of the resource. It is only available when the browser supports CDP.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
+    public override ResourceType ResourceType
+    {
+        get
+        {
+            if (!BidiPage.BidiBrowser.CdpSupported)
+            {
+                throw new NotSupportedException(
+                    "ResourceType is not supported in WebDriver BiDi without CDP."
+                );
+            }
+
+            var resourceType = _request.ResourceType;
+            return EnumHelper.FromValueString<ResourceType>(
+                string.IsNullOrEmpty(resourceType) ? "other" : resourceType
+            );
+        }
+    }
+
+    /// <summary>
+    /// Gets the post data. It is only available when the browser supports CDP.
+    /// <see cref="FetchPostDataAsync"/> does not need CDP, but not every browser can retrieve request bodies.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The browser does not support CDP, as in Firefox.</exception>
+    public override string PostData
+    {
+        get
+        {
+            if (!BidiPage.BidiBrowser.CdpSupported)
+            {
+                throw new NotSupportedException(
+                    "PostData is not supported in WebDriver BiDi without CDP. Try FetchPostDataAsync instead."
+                );
+            }
+
+            return _request.PostData;
+        }
+    }
+
+    /// <summary>
     /// Not supported in WebDriver BiDi. Unlike the CDP implementation, this getter always throws.
     /// </summary>
     /// <exception cref="NotSupportedException">Always thrown. Initiator requests are not available in WebDriver BiDi.</exception>
@@ -150,18 +193,14 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         BidiHttpRequest redirect = null
     )
     {
-        var isNavigationRequest = bidiRequest.Navigation != null;
         var request = new BidiHttpRequest(bidiRequest, frame, redirect)
         {
             Id = bidiRequest.Id,
             Url = bidiRequest.Url,
             Method = new System.Net.Http.HttpMethod(bidiRequest.Method),
-            IsNavigationRequest = isNavigationRequest,
+            IsNavigationRequest = bidiRequest.Navigation != null,
             HasPostData = bidiRequest.HasPostData,
-            ResourceType = MapDestinationToResourceType(
-                bidiRequest.Destination,
-                isNavigationRequest
-            ),
+            Initiator = ToInitiator(bidiRequest.Initiator, bidiRequest.ResourceInitiator),
         };
         request.Initialize();
         return request;
@@ -355,40 +394,72 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         return bidiHeaders;
     }
 
-    private static string GetReasonPhrase(int statusCode) =>
-        HttpStatusTextHelper.GetStatusText(statusCode);
-
-    private static ResourceType MapDestinationToResourceType(
-        string destination,
-        bool isNavigationRequest
+    private static Initiator ToInitiator(
+        WebDriverBiDi.Network.Initiator initiator,
+        IReadOnlyDictionary<string, object> resourceInitiator
     )
     {
-        // Navigation requests are always Document type
-        if (isNavigationRequest)
-        {
-            return ResourceType.Document;
-        }
+        object url = null;
+        object stack = null;
+        resourceInitiator?.TryGetValue("url", out url);
+        resourceInitiator?.TryGetValue("stack", out stack);
 
-        // Map BiDi destination to ResourceType based on the Fetch spec
-        // https://fetch.spec.whatwg.org/#concept-request-destination
-        return destination switch
+        return new Initiator
         {
-            "document" or "frame" or "iframe" => ResourceType.Document,
-            "style" => ResourceType.StyleSheet,
-            "script" => ResourceType.Script,
-            "image" => ResourceType.Image,
-            "font" => ResourceType.Font,
-            "audio" or "video" => ResourceType.Media,
-            "track" => ResourceType.TextTrack,
-            "manifest" => ResourceType.Manifest,
-            "worker" or "sharedworker" or "serviceworker" => ResourceType.Other,
-            "xslt" => ResourceType.Other,
-            "json" => ResourceType.Fetch,
-            "report" => ResourceType.Ping,
-            "" => ResourceType.Other, // Empty string is for generic requests
-            _ => ResourceType.Other,
+            Type = initiator?.Type switch
+            {
+                WebDriverBiDi.Network.InitiatorType.Parser => InitiatorType.Parser,
+                WebDriverBiDi.Network.InitiatorType.Script => InitiatorType.Script,
+                WebDriverBiDi.Network.InitiatorType.Preflight => InitiatorType.Preflight,
+                _ => InitiatorType.Other,
+            },
+            LineNumber = (int?)initiator?.LineNumber,
+            ColumnNumber = (int?)initiator?.ColumnNumber,
+            RequestId = initiator?.RequestId,
+
+            // The URL and the stack are not specified in BiDi. Chrome adds them.
+            Url = url as string,
+            Stack = ToInitiatorStackTrace(stack),
         };
     }
+
+    private static InitiatorStackTrace ToInitiatorStackTrace(object stack)
+    {
+        if (stack is not IReadOnlyDictionary<string, object> values)
+        {
+            return null;
+        }
+
+        values.TryGetValue("callFrames", out var callFrames);
+        values.TryGetValue("parent", out var parent);
+
+        return new InitiatorStackTrace
+        {
+            CallFrames = (callFrames as IEnumerable<object>)
+                ?.OfType<IReadOnlyDictionary<string, object>>()
+                .Select(ToCallFrame)
+                .ToArray()
+                ?? [],
+            Parent = ToInitiatorStackTrace(parent),
+        };
+    }
+
+    private static CallFrame ToCallFrame(IReadOnlyDictionary<string, object> values)
+    {
+        object Get(string name) => values.TryGetValue(name, out var value) ? value : null;
+
+        return new CallFrame
+        {
+            FunctionName = Get("functionName") as string,
+            ScriptId = Get("scriptId") as string,
+            Url = Get("url") as string,
+            LineNumber = Convert.ToInt32(Get("lineNumber"), CultureInfo.InvariantCulture),
+            ColumnNumber = Convert.ToInt32(Get("columnNumber"), CultureInfo.InvariantCulture),
+        };
+    }
+
+    private static string GetReasonPhrase(int statusCode) =>
+        HttpStatusTextHelper.GetStatusText(statusCode);
 
     private static void HandleError(Exception ex)
     {
