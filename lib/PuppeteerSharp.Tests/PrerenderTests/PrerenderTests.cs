@@ -309,7 +309,14 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
 
         await Page.ClickAsync("button");
+
+        // An ordinary navigation keeps the session, so the identifiers would not collide.
+        var activated = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
         await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+        await activated.Task.WithTimeout();
 
         var newer = await Page.EvaluateFunctionOnNewDocumentAsync("() => globalThis.newer = true");
         Assert.That(newer.Identifier, Is.Not.EqualTo(older.Identifier));
