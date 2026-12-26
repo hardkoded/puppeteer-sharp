@@ -303,6 +303,13 @@ namespace PuppeteerSharp
         }
 
         /// <inheritdoc />
+        internal override void ClosePipes()
+        {
+            _pipeToProcess?.Dispose();
+            _pipeFromProcess?.Dispose();
+        }
+
+        /// <inheritdoc />
         protected override void Dispose(bool disposing)
         {
             if (disposing)

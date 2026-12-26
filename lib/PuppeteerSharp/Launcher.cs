@@ -205,6 +205,8 @@ namespace PuppeteerSharp
                                 {
                                     await cdpProcess.KillAsync().ConfigureAwait(false);
                                 }
+
+                                cdpProcess.ClosePipes();
                             };
 
                             browser = await CdpBrowser
@@ -287,6 +289,7 @@ namespace PuppeteerSharp
             catch (Exception ex)
             {
                 await Process.KillAsync().ConfigureAwait(false);
+                Process.ClosePipes();
                 await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
 
                 // As upstream, a missing executable is not reported as a profile already in use.
@@ -966,6 +969,8 @@ namespace PuppeteerSharp
                 {
                     await process.KillAsync().ConfigureAwait(false);
                 }
+
+                process.ClosePipes();
             }
 
             return await BidiBrowser

@@ -192,6 +192,12 @@ namespace PuppeteerSharp
                 : Task.CompletedTask;
 
         /// <summary>
+        /// Releases this process's ends of the pipes to the browser. Only call it once the browser has
+        /// exited. Node does this by itself for the stdio pipes upstream uses.
+        /// </summary>
+        internal virtual void ClosePipes() { }
+
+        /// <summary>
         /// Recent stderr lines from the browser process, used for launch diagnostics.
         /// </summary>
         /// <returns>A snapshot of the most recent stderr lines.</returns>
