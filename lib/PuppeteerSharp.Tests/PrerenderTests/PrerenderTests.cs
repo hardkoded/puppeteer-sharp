@@ -333,4 +333,69 @@ public class PrerenderTests : PuppeteerPageBaseTest
         await Page.ReloadAsync();
         Assert.That(await Page.EvaluateExpressionAsync<bool>("!!globalThis.older"), Is.False);
     }
+
+    // Not in upstream: upstream does not test events raised while the page activates.
+    [
+        Test,
+        PuppeteerTest(
+            "prerender.spec",
+            "Prerender",
+            "delivers the events raised while the page activates"
+        )
+    ]
+    public async Task DeliversTheEventsRaisedWhileThePageActivates()
+    {
+        // The activated document calls the exposed function as soon as it is installed, which is
+        // before the activation has finished.
+        Server.SetRoute("/prerender/target.html", context =>
+        {
+            context.Response.ContentType = "text/html";
+            return context.Response.WriteAsync(
+                @"<script>
+                    const poll = () => {
+                      if (typeof window.add !== 'function') {
+                        setTimeout(poll, 0);
+                        return;
+                      }
+                      console.log('activating');
+                      setTimeout(() => { throw new Error('activating'); }, 0);
+                      add(1, 2).then(result => window.result = result);
+                    };
+                    poll();
+                  </script>"
+            );
+        });
+        var console = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var error = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.Console += (_, e) => console.TrySetResult(e.Message.Text);
+        Page.PageError += (_, e) => error.TrySetResult(e.Message);
+        var hasHandle = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.ExceptionThrown += (_, e) => hasHandle.TrySetResult(e.Exception.Handle != null);
+        await Page.ExposeFunctionAsync("add", (int a, int b) => a + b);
+        await Page.GoToAsync(TestConstants.ServerUrl + "/prerender/index.html");
+
+        await Task.WhenAll(
+            Server.WaitForRequest("/prerender/target.html"),
+            Page.ClickAsync("button")
+        );
+
+        // An ordinary navigation would not show that the activation delivers the events.
+        var activated = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        Page.MainFrame.FrameSwappedByActivation += (_, _) => activated.TrySetResult(true);
+        await Task.WhenAll(Page.WaitForNavigationAsync(), Page.ClickAsync("a")).WithTimeout();
+        await activated.Task.WithTimeout();
+
+        await Page.WaitForFunctionAsync("() => window.result === 3").WithTimeout();
+        Assert.That(await console.Task.WithTimeout(), Is.EqualTo("activating"));
+        Assert.That(await error.Task.WithTimeout(), Does.Contain("activating"));
+        Assert.That(await hasHandle.Task.WithTimeout(), Is.True);
+    }
 }

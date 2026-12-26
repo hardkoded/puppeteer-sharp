@@ -120,6 +120,7 @@ public class CdpPage : Page
         );
 
         SetupPrimaryTargetListeners();
+        PrimaryTargetClient.Ready += OnAttachedToTarget;
         AttachExistingTargets();
         CloseIfTabUnloadedWithoutPage();
 
@@ -1092,7 +1093,6 @@ public class CdpPage : Page
 
     private void SetupPrimaryTargetListeners()
     {
-        PrimaryTargetClient.Ready += OnAttachedToTarget;
         PrimaryTargetClient.MessageReceived += Client_MessageReceived;
     }
 
@@ -1216,8 +1216,31 @@ public class CdpPage : Page
                     var exceptionDetails = e
                         .MessageData.ToObject<RuntimeExceptionThrownResponse>()
                         .ExceptionDetails;
-                    HandleException(exceptionDetails);
-                    HandleMainTargetException(exceptionDetails);
+
+                    // The session that raised it: an activation can replace it while the event waits.
+                    var exceptionClient = Client;
+
+                    void HandleExceptionThrown()
+                    {
+                        HandleException(exceptionDetails);
+                        HandleMainTargetException(exceptionDetails, exceptionClient);
+                    }
+
+                    if (exceptionDetails.ExecutionContextId is not { } exceptionContextId)
+                    {
+                        HandleExceptionThrown();
+                        break;
+                    }
+
+                    // The handle of the thrown value needs its execution context, which may not be
+                    // registered yet while a prerendered page activates.
+                    await FrameManager
+                        .RunWithExecutionContextAsync(exceptionContextId, exceptionClient, () =>
+                        {
+                            HandleExceptionThrown();
+                            return Task.CompletedTask;
+                        })
+                        .ConfigureAwait(false);
                     break;
                 case "Inspector.targetCrashed":
                     OnTargetCrashed();
@@ -1269,8 +1292,16 @@ public class CdpPage : Page
             Tracing.UpdateClient(Client);
             Coverage.UpdateClient(Client);
             _webMcp.UpdateClient(Client);
-            await FrameManager.SwapFrameTreeAsync(Client).ConfigureAwait(false);
+
+            // Deliberately before the swap, unlike upstream. The new document can raise events
+            // while the swap initializes the session, and nothing else receives them. Upstream gets
+            // the binding and console calls from its execution contexts, which exist by then.
             SetupPrimaryTargetListeners();
+            await FrameManager.SwapFrameTreeAsync(Client).ConfigureAwait(false);
+
+            // After the swap, as upstream does: a WorkerCreated listener that throws during the
+            // swap would reach the target manager and close the connection.
+            newSession.Ready += OnAttachedToTarget;
             AttachExistingTargets();
         }
         catch (Exception ex)
@@ -1473,7 +1504,10 @@ public class CdpPage : Page
     private void EmitMetrics(PerformanceMetricsResponse metrics) =>
         OnMetrics(new MetricEventArgs(metrics.Title, BuildMetricsObject(metrics.Metrics)));
 
-    private void HandleMainTargetException(EvaluateExceptionResponseDetails details)
+    private void HandleMainTargetException(
+        EvaluateExceptionResponseDetails details,
+        CDPSession session
+    )
     {
         if (!HasExceptionThrownListeners)
         {
@@ -1481,7 +1515,7 @@ public class CdpPage : Page
             if (details.Exception != null)
             {
                 _ = RemoteObjectHelper.ReleaseObjectAsync(
-                    PrimaryTargetClient,
+                    session,
                     CdpRemoteException.ToRemoteObject(details.Exception),
                     _logger
                 );
@@ -1490,7 +1524,7 @@ public class CdpPage : Page
             return;
         }
 
-        var handle = CreateExceptionHandle(details);
+        var handle = CreateExceptionHandle(details, session);
         try
         {
             var exception = CdpRemoteException.Create(details, handle);
@@ -1506,7 +1540,10 @@ public class CdpPage : Page
         }
     }
 
-    private IJSHandle CreateExceptionHandle(EvaluateExceptionResponseDetails details)
+    private IJSHandle CreateExceptionHandle(
+        EvaluateExceptionResponseDetails details,
+        CDPSession session
+    )
     {
         if (string.IsNullOrEmpty(details.Exception?.ObjectId))
         {
@@ -1515,10 +1552,7 @@ public class CdpPage : Page
 
         var remoteObject = CdpRemoteException.ToRemoteObject(details.Exception);
         var context = details.ExecutionContextId.HasValue
-            ? FrameManager.GetExecutionContextById(
-                details.ExecutionContextId.Value,
-                PrimaryTargetClient
-            )
+            ? FrameManager.GetExecutionContextById(details.ExecutionContextId.Value, session)
             : null;
 
         if (context != null)
@@ -1527,7 +1561,7 @@ public class CdpPage : Page
         }
 
         // We cannot bind the handle to a realm, but the remote object must still be released to avoid leaking it.
-        _ = RemoteObjectHelper.ReleaseObjectAsync(PrimaryTargetClient, remoteObject, _logger);
+        _ = RemoteObjectHelper.ReleaseObjectAsync(session, remoteObject, _logger);
         return null;
     }
 
