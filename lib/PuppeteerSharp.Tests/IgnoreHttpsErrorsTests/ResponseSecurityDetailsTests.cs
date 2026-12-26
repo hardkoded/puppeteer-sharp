@@ -3,7 +3,6 @@ using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Connections.Features;
 using NUnit.Framework;
-using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 
 namespace PuppeteerSharp.Tests.IgnoreHttpsErrorsTests
@@ -61,32 +60,35 @@ namespace PuppeteerSharp.Tests.IgnoreHttpsErrorsTests
                 "Network redirects should report SecurityDetails"
             )
         ]
-        [Ignore("This is super flaky")]
         public async Task NetworkRedirectsShouldReportSecurityDetails()
         {
-            var responses = new List<IResponse>();
             HttpsServer.SetRedirect("/plzredirect", "/empty.html");
-
-            Page.Response += (_, e) => responses.Add(e.Response);
-
-            var requestTask = HttpsServer.WaitForRequest("/empty.html", request =>
-                request?.HttpContext?.Features?.Get<ITlsHandshakeFeature>()?.Protocol
-            );
-            var responseTask = Page.GoToAsync(TestConstants.HttpsPrefix + "/plzredirect");
-
-            await Task.WhenAll(requestTask, responseTask).WithTimeout();
-
-            var response = responseTask.Result;
-
-            Assert.Multiple(() =>
+            var responses = new List<IResponse>();
+            Page.Response += (_, e) =>
             {
-                Assert.That(responses, Has.Count.EqualTo(2));
-                Assert.That(responses[0].Status, Is.EqualTo(HttpStatusCode.Found));
-                Assert.That(
-                    TestUtils.CurateProtocol(response.SecurityDetails.Protocol),
-                    Is.EqualTo(TestUtils.CurateProtocol(requestTask.Result.ToString()))
-                );
-            });
+                // Chrome asks for the favicon after the load event. On a cold .NET process,
+                // that response can arrive before GoToAsync returns.
+                if (!TestUtils.IsFavicon(e.Response.Request))
+                {
+                    responses.Add(e.Response);
+                }
+            };
+
+            var requestTask = HttpsServer.WaitForRequest("/plzredirect", request =>
+                request.HttpContext.Features.Get<ITlsHandshakeFeature>().Protocol
+            );
+            await Task.WhenAll(
+                requestTask,
+                Page.GoToAsync(TestConstants.HttpsPrefix + "/plzredirect")
+            );
+
+            Assert.That(responses, Has.Count.EqualTo(2));
+            Assert.That(responses[0].Status, Is.EqualTo(HttpStatusCode.Found));
+            var securityDetails = responses[0].SecurityDetails;
+            Assert.That(
+                TestUtils.CurateProtocol(securityDetails.Protocol),
+                Is.EqualTo(TestUtils.CurateProtocol(requestTask.Result.ToString()))
+            );
         }
     }
 }
