@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Cdp;
@@ -165,19 +166,26 @@ namespace PuppeteerSharp.Tests.CDPSessionTests
         public async Task ShouldNotReportCreatedTargetsForCustomCDPSessions()
         {
             var called = 0;
-            async void EventHandler(object sender, TargetChangedArgs e)
+            async Task OnTargetCreatedAsync(ITarget target)
             {
-                called++;
-                if (called > 1)
+                if (Interlocked.Increment(ref called) > 1)
                 {
-                    throw new Exception("Too many targets created");
+                    throw new PuppeteerException("Too many targets created");
                 }
 
-                await e.Target.CreateCDPSessionAsync();
+                await target.CreateCDPSessionAsync();
             }
-            Page.BrowserContext.TargetCreated += EventHandler;
-            await using var page = await Browser.NewPageAsync();
-            Page.BrowserContext.TargetCreated -= EventHandler;
+
+            // A new page reports two targets, its tab and its page, so the handler throws for the
+            // second one. Upstream's async listener turns that into a rejected promise that nothing
+            // observes. Discarding the task does the same; an async void handler would crash the
+            // test host.
+            void EventHandler(object sender, TargetChangedArgs e) =>
+                _ = OnTargetCreatedAsync(e.Target);
+
+            Context.TargetCreated += EventHandler;
+            await Context.NewPageAsync();
+            Context.TargetCreated -= EventHandler;
         }
 
         [
