@@ -1211,10 +1211,12 @@ namespace PuppeteerSharp.Cdp
                             {
                                 await action(cdpFrame).ConfigureAwait(false);
                             }
-                            catch (Exception ex) when (isOopFrame && IsSessionGoneError(ex))
+                            catch (Exception ex)
+                                when (cdpFrame.Detached || (isOopFrame && IsSessionGoneError(ex)))
                             {
                                 // Only an out-of-process frame has a session of its own to lose.
-                                // Losing it mid-call must not fail the whole fan-out.
+                                // Losing it mid-call, or detaching the frame after GetFrames()
+                                // listed it, must not fail the whole fan-out.
                             }
                         })
                 )
