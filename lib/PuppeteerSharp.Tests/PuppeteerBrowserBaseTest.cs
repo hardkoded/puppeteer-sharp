@@ -35,19 +35,24 @@ namespace PuppeteerSharp.Tests
             var hookTimeout = AdjustBrowserLaunchTimeout(options);
 
             // Not LaunchAsync of the base class, which closes the browser after the test.
-            _launch ??= Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
+            var launch = _launch ??= Puppeteer.LaunchAsync(options, TestConstants.LoggerFactory);
 
             return RunHookAsync(
                 async () =>
                 {
                     try
                     {
-                        Browser = await _launch;
+                        Browser = await launch;
                     }
                     catch
                     {
-                        // The next test launches again.
-                        _launch = null;
+                        // The next test launches again. A hook which timed out can get here
+                        // late, so it must not drop a newer launch.
+                        if (_launch == launch)
+                        {
+                            _launch = null;
+                        }
+
                         throw;
                     }
                 },
