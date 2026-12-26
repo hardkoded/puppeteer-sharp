@@ -78,6 +78,14 @@ namespace PuppeteerSharp
             {
                 if (options.Pipe)
                 {
+                    // Upstream reports the debugging port before it rejects the pipe.
+                    if (options.DebuggingPort != null)
+                    {
+                        throw new PuppeteerException(
+                            "Browser should be launched with either pipe or debugging port - not both."
+                        );
+                    }
+
                     throw new ArgumentException("Pipe transport is not supported for Firefox.");
                 }
 
@@ -265,7 +273,7 @@ namespace PuppeteerSharp
                     connection?.Dispose();
                     browser?.Dispose();
 
-                    var userDataDir = options.UserDataDir ?? Process.TempUserDataDir?.Path;
+                    var userDataDir = Process.UserDataDir;
                     if (userDataDir != null)
                     {
                         // Pipe mode does not wait on the DevTools endpoint, so stderr
@@ -284,8 +292,9 @@ namespace PuppeteerSharp
                 await Process.KillAsync().ConfigureAwait(false);
                 await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
 
-                var userDataDir = options.UserDataDir ?? Process.TempUserDataDir?.Path;
-                if (userDataDir != null)
+                // As upstream, a missing executable is not reported as a profile already in use.
+                var userDataDir = Process.UserDataDir;
+                if (userDataDir != null && File.Exists(executable))
                 {
                     ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
                 }
