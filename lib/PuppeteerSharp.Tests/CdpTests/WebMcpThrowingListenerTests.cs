@@ -13,7 +13,14 @@ public class WebMcpThrowingListenerTests : PuppeteerBaseTest
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
-    [Test]
+    [
+        Test,
+        PuppeteerTest(
+            "webmcp.spec",
+            "Page.webmcp",
+            "should keep the session when a toolsremoved listener throws"
+        )
+    ]
     public async Task ShouldKeepTheSessionWhenAToolsRemovedHandlerThrows()
     {
         await using var browser = await LaunchAsync(
