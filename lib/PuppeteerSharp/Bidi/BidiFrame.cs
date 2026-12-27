@@ -1033,6 +1033,17 @@ public class BidiFrame : Frame
         request.Error += OnError;
         request.Redirect += OnRedirect;
 
+        // The request events come from the connection thread, so the request can finish between the checks
+        // above and the subscriptions. Upstream is single-threaded.
+        if (request.Response != null || request.HasError)
+        {
+            successTcs.TrySetResult(true);
+        }
+        else if (request.LastRedirect is { } redirect)
+        {
+            redirectTcs.TrySetResult(redirect);
+        }
+
         using var registration = cancellationToken.Register(() =>
             cancellationTcs.TrySetCanceled(cancellationToken)
         );

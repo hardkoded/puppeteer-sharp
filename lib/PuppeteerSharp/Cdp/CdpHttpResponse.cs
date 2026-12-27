@@ -93,6 +93,14 @@ public partial class CdpHttpResponse : Response<CdpHttpRequest>
                     ? Convert.FromBase64String(response.Body)
                     : Encoding.UTF8.GetBytes(response.Body);
             }
+            catch (MessageException ex)
+                when (ex.Message.Contains("No resource with given identifier found"))
+            {
+                throw new BufferException(
+                    "Could not load response body for this request. This might happen if the request is a preflight request.",
+                    ex
+                );
+            }
             catch (Exception ex)
             {
                 throw new BufferException("Unable to get response body", ex);
