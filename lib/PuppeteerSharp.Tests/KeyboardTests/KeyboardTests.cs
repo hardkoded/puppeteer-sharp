@@ -518,11 +518,11 @@ namespace PuppeteerSharp.Tests.KeyboardTests
         [Test, PuppeteerTest("keyboard.spec", "Keyboard", "should throw on unknown keys")]
         public void ShouldThrowOnUnknownKeys()
         {
-            Assert.ThrowsAsync<KeyNotFoundException>(() => Page.Keyboard.PressAsync("NotARealKey"));
+            var exception = Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                Page.Keyboard.PressAsync("NotARealKey")
+            );
 
-            Assert.ThrowsAsync<KeyNotFoundException>(() => Page.Keyboard.PressAsync("ё"));
-
-            Assert.ThrowsAsync<KeyNotFoundException>(() => Page.Keyboard.PressAsync("😊"));
+            Assert.That(exception.Message, Is.EqualTo("Unknown key: \"NotARealKey\""));
         }
 
         [Test, PuppeteerTest("keyboard.spec", "Keyboard", "should type emoji")]

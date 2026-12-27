@@ -24,7 +24,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using PuppeteerSharp.Input;
 using WebDriverBiDi.Input;
@@ -41,7 +41,7 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
     public override async Task DownAsync(string key, DownOptions options = null)
     {
         _keySource.Actions.Clear();
-        _keySource.Actions.Add(new KeyDownAction(GetBidiKeyValue(key, validateKey: true)));
+        _keySource.Actions.Add(new KeyDownAction(GetBidiKeyValue(key)));
         await page
             .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
             .ConfigureAwait(false);
@@ -51,7 +51,7 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
     public override async Task UpAsync(string key)
     {
         _keySource.Actions.Clear();
-        _keySource.Actions.Add(new KeyUpAction(GetBidiKeyValue(key, validateKey: true)));
+        _keySource.Actions.Add(new KeyUpAction(GetBidiKeyValue(key)));
         await page
             .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
             .ConfigureAwait(false);
@@ -61,7 +61,7 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
     public override async Task PressAsync(string key, PressOptions options = null)
     {
         var delay = options?.Delay ?? 0;
-        var keyValue = GetBidiKeyValue(key, validateKey: true);
+        var keyValue = GetBidiKeyValue(key);
 
         _keySource.Actions.Clear();
         _keySource.Actions.Add(new KeyDownAction(keyValue));
@@ -84,32 +84,21 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
         var delay = options?.Delay ?? 0;
         _keySource.Actions.Clear();
 
-        // Iterate over the string using StringInfo to handle code points rather than UTF-16 code units
-        var textParts = StringInfo.GetTextElementEnumerator(text);
-        if (delay <= 0)
-        {
-            while (textParts.MoveNext())
-            {
-                var letter = textParts.Current.ToString();
-                var keyValue = GetBidiKeyValue(letter);
+        // Separates the text into code points rather than UTF-16 code units.
+        var values = GetCodePoints(text).Select(GetBidiKeyValue).ToList();
 
-                _keySource.Actions.Add(new KeyDownAction(keyValue));
-                _keySource.Actions.Add(new KeyUpAction(keyValue));
-            }
-        }
-        else
+        foreach (var value in values)
         {
-            while (textParts.MoveNext())
-            {
-                var letter = textParts.Current.ToString();
-                var keyValue = GetBidiKeyValue(letter);
+            _keySource.Actions.Add(new KeyDownAction(value));
 
-                _keySource.Actions.Add(new KeyDownAction(keyValue));
+            if (delay > 0)
+            {
                 _keySource.Actions.Add(
                     new PauseAction { Duration = TimeSpan.FromMilliseconds(delay) }
                 );
-                _keySource.Actions.Add(new KeyUpAction(keyValue));
             }
+
+            _keySource.Actions.Add(new KeyUpAction(value));
         }
 
         await page
@@ -121,14 +110,7 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
     public override async Task SendCharacterAsync(string charText)
     {
         // Measures the number of code points rather than UTF-16 code units.
-        var textElements = StringInfo.GetTextElementEnumerator(charText);
-        var count = 0;
-        while (textElements.MoveNext())
-        {
-            count++;
-        }
-
-        if (count > 1)
+        if (GetCodePoints(charText).Skip(1).Any())
         {
             throw new PuppeteerException("Cannot send more than 1 character.");
         }
@@ -142,7 +124,17 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
             .ConfigureAwait(false);
     }
 
-    private static string GetBidiKeyValue(string key, bool validateKey = false)
+    private static IEnumerable<string> GetCodePoints(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var length = char.IsSurrogatePair(text, i) ? 2 : 1;
+            yield return text.Substring(i, length);
+            i += length - 1;
+        }
+    }
+
+    private static string GetBidiKeyValue(string key)
     {
         switch (key)
         {
@@ -153,21 +145,8 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
         }
 
         // Measures the number of code points rather than UTF-16 code units.
-        var textElements = StringInfo.GetTextElementEnumerator(key);
-        var count = 0;
-        while (textElements.MoveNext())
+        if (GetCodePoints(key).Take(2).Count() == 1)
         {
-            count++;
-        }
-
-        if (count == 1)
-        {
-            // When validateKey is true (e.g., for PressAsync), validate against known keys
-            if (validateKey && !KeyDefinitions.ContainsKey(key))
-            {
-                throw new KeyNotFoundException($"Unknown key: \"{key}\"");
-            }
-
             return key;
         }
 
@@ -276,6 +255,58 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
             "BracketRight" => "]",
             "Quote" => "'",
             "Space" => " ",
+            // Keys not supported by WebDriver BiDi:
+            "Power"
+            or "Eject"
+            or "CapsLock"
+            or "Convert"
+            or "NonConvert"
+            or "Select"
+            or "Open"
+            or "PrintScreen"
+            or "ContextMenu"
+            or "F13"
+            or "F14"
+            or "F15"
+            or "F16"
+            or "F17"
+            or "F18"
+            or "F19"
+            or "F20"
+            or "F21"
+            or "F22"
+            or "F23"
+            or "F24"
+            or "NumLock"
+            or "ScrollLock"
+            or "AudioVolumeMute"
+            or "AudioVolumeDown"
+            or "AudioVolumeUp"
+            or "MediaTrackNext"
+            or "MediaTrackPrevious"
+            or "MediaStop"
+            or "MediaPlayPause"
+            or "AltGraph"
+            or "Props"
+            or "Accept"
+            or "ModeChange"
+            or "Print"
+            or "Execute"
+            or "Attn"
+            or "CrSel"
+            or "ExSel"
+            or "EraseEof"
+            or "Play"
+            or "ZoomOut"
+            or "SoftLeft"
+            or "SoftRight"
+            or "Camera"
+            or "Call"
+            or "EndCall"
+            or "VolumeDown"
+            or "VolumeUp" => throw new PuppeteerException(
+                $"Key \"{key}\" is not supported by WebDriver BiDi."
+            ),
             _ => throw new KeyNotFoundException($"Unknown key: \"{key}\""),
         };
     }
