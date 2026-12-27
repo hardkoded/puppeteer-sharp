@@ -559,6 +559,40 @@ namespace PuppeteerSharp.Tests.MouseTests
 
         [
             Test,
+            PuppeteerTest("mouse.spec", "Mouse", "should not truncate the points of a stepped move")
+        ]
+        public async Task ShouldNotTruncateThePointsOfASteppedMove()
+        {
+            await Page.Mouse.MoveAsync(0, 0);
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                globalThis.points = [];
+                window.addEventListener('pointermove', event => {
+                    globalThis.points.push([event.clientX, event.clientY]);
+                });
+            }"
+            );
+            await Page.Mouse.MoveAsync(10, 7, new MoveOptions { Steps = 4 });
+
+            // Chrome reports the fractions in pointer events. Firefox rounds them.
+            var expected = TestConstants.IsChrome
+                ? new[]
+                {
+                    new[] { 2.5m, 1.75m },
+                    new[] { 5m, 3.5m },
+                    new[] { 7.5m, 5.25m },
+                    new[] { 10m, 7m },
+                }
+                : new[] { new[] { 3m, 2m }, new[] { 5m, 4m }, new[] { 8m, 5m }, new[] { 10m, 7m } };
+
+            Assert.That(
+                await Page.EvaluateExpressionAsync<decimal[][]>("points"),
+                Is.EqualTo(expected)
+            );
+        }
+
+        [
+            Test,
             PuppeteerTest(
                 "mouse.spec",
                 "Mouse",

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Media;
 using PuppeteerSharp.Nunit;
+using SixLabors.ImageSharp;
 
 namespace PuppeteerSharp.Tests.ScreenshotTests
 {
@@ -93,6 +94,37 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 ScreenshotHelper.PixelMatch("screenshot-clip-rect.png", screenshot),
                 Is.True
             );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "Screenshots Page.screenshot",
+                "should round halves of the clip as Math.round"
+            )
+        ]
+        public async Task ShouldRoundHalvesOfTheClipAsMathRound()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var screenshot = await page.ScreenshotDataAsync(
+                new ScreenshotOptions
+                {
+                    Clip = new Clip
+                    {
+                        X = -0.5m,
+                        Y = 0,
+                        Width = 10,
+                        Height = 10,
+                    },
+                }
+            );
+
+            // x rounds to -0, so the width is round(10 - 0.5 - 0).
+            using var image = Image.Load(screenshot);
+            Assert.That((image.Width, image.Height), Is.EqualTo((10, 10)));
         }
 
         [Test, PuppeteerTest("screenshot.spec", "Screenshots Cdp", "should use scale for clip")]

@@ -76,7 +76,7 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var from = _state.Position;
-            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
+            var to = new Point { X = MathHelper.RoundHalfUp(x), Y = MathHelper.RoundHalfUp(y) };
 
             var steps = Math.Max(1, options?.Steps ?? 1);
 
@@ -89,8 +89,8 @@ internal class BidiMouse(BidiPage page) : Mouse
                         ? to
                         : new Point
                         {
-                            X = (long)(from.X + ((to.X - from.X) * (i / (decimal)steps))),
-                            Y = (long)(from.Y + ((to.Y - from.Y) * (i / (decimal)steps))),
+                            X = from.X + ((to.X - from.X) * (i / (decimal)steps)),
+                            Y = from.Y + ((to.Y - from.Y) * (i / (decimal)steps)),
                         };
                 await MovePointerAsync(point).ConfigureAwait(false);
             }
@@ -160,9 +160,9 @@ internal class BidiMouse(BidiPage page) : Mouse
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
+            var to = new Point { X = MathHelper.RoundHalfUp(x), Y = MathHelper.RoundHalfUp(y) };
             var mouseSource = new PointerSourceActions(InputId.Mouse);
-            mouseSource.Actions.Add(new PointerMoveAction { X = (long)to.X, Y = (long)to.Y });
+            mouseSource.Actions.Add(new PointerMoveAction { X = (double)to.X, Y = (double)to.Y });
 
             var pointerDownAction = new PointerDownAction(
                 GetBidiButton(options?.Button ?? MouseButton.Left)
@@ -206,14 +206,11 @@ internal class BidiMouse(BidiPage page) : Mouse
         }
     }
 
-    // Upstream's Math.round rounds halves up, but Math.Round rounds them to even.
-    private static decimal RoundHalfUp(decimal value) => Math.Floor(value + 0.5m);
-
     private Task MovePointerAsync(Point position)
     {
         var mouseSource = new PointerSourceActions(InputId.Mouse);
         mouseSource.Actions.Add(
-            new PointerMoveAction { X = (long)position.X, Y = (long)position.Y }
+            new PointerMoveAction { X = (double)position.X, Y = (double)position.Y }
         );
 
         return _state.WithTransactionAsync(updateState =>

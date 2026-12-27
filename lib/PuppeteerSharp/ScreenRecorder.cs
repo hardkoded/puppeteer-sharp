@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using PuppeteerSharp.Helpers;
 
 namespace PuppeteerSharp
 {
@@ -225,7 +226,7 @@ namespace PuppeteerSharp
                     {
                         var elapsed =
                             (Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency) - lastWallTime;
-                        var padFrames = Math.Max(1, (int)Math.Round(_fps * elapsed));
+                        var padFrames = Math.Max(1, (int)MathHelper.RoundHalfUp(_fps * elapsed));
                         for (var i = 0; i < padFrames; i++)
                         {
                             await WriteFrameAsync(buffer).ConfigureAwait(false);
@@ -288,8 +289,8 @@ namespace PuppeteerSharp
             int fps
         )
         {
-            var end = (int)Math.Round((timestamp - startTimestamp) * fps);
-            var start = (int)Math.Round((previousTimestamp - startTimestamp) * fps);
+            var end = (int)MathHelper.RoundHalfUp((timestamp - startTimestamp) * fps);
+            var start = (int)MathHelper.RoundHalfUp((previousTimestamp - startTimestamp) * fps);
             return Math.Max(0, end - start);
         }
 

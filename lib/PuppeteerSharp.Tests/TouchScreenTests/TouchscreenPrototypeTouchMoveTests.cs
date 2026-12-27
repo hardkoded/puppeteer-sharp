@@ -21,6 +21,7 @@
 //  * SOFTWARE.
 
 using System;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -1071,5 +1072,29 @@ public class TouchscreenPrototypeTouchMoveTests : PuppeteerPageBaseTest
                 )
             )
         );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "touchscreen.spec",
+            "Touchscreen Touchscreen.prototype.touchMove",
+            "should round halves as Math.round"
+        )
+    ]
+    public async Task ShouldRoundHalvesAsMathRound()
+    {
+        await Page.GoToAsync(TestConstants.ServerUrl + "/input/touchscreen.html");
+
+        await Page.Touchscreen.TouchStartAsync(-0.5m, 2.5m);
+        await Page.Touchscreen.TouchMoveAsync(-0.5m, 60.5m);
+
+        var result = await Page.EvaluateExpressionAsync<TouchEvent[]>("allEvents");
+        var points = result
+            .Where(e => e.Type is "touchstart" or "touchmove")
+            .Select(e => (e.ChangedTouches[0].ClientX, e.ChangedTouches[0].ClientY))
+            .ToArray();
+
+        Assert.That(points, Is.EqualTo(new[] { (0, 3), (0, 61) }));
     }
 }

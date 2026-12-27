@@ -256,5 +256,16 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                 Page.ScreencastAsync(new ScreencastOptions { FfmpegPath = "non-existent-path" })
             );
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screencast.spec",
+                "Screencasts countFrames",
+                "should round a frame position just under a half down"
+            )
+        ]
+        public void ShouldRoundAFramePositionJustUnderAHalfDown() =>
+            Assert.That(ScreenRecorder.CountFrames(0, 0, 0.49999999999999994, 1), Is.Zero);
     }
 }

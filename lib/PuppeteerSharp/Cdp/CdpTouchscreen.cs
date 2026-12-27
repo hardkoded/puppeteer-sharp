@@ -22,6 +22,7 @@
 
 using System;
 using System.Threading.Tasks;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Input;
 
 namespace PuppeteerSharp.Cdp;
@@ -45,8 +46,8 @@ public class CdpTouchscreen : Touchscreen
         var id = GenerateId();
         var touchPoint = new TouchPoint
         {
-            X = Math.Round(x, MidpointRounding.AwayFromZero),
-            Y = Math.Round(y, MidpointRounding.AwayFromZero),
+            X = MathHelper.RoundHalfUp(x),
+            Y = MathHelper.RoundHalfUp(y),
             RadiusX = 0.5m,
             RadiusY = 0.5m,
             Force = 0.5m,

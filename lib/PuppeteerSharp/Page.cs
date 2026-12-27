@@ -1612,15 +1612,15 @@ namespace PuppeteerSharp
 
         private Clip RoundRectangle(Clip clip)
         {
-            var x = Math.Round(clip.X, MidpointRounding.AwayFromZero);
-            var y = Math.Round(clip.Y, MidpointRounding.AwayFromZero);
+            var x = MathHelper.RoundHalfUp(clip.X);
+            var y = MathHelper.RoundHalfUp(clip.Y);
 
             return new Clip
             {
                 X = x,
                 Y = y,
-                Width = Math.Round(clip.Width + clip.X - x, MidpointRounding.AwayFromZero),
-                Height = Math.Round(clip.Height + clip.Y - y, MidpointRounding.AwayFromZero),
+                Width = MathHelper.RoundHalfUp(clip.Width + clip.X - x),
+                Height = MathHelper.RoundHalfUp(clip.Height + clip.Y - y),
                 Scale = clip.Scale,
             };
         }
