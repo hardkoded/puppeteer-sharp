@@ -154,9 +154,6 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
     internal static AsyncDictionaryHelper<Request, BidiHttpRequest> Requests { get; } =
         new("Request {0} not found");
 
-    /// <summary>Guards the creation of the response.</summary>
-    internal object ResponseLock { get; } = new();
-
     internal BidiPage BidiPage => (BidiPage)Frame.Page;
 
     internal WebDriverBiDi.Network.FetchTimingInfo Timings => _request.Timings;

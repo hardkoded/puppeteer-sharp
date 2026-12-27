@@ -164,23 +164,15 @@ public class BidiHttpResponse : Response<BidiHttpRequest>
         bool cdpSupported
     )
     {
-        BidiHttpResponse response;
-
-        // The request events and the navigation wait run on different threads, so the response is created and
-        // stored in one step. Otherwise both could create one and report it. Upstream is single-threaded.
-        lock (request.ResponseLock)
+        var existingResponse = request.Response;
+        if (existingResponse != null)
         {
-            if (request.Response is { } existingResponse)
-            {
-                // Update existing response data with up-to-date data.
-                existingResponse._data = data;
-                return existingResponse;
-            }
-
-            response = new BidiHttpResponse(data, request, cdpSupported);
-            request.Response = response;
+            // Update existing response data with up-to-date data.
+            existingResponse._data = data;
+            return existingResponse;
         }
 
+        var response = new BidiHttpResponse(data, request, cdpSupported);
         response.Initialize();
         return response;
     }
