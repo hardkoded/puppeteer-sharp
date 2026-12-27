@@ -115,7 +115,15 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                 await using (var browser = await LaunchAsync(options))
                 {
                     var page = await browser.NewPageAsync();
-                    var recorder = await page.ScreencastAsync(
+
+                    // The red block is the crop region, so it fills the video only if the
+                    // origin is scaled too.
+                    await page.SetContentAsync(
+                        "<input><div style='position:fixed;left:50px;top:90px;"
+                            + "width:100px;height:60px;background:red'></div>"
+                    );
+
+                    await using var recorder = await page.ScreencastAsync(
                         new ScreencastOptions
                         {
                             Path = filePath,
@@ -123,24 +131,29 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                         }
                     );
 
-                    await page.GoToAsync("data:text/html,<input>");
-                    var input = await page.WaitForSelectorAsync("input");
-                    await input.TypeAsync("ab", new TypeOptions { Delay = 100 });
-
+                    await page.TypeAsync("input", "ab", new TypeOptions { Delay = 100 });
                     await recorder.StopAsync();
                 }
 
-                // With no output file, ffmpeg only describes the input, and writes that to stderr.
                 using var ffmpeg = Process.Start(
-                    new ProcessStartInfo("ffmpeg", $"-hide_banner -i \"{filePath}\"")
+                    new ProcessStartInfo(
+                        "ffmpeg",
+                        $"-loglevel error -i \"{filePath}\" -frames:v 1 -f rawvideo -pix_fmt rgb24 pipe:1"
+                    )
                     {
                         UseShellExecute = false,
-                        RedirectStandardError = true,
+                        RedirectStandardOutput = true,
                     }
                 );
-                var description = await ffmpeg.StandardError.ReadToEndAsync();
+                using var frame = new MemoryStream();
+                await ffmpeg.StandardOutput.BaseStream.CopyToAsync(frame);
+                var pixels = frame.ToArray();
 
-                Assert.That(description, Does.Contain("200x120"));
+                // 200x120 pixels of 3 bytes each.
+                Assert.That(pixels, Has.Length.EqualTo(200 * 120 * 3));
+                Assert.That(pixels[0], Is.GreaterThan(200));
+                Assert.That(pixels[1], Is.LessThan(60));
+                Assert.That(pixels[2], Is.LessThan(60));
             }
             finally
             {
