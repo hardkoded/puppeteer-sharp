@@ -91,13 +91,10 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
                 ? client.SendAsync("DeviceAccess.enable")
                 : Task.CompletedTask;
 
-            // The wait can end first. A later failure of the command must not go unobserved.
-            _ = enableTask.ContinueWith(
-                t => _ = t.Exception,
-                CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted,
-                TaskScheduler.Default
-            );
+            // Either task can still be running when the other ends the wait. A later failure
+            // must not go unobserved.
+            ObserveFault(task);
+            ObserveFault(enableTask);
 
             await new[] { task, enableTask }.WhenAllFailFast().ConfigureAwait(false);
 
@@ -114,6 +111,14 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
             deferred.TrySetCanceled();
         }
     }
+
+    private static void ObserveFault(Task task) =>
+        _ = task.ContinueWith(
+            t => _ = t.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default
+        );
 
     private void OnMessageReceived(object sender, MessageEventArgs e)
     {
