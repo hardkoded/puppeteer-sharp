@@ -71,6 +71,58 @@ namespace PuppeteerSharp.Tests.LauncherTests
             await launcher.Stop.WaitAsync(_stopTimeout);
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should fail a stopped start when the endpoint is already known"
+            )
+        ]
+        public async Task ShouldFailAStoppedStartWhenTheEndpointIsAlreadyKnown()
+        {
+            Task stop = null;
+            var launcher = new StoppingLauncher(process =>
+            {
+                stop = process.KillAsync();
+
+                // As when the browser prints the endpoint before the start sees the stop.
+                process.StartCompletionSource.TrySetResult("ws://127.0.0.1:1/devtools/browser/x");
+                return stop;
+            });
+
+            var exception = Assert.ThrowsAsync<ProcessException>(() =>
+                LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
+            );
+
+            Assert.That(exception!.Message, Does.Contain("stopped while it was starting"));
+            await stop.WaitAsync(_stopTimeout);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should stop the browser when the start fails after the process was created"
+            )
+        ]
+        public void ShouldStopTheBrowserWhenTheStartFailsAfterTheProcessWasCreated()
+        {
+            // Without a redirected stderr, the read that follows Process.Start() throws.
+            var launcher = new StoppingLauncher(process =>
+            {
+                process.Process.StartInfo.RedirectStandardError = false;
+                return Task.CompletedTask;
+            });
+
+            Assert.ThrowsAsync<ProcessException>(() =>
+                LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
+            );
+
+            Assert.That(launcher.Process.Process.HasExited, Is.True);
+        }
+
         private async Task AssertStoppedWhileStartingAsync<TException>(
             Func<LauncherBase, Task> stop
         )

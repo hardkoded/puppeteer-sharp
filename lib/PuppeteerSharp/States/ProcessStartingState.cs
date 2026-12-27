@@ -111,9 +111,11 @@ namespace PuppeteerSharp.States
             CancellationTokenSource cts = null;
             try
             {
+                var processCreated = false;
                 try
                 {
                     p.Process.Start();
+                    processCreated = true;
 
                     // Always begin reading stderr so ProcessSingleton / Missing X server
                     // diagnostics are available, including when Pipe=true. Start reading
@@ -127,8 +129,18 @@ namespace PuppeteerSharp.States
                 }
                 catch (Exception ex)
                 {
-                    Kill(p);
-                    EnterExited(p);
+                    if (processCreated)
+                    {
+                        // Its Exited event enters the exited state. Entering it here too would
+                        // clean up the profile twice.
+                        Kill(p);
+                        await WaitForExitAsync(p).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        EnterExited(p);
+                    }
+
                     throw new ProcessException($"Failed to launch browser! {ex.Message}", ex);
                 }
 
@@ -136,14 +148,13 @@ namespace PuppeteerSharp.States
                 // so it is done here. One requested from now on finds the process.
                 if (StateManager.CurrentState.IsExiting)
                 {
-                    p.StartCompletionSource.TrySetException(
-                        new ProcessException(
-                            "Failed to launch browser! The browser was stopped while it was starting."
-                        )
+                    var stopped = new ProcessException(
+                        "Failed to launch browser! The browser was stopped while it was starting."
                     );
+                    p.StartCompletionSource.TrySetException(stopped);
                     Kill(p);
                     await WaitForExitAsync(p).ConfigureAwait(false);
-                    await p.StartCompletionSource.Task.ConfigureAwait(false);
+                    throw stopped;
                 }
 
                 await StateManager.Started.EnterFromAsync(p, this).ConfigureAwait(false);
