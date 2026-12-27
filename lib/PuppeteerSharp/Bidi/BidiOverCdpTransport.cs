@@ -233,10 +233,14 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
                 .SendAsync("Runtime.addBinding", new { name = "sendBidiResponse" })
                 .ConfigureAwait(false);
 
-            // 7. Add binding for debug messages (optional)
-            await mapperSession
-                .SendAsync("Runtime.addBinding", new { name = "sendDebugMessage" })
-                .ConfigureAwait(false);
+            // 7. Add the binding for debug messages only when they are logged, as upstream gives the
+            // mapper a logger only then. With the binding, the mapper serializes every CDP message.
+            if (logger.IsEnabled(LogLevel.Trace))
+            {
+                await mapperSession
+                    .SendAsync("Runtime.addBinding", new { name = "sendDebugMessage" })
+                    .ConfigureAwait(false);
+            }
 
             // 8. Inject the mapper JavaScript
             var mapperSource = MapperTabSource.Value;
