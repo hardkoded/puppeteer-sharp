@@ -31,8 +31,22 @@ namespace PuppeteerSharp.Tests.UtilitiesTests
             directory.DeleteDirectory = path => Directory.Delete(path, true);
         }
 
+        [Test]
+        public async Task DoesNotFailWhenTheLoggerThrows()
+        {
+            using var directory = new TempDirectory();
+            directory.Logger = new ErrorLogger { Throws = true };
+            directory.DeleteDirectory = _ => throw new InvalidOperationException("not retried");
+
+            await directory.DeleteAsync();
+
+            directory.DeleteDirectory = path => Directory.Delete(path, true);
+        }
+
         private sealed class ErrorLogger : ILogger
         {
+            public bool Throws { get; init; }
+
             public List<Exception> Errors { get; } = [];
 
             public IDisposable BeginScope<TState>(TState state) => null;
@@ -47,6 +61,11 @@ namespace PuppeteerSharp.Tests.UtilitiesTests
                 Func<TState, Exception, string> formatter
             )
             {
+                if (Throws)
+                {
+                    throw new InvalidOperationException("logger failed");
+                }
+
                 if (logLevel == LogLevel.Error)
                 {
                     Errors.Add(exception);

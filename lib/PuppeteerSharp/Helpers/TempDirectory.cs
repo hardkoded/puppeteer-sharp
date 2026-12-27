@@ -103,7 +103,17 @@ namespace PuppeteerSharp.Helpers
             }
         }
 
-        private void LogError(Exception ex) => Logger?.FailedToRemoveTempDirectory(ex, Path);
+        private void LogError(Exception ex)
+        {
+            try
+            {
+                Logger?.FailedToRemoveTempDirectory(ex, Path);
+            }
+            catch (Exception)
+            {
+                // A throwing logger must not fail DeleteAsync: a launch waiting on it would hang.
+            }
+        }
 
         private void UnregisterProcessExitCleanup()
         {
