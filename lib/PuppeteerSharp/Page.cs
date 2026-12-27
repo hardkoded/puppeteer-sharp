@@ -742,9 +742,10 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
-            options.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
+            var fileOptions = options.Copy();
+            fileOptions.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
 
-            var data = await ScreenshotDataAsync(options).ConfigureAwait(false);
+            var data = await ScreenshotDataAsync(fileOptions).ConfigureAwait(false);
 
             using var fs = AsyncFileHelper.CreateStream(file, FileMode.Create);
             await fs.WriteAsync(data, 0, data.Length).ConfigureAwait(false);
@@ -774,6 +775,7 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
+            options = options.Copy();
             var screenshotType = options.Type ?? ScreenshotType.Png;
 
             if (options.Quality.HasValue)
@@ -793,74 +795,72 @@ namespace PuppeteerSharp
                 }
             }
 
-            if (options.Clip?.Width == 0)
+            if (options.Clip != null)
             {
-                throw new PuppeteerException("Expected options.Clip.Width not to be 0.");
+                if (options.Clip.Width <= 0)
+                {
+                    throw new PuppeteerException("'width' in 'clip' must be positive.");
+                }
+
+                if (options.Clip.Height <= 0)
+                {
+                    throw new PuppeteerException("'height' in 'clip' must be positive.");
+                }
             }
 
-            if (options.Clip?.Height == 0)
-            {
-                throw new PuppeteerException("Expected options.Clip.Height not to be 0.");
-            }
-
-            if (options.Clip != null && options.FullPage)
-            {
-                throw new NotSupportedException("options.clip and options.fullPage are exclusive");
-            }
+            options.Type = screenshotType;
 
             var stack = new DisposableTasksStack();
             await using (stack.ConfigureAwait(false))
             {
                 if (options.Clip != null && options.FullPage)
                 {
-                    throw new ArgumentException("Clip and FullPage are exclusive");
+                    throw new NotSupportedException("'clip' and 'fullPage' are mutually exclusive");
                 }
 
                 var clip =
                     options.Clip != null ? RoundRectangle(NormalizeRectangle(options.Clip)) : null;
                 var captureBeyondViewport = options.CaptureBeyondViewport;
 
-                if (!ScreenshotBurstModeOn)
+                if (options.Clip == null)
                 {
-                    if (options.Clip == null)
+                    if (options.FullPage)
                     {
-                        if (options.FullPage)
-                        {
-                            // Overwrite clip for full page at all times.
-                            clip = null;
+                        // Overwrite clip for full page at all times.
+                        clip = null;
 
-                            if (!captureBeyondViewport)
-                            {
-                                var scrollDimensions = await ((Frame)MainFrame)
-                                    .IsolatedRealm.EvaluateFunctionAsync<BoundingBox>(
-                                        @"() => {
+                        // Burst mode sets the page up only before its first screenshot.
+                        if (!captureBeyondViewport && !ScreenshotBurstModeOn)
+                        {
+                            var scrollDimensions = await ((Frame)MainFrame)
+                                .IsolatedRealm.EvaluateFunctionAsync<BoundingBox>(
+                                    @"() => {
                                     const element = document.documentElement;
                                     return {
                                         width: element.scrollWidth,
                                         height: element.scrollHeight,
                                     };
                                 }"
-                                    )
-                                    .ConfigureAwait(false);
+                                )
+                                .ConfigureAwait(false);
 
-                                var viewport = Viewport;
+                            var viewport = Viewport;
 
-                                await SetViewportAsync(
-                                        (viewport ?? new ViewPortOptions()) with
-                                        {
-                                            Width = Convert.ToInt32(scrollDimensions.Width),
-                                            Height = Convert.ToInt32(scrollDimensions.Height),
-                                        }
-                                    )
-                                    .ConfigureAwait(false);
+                            await SetViewportAsync(
+                                    (viewport ?? new ViewPortOptions()) with
+                                    {
+                                        Width = Convert.ToInt32(scrollDimensions.Width),
+                                        Height = Convert.ToInt32(scrollDimensions.Height),
+                                    }
+                                )
+                                .ConfigureAwait(false);
 
-                                stack.Defer(() => SetViewportAsync(viewport));
-                            }
+                            stack.Defer(() => SetViewportAsync(viewport));
                         }
-                        else
-                        {
-                            captureBeyondViewport = false;
-                        }
+                    }
+                    else
+                    {
+                        captureBeyondViewport = false;
                     }
                 }
 

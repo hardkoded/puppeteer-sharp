@@ -54,9 +54,10 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
-            options.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
+            var fileOptions = (ElementScreenshotOptions)options.Copy();
+            fileOptions.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
 
-            var data = await ScreenshotDataAsync(options).ConfigureAwait(false);
+            var data = await ScreenshotDataAsync(fileOptions).ConfigureAwait(false);
 
             using var fs = AsyncFileHelper.CreateStream(file, FileMode.Create);
             await fs.WriteAsync(data, 0, data.Length).ConfigureAwait(false);
@@ -151,9 +152,10 @@ namespace PuppeteerSharp
                     elementClip.Width = userClip.Width;
                 }
 
-                options.Clip = elementClip.ToClip();
+                var pageOptions = options.Copy();
+                pageOptions.Clip = elementClip.ToClip();
 
-                return await page.ScreenshotBase64Async(options).ConfigureAwait(false);
+                return await page.ScreenshotBase64Async(pageOptions).ConfigureAwait(false);
             });
 
         /// <inheritdoc/>
