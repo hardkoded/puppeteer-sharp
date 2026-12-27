@@ -52,12 +52,11 @@ internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
             const ulong height = 1;
             const double pressure = 0.5;
 
-            // Math.Floor(value + 0.5) rounds as upstream's Math.round does.
             touchSource.Actions.Add(
                 new PointerMoveAction
                 {
-                    X = (long)Math.Floor(x + 0.5m),
-                    Y = (long)Math.Floor(y + 0.5m),
+                    X = (double)MathHelper.RoundHalfUp(x),
+                    Y = (double)MathHelper.RoundHalfUp(y),
                 }
             );
             touchSource.Actions.Add(

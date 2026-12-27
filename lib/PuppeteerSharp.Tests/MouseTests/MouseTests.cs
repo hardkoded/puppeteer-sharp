@@ -559,6 +559,37 @@ namespace PuppeteerSharp.Tests.MouseTests
 
         [
             Test,
+            PuppeteerTest("mouse.spec", "Mouse", "should not truncate the points of a stepped move")
+        ]
+        public async Task ShouldNotTruncateThePointsOfASteppedMove()
+        {
+            if (PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("Chrome truncates the fractional points of mousemove over CDP.");
+            }
+
+            await Page.Mouse.MoveAsync(0, 0);
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                globalThis.points = [];
+                window.addEventListener('mousemove', event => {
+                    globalThis.points.push([event.clientX, event.clientY]);
+                });
+            }"
+            );
+            await Page.Mouse.MoveAsync(10, 7, new MoveOptions { Steps = 4 });
+
+            // Firefox rounds (2.5, 1.75), (5, 3.5) and (7.5, 5.25).
+            Assert.That(
+                await Page.EvaluateExpressionAsync<int[][]>("points"),
+                Is.EqualTo(
+                    new[] { new[] { 3, 2 }, new[] { 5, 4 }, new[] { 8, 5 }, new[] { 10, 7 } }
+                )
+            );
+        }
+
+        [
+            Test,
             PuppeteerTest(
                 "mouse.spec",
                 "Mouse",

@@ -23,6 +23,7 @@
 using System;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Input;
 
 namespace PuppeteerSharp.Cdp;
@@ -51,8 +52,8 @@ internal class CdpTouchHandle : ITouchHandle
     /// <inheritdoc />
     public Task MoveAsync(decimal x, decimal y)
     {
-        _touchPoint.X = Math.Round(x, MidpointRounding.AwayFromZero);
-        _touchPoint.Y = Math.Round(y, MidpointRounding.AwayFromZero);
+        _touchPoint.X = MathHelper.RoundHalfUp(x);
+        _touchPoint.Y = MathHelper.RoundHalfUp(y);
 
         return _client.SendAsync(
             "Input.dispatchTouchEvent",
