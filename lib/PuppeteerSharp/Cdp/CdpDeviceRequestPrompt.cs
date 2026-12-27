@@ -212,7 +212,21 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
 
             foreach (var handle in handles)
             {
-                if (!handle.Filter(newDevice))
+                var isMatch = false;
+                Exception filterError = null;
+
+                try
+                {
+                    isMatch = handle.Filter(newDevice);
+                }
+                catch (Exception ex)
+                {
+                    // A filter that throws fails its own wait only. It must not reach the
+                    // other waits, or close the session.
+                    filterError = ex;
+                }
+
+                if (!isMatch && filterError == null)
                 {
                     continue;
                 }
@@ -224,7 +238,14 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
                     _waitForDevicePromises.Remove(handle);
                 }
 
-                handle.Promise.TrySetResult(newDevice);
+                if (filterError == null)
+                {
+                    handle.Promise.TrySetResult(newDevice);
+                }
+                else
+                {
+                    handle.Promise.TrySetException(filterError);
+                }
             }
         }
     }

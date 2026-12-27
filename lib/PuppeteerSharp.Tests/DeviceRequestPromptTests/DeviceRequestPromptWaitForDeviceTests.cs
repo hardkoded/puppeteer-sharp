@@ -538,6 +538,35 @@ public class DeviceRequestPromptWaitForDeviceTests : PuppeteerPageBaseTest
         Assert.That(device.Name, Is.EqualTo("My Device 1"));
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "puppeteer-sharp.spec.ts",
+            "PuppeteerSharp",
+            "should fail only the wait whose device filter throws"
+        )
+    ]
+    public async Task ShouldFailOnlyTheWaitWhoseDeviceFilterThrows()
+    {
+        var client = new MockCDPSession();
+        var timeoutSettings = new TimeoutSettings();
+        var prompt = new CdpDeviceRequestPrompt(
+            client,
+            timeoutSettings,
+            new DeviceAccessDeviceRequestPromptedResponse() { Id = "000", Devices = [] }
+        );
+        var failingTask = prompt.WaitForDeviceAsync(
+            _ => throw new InvalidOperationException("filter failed"),
+            new WaitForOptions(1000)
+        );
+        var deviceTask = prompt.WaitForDeviceAsync(_ => true, new WaitForOptions(1000));
+
+        EmitSecondDevice(client);
+
+        Assert.ThrowsAsync<InvalidOperationException>(() => failingTask);
+        Assert.That((await deviceTask).Name, Is.EqualTo("My Device 1"));
+    }
+
     private static void EmitSecondDevice(MockCDPSession client) =>
         client.OnMessage(
             new ConnectionResponse()
