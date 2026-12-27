@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using PuppeteerSharp.BrowserData;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 using PuppeteerSharp.States;
 
@@ -97,9 +99,11 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 },
             };
 
-            Assert.ThrowsAsync<ObjectDisposedException>(() =>
-                LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
-            );
+            // A pipe has no endpoint to wait for.
+            var options = TestConstants.DefaultBrowserOptions();
+            options.Pipe = false;
+
+            Assert.ThrowsAsync<ObjectDisposedException>(() => LaunchAsync(launcher, options));
 
             Assert.ThrowsAsync<ObjectDisposedException>(() => start.WaitAsync(_stopTimeout));
             Assert.That(launcher.Process.Process.WaitForExit(_stopTimeout), Is.True);
@@ -134,6 +138,34 @@ namespace PuppeteerSharp.Tests.LauncherTests
             Assert.ThrowsAsync<ObjectDisposedException>(() => process.StartAsync());
             await process.KillAsync().WaitAsync(_stopTimeout);
             await process.EnsureExitAsync(_stopTimeout).WaitAsync(_stopTimeout);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should restore the Firefox profile when disposed before starting"
+            )
+        ]
+        public void ShouldRestoreTheFirefoxProfileWhenDisposedBeforeStarting()
+        {
+            using var userDataDir = new TempDirectory();
+            var prefs = Path.Combine(userDataDir.Path, "prefs.js");
+            File.WriteAllText(prefs, "// mine");
+
+            var launcher = new FirefoxLauncher(
+                "firefox",
+                new LaunchOptions
+                {
+                    Browser = SupportedBrowser.Firefox,
+                    UserDataDir = userDataDir.Path,
+                }
+            );
+            launcher.Dispose();
+
+            Assert.That(File.ReadAllText(prefs), Is.EqualTo("// mine"));
+            Assert.That(File.Exists(Path.Combine(userDataDir.Path, "user.js")), Is.False);
         }
 
         [

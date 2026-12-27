@@ -21,7 +21,7 @@ namespace PuppeteerSharp.States
     /// Initial  --StartAsync------> Starting     Start process and wait for endpoint
     /// Initial  --ExitAsync-------> Exited       Cleanup temp user data
     /// Initial  --KillAsync-------> Exited       Cleanup temp user data
-    /// Initial  --Dispose---------> Disposed     Cleanup temp user data
+    /// Initial  --Dispose---------> Disposed     Cleanup temp user data and the Firefox profile
     /// Starting --StartAsync------> Starting     -
     /// Starting --ExitAsync-------> Exiting      Wait for process exit
     /// Starting --KillAsync-------> Killing      Kill process

@@ -26,13 +26,18 @@ namespace PuppeteerSharp.States
                 return Task.CompletedTask;
             }
 
-            // Fails a pending start. There is none to fail before StartAsync.
-            if (fromState != StateManager.Initial)
+            // There is no process, so this cleans up as exiting an unstarted launcher does. That
+            // includes restoring the preferences of a Firefox profile.
+            if (fromState == StateManager.Initial)
             {
-                launcher.StartCompletionSource.TrySetException(
-                    new ObjectDisposedException(launcher.ToString())
-                );
+                launcher.OnExit();
+                return Task.CompletedTask;
             }
+
+            // Fails a pending start.
+            launcher.StartCompletionSource.TrySetException(
+                new ObjectDisposedException(launcher.ToString())
+            );
 
             Kill(launcher);
 
