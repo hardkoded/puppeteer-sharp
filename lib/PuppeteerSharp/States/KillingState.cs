@@ -27,8 +27,8 @@ namespace PuppeteerSharp.States
             }
             catch (InvalidOperationException)
             {
-                // Ignore
-                return;
+                // There is no process yet. ProcessStartingState kills it once it exists, or
+                // enters the exited state when it cannot start one.
             }
 
             await WaitForExitAsync(launcher).ConfigureAwait(false);

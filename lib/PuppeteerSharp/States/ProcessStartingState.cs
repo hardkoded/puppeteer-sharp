@@ -48,6 +48,7 @@ namespace PuppeteerSharp.States
             if (p.ExecutablePath == null || !File.Exists(p.ExecutablePath))
             {
                 await p.CleanTempUserDataDirAsync().ConfigureAwait(false);
+                EnterExited(p);
                 throw new ProcessException(
                     $"Browser was not found at the configured executablePath ({p.ExecutablePath})"
                 );
@@ -126,7 +127,23 @@ namespace PuppeteerSharp.States
                 }
                 catch (Exception ex)
                 {
+                    Kill(p);
+                    EnterExited(p);
                     throw new ProcessException($"Failed to launch browser! {ex.Message}", ex);
+                }
+
+                // A kill or an exit requested before Process.Start() found no process to stop,
+                // so it is done here. One requested from now on finds the process.
+                if (StateManager.CurrentState.IsExiting)
+                {
+                    p.StartCompletionSource.TrySetException(
+                        new ProcessException(
+                            "Failed to launch browser! The browser was stopped while it was starting."
+                        )
+                    );
+                    Kill(p);
+                    await WaitForExitAsync(p).ConfigureAwait(false);
+                    await p.StartCompletionSource.Task.ConfigureAwait(false);
                 }
 
                 await StateManager.Started.EnterFromAsync(p, this).ConfigureAwait(false);
@@ -172,5 +189,9 @@ namespace PuppeteerSharp.States
                 }
             }
         }
+
+        // There is no process to wait for, so this completes the stops that are waiting for one.
+        private void EnterExited(LauncherBase p) =>
+            StateManager.Exited.EnterFrom(p, StateManager.CurrentState);
     }
 }
