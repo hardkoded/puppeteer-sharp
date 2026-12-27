@@ -1205,7 +1205,7 @@ namespace PuppeteerSharp
         Task<string[]> SelectAsync(string selector, params string[] values);
 
         /// <summary>
-        /// Resets the background color and Viewport after taking Screenshots using BurstMode.
+        /// Turns burst mode off and restores the viewport that a full page screenshot in BurstMode expanded.
         /// </summary>
         /// <returns>The burst mode off.</returns>
         Task SetBurstModeOffAsync();

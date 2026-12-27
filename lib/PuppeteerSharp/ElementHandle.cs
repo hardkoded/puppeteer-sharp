@@ -112,20 +112,17 @@ namespace PuppeteerSharp
                 }
 
                 var userClip = options.Clip;
-                var elementClip = await handle
-                    .NonEmptyVisibleBoundingBoxAsync()
-                    .ConfigureAwait(false);
                 var page = handle.Page;
 
+                // Only scroll the element into view if the user wants it.
                 if (options.ScrollIntoView)
                 {
                     await handle.ScrollIntoViewIfNeededAsync().ConfigureAwait(false);
-
-                    // We measure again just in case.
-                    elementClip = await handle
-                        .NonEmptyVisibleBoundingBoxAsync()
-                        .ConfigureAwait(false);
                 }
+
+                var elementClip = await handle
+                    .NonEmptyVisibleBoundingBoxAsync()
+                    .ConfigureAwait(false);
 
                 var points = await ((Frame)page.MainFrame)
                     .IsolatedRealm.EvaluateFunctionAsync<decimal[]>(
@@ -141,8 +138,8 @@ namespace PuppeteerSharp
                     )
                     .ConfigureAwait(false);
 
-                elementClip.X += decimal.Floor(points[0]);
-                elementClip.Y += decimal.Floor(points[1]);
+                elementClip.X += points[0];
+                elementClip.Y += points[1];
 
                 if (userClip != null)
                 {

@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.IO;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
@@ -61,6 +62,7 @@ namespace PuppeteerSharp
         private readonly BehaviorSubject<int> _inFlightRequestCount = new(0);
         private int _screencastSessionCount;
         private Task _startScreencastTask;
+        private Func<Task> _restoreBurstModeViewport;
 
         internal Page()
         {
@@ -286,6 +288,11 @@ namespace PuppeteerSharp
         /// Screenshot burst mode options.
         /// </summary>
         protected ScreenshotOptions ScreenshotBurstModeOptions { get; set; }
+
+        /// <summary>
+        /// Logger for errors that must not replace the result of an operation.
+        /// </summary>
+        private protected abstract ILogger Logger { get; }
 
         /// <inheritdoc/>
         public abstract Task SetGeolocationAsync(GeolocationOption options);
@@ -817,6 +824,7 @@ namespace PuppeteerSharp
 
             options.Type = screenshotType;
 
+            Func<Task> restoreViewport = null;
             var stack = new DisposableTasksStack();
             await using (stack.ConfigureAwait(false))
             {
@@ -852,6 +860,7 @@ namespace PuppeteerSharp
                                 .ConfigureAwait(false);
 
                             var viewport = Viewport;
+                            restoreViewport = () => SetViewportAsync(viewport);
 
                             await SetViewportAsync(
                                     (viewport ?? new ViewPortOptions()) with
@@ -862,7 +871,23 @@ namespace PuppeteerSharp
                                 )
                                 .ConfigureAwait(false);
 
-                            stack.Defer(() => SetViewportAsync(viewport));
+                            stack.Defer(async () =>
+                            {
+                                // Burst mode keeps the expanded viewport until it is turned off.
+                                if (restoreViewport == null)
+                                {
+                                    return;
+                                }
+
+                                try
+                                {
+                                    await restoreViewport().ConfigureAwait(false);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger?.ErrorWithException(ex, ex.ToString());
+                                }
+                            });
                         }
                     }
                     else
@@ -880,6 +905,10 @@ namespace PuppeteerSharp
                 {
                     ScreenshotBurstModeOptions = options;
                     ScreenshotBurstModeOn = true;
+
+                    // Only the first screenshot of a burst expands the viewport.
+                    _restoreBurstModeViewport ??= restoreViewport;
+                    restoreViewport = null;
                 }
 
                 return result;
@@ -1183,7 +1212,17 @@ namespace PuppeteerSharp
         public abstract Task<IResponse> GoForwardAsync(NavigationOptions options = null);
 
         /// <inheritdoc/>
-        public abstract Task SetBurstModeOffAsync();
+        public virtual async Task SetBurstModeOffAsync()
+        {
+            ScreenshotBurstModeOn = false;
+
+            if (_restoreBurstModeViewport != null)
+            {
+                // Kept until it succeeds, so that a failed restore can be tried again.
+                await _restoreBurstModeViewport().ConfigureAwait(false);
+                _restoreBurstModeViewport = null;
+            }
+        }
 
         /// <inheritdoc/>
         public abstract Task BringToFrontAsync();

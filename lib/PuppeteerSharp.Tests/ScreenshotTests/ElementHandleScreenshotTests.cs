@@ -192,7 +192,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             );
             Assert.That(
                 exception!.Message,
-                Is.EqualTo("Node is either not visible or not an HTMLElement")
+                Does.Match(
+                    "Node is either not visible or not an HTMLElement|Node is detached from document"
+                )
             );
         }
 

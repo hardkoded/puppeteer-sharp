@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -872,6 +873,41 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             Assert.That(new FileInfo(file).Length, Is.GreaterThan(lowest.Length));
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should keep the full page viewport until burst mode is off"
+            )
+        ]
+        public async Task ShouldKeepTheFullPageViewportUntilBurstModeIsOff()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var options = new ScreenshotOptions
+            {
+                FullPage = true,
+                CaptureBeyondViewport = false,
+                BurstMode = true,
+            };
+
+            var first = await page.ScreenshotDataAsync(options);
+            var second = await page.ScreenshotDataAsync(options);
+            // A shot without FullPage must not make burst mode forget the original viewport.
+            await page.ScreenshotDataAsync(new ScreenshotOptions { BurstMode = true });
+            await page.SetBurstModeOffAsync();
+
+            Assert.That(GetPngHeight(first), Is.GreaterThan(500));
+            Assert.That(GetPngHeight(second), Is.EqualTo(GetPngHeight(first)));
+            Assert.That(page.Viewport.Height, Is.EqualTo(500));
+            Assert.That(
+                await page.EvaluateExpressionAsync<int>("window.innerHeight"),
+                Is.EqualTo(500)
+            );
+        }
+
         [Test, Ignore("previously not marked as a test")]
         public async Task ShouldWorkWithQuality()
         {
@@ -891,5 +927,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 Is.True
             );
         }
+
+        // The height is the big-endian integer at byte 20 of the IHDR chunk.
+        private static int GetPngHeight(byte[] png) =>
+            BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
     }
 }

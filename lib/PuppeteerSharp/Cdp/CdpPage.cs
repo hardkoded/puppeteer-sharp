@@ -163,6 +163,9 @@ public class CdpPage : Page
     /// <inheritdoc />
     protected override Browser Browser => PrimaryTarget.Browser;
 
+    /// <inheritdoc/>
+    private protected override ILogger Logger => _logger;
+
     private CdpCDPSession PrimaryTargetClient { get; set; }
 
     private CdpTarget PrimaryTarget { get; set; }
@@ -716,18 +719,6 @@ public class CdpPage : Page
     }
 
     /// <inheritdoc/>
-    public override Task SetBurstModeOffAsync()
-    {
-        ScreenshotBurstModeOn = false;
-        if (ScreenshotBurstModeOptions != null)
-        {
-            return ResetBackgroundColorAndViewportAsync(ScreenshotBurstModeOptions);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc/>
     public override Task SetExtraHttpHeadersAsync(Dictionary<string, string> headers)
     {
         if (headers == null)
@@ -1009,7 +1000,19 @@ public class CdpPage : Page
             )
             {
                 await _emulationManager.SetTransparentBackgroundColorAsync().ConfigureAwait(false);
-                stack.Defer(() => _emulationManager.ResetDefaultBackgroundColorAsync());
+                stack.Defer(async () =>
+                {
+                    try
+                    {
+                        await _emulationManager
+                            .ResetDefaultBackgroundColorAsync()
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.ErrorWithException(ex, ex.ToString());
+                    }
+                });
             }
 
             if (clip != null && !captureBeyondViewport)
@@ -1869,18 +1872,6 @@ public class CdpPage : Page
         }
 
         return waitTask.Result;
-    }
-
-    private Task ResetBackgroundColorAndViewportAsync(ScreenshotOptions options)
-    {
-        var omitBackgroundTask = options is { OmitBackground: true, Type: ScreenshotType.Png }
-            ? _emulationManager.ResetDefaultBackgroundColorAsync()
-            : Task.CompletedTask;
-        var setViewPortTask =
-            (options?.FullPage == true && Viewport != null)
-                ? SetViewportAsync(Viewport)
-                : Task.CompletedTask;
-        return Task.WhenAll(omitBackgroundTask, setViewPortTask);
     }
 
     private void AttachExistingTargets()
