@@ -27,7 +27,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp.Messaging;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp.Cdp;
@@ -45,6 +47,7 @@ namespace PuppeteerSharp.Cdp;
 public class CdpWebMcp
 {
     private readonly FrameManager _frameManager;
+    private readonly ILogger _logger;
     private readonly ConcurrentDictionary<string, FrameTools> _tools = new();
     private readonly ConcurrentDictionary<string, WebMcpToolCall> _pendingCalls = new();
     private DisposableActionsStack _subscriptions = new();
@@ -55,6 +58,7 @@ public class CdpWebMcp
     {
         _client = client;
         _frameManager = frameManager;
+        _logger = client.Connection.LoggerFactory.CreateLogger<CdpWebMcp>();
         BindListeners();
     }
 
@@ -309,6 +313,8 @@ public class CdpWebMcp
 
     private void OnContextCleared(string frameId)
     {
+        _pendingCalls.Clear();
+
         if (string.IsNullOrEmpty(frameId) || !_tools.TryGetValue(frameId, out var frameTools))
         {
             return;
@@ -317,9 +323,21 @@ public class CdpWebMcp
         var tools = frameTools.Values.OrderBy(tool => tool.Order).ToArray();
         _tools.TryRemove(frameId, out _);
 
-        if (tools.Length > 0)
+        if (tools.Length == 0)
+        {
+            return;
+        }
+
+        try
         {
             ToolsRemoved?.Invoke(this, new WebMcpToolsRemovedEventArgs { Tools = tools });
+        }
+        catch (Exception ex)
+        {
+            // The world raises this while it replaces or clears a context. An exception from a
+            // listener must not interrupt the caller, which moves the frame's worlds to a new
+            // session or handles a protocol message.
+            _logger.ErrorWithException(ex, "A ToolsRemoved event handler threw an exception.");
         }
     }
 
