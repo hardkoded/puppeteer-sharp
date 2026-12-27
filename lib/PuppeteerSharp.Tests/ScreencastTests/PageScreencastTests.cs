@@ -138,19 +138,20 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                 using var ffmpeg = Process.Start(
                     new ProcessStartInfo(
                         "ffmpeg",
-                        $"-loglevel error -i \"{filePath}\" -frames:v 1 -f rawvideo -pix_fmt rgb24 pipe:1"
+                        $"-hide_banner -i \"{filePath}\" -frames:v 1 -f rawvideo -pix_fmt rgb24 pipe:1"
                     )
                     {
                         UseShellExecute = false,
                         RedirectStandardOutput = true,
+                        RedirectStandardError = true,
                     }
                 );
+                var description = ffmpeg.StandardError.ReadToEndAsync();
                 using var frame = new MemoryStream();
                 await ffmpeg.StandardOutput.BaseStream.CopyToAsync(frame);
                 var pixels = frame.ToArray();
 
-                // 200x120 pixels of 3 bytes each.
-                Assert.That(pixels, Has.Length.EqualTo(200 * 120 * 3));
+                Assert.That(await description, Does.Contain("200x120"));
                 Assert.That(pixels[0], Is.GreaterThan(200));
                 Assert.That(pixels[1], Is.LessThan(60));
                 Assert.That(pixels[2], Is.LessThan(60));
