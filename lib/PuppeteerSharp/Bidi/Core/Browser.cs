@@ -33,6 +33,7 @@ using WebDriverBiDi.Browser;
 using WebDriverBiDi.BrowsingContext;
 using WebDriverBiDi.Protocol;
 using WebDriverBiDi.Script;
+using WebDriverBiDi.Session;
 using CloseCommandParameters = WebDriverBiDi.Browser.CloseCommandParameters;
 
 namespace PuppeteerSharp.Bidi.Core;
@@ -84,10 +85,29 @@ internal sealed class Browser(Session session) : IDisposable
 
     public void Dispose() => Dispose(null);
 
-    public async Task<UserContext> CreateUserContextAsync(DownloadBehavior downloadBehavior = null)
+    public async Task<UserContext> CreateUserContextAsync(BrowserContextOptions options = null)
     {
+        var parameters = new CreateUserContextCommandParameters();
+        if (options?.ProxyServer != null)
+        {
+            var proxy = new ManualProxyConfiguration
+            {
+                HttpProxy = options.ProxyServer,
+                SslProxy = options.ProxyServer,
+            };
+
+            // The list is read-only, and an empty one is left out of the command.
+            if (options.ProxyBypassList != null)
+            {
+                proxy.NoProxyAddresses.AddRange(options.ProxyBypassList);
+            }
+
+            parameters.Proxy = proxy;
+        }
+
+        var downloadBehavior = options?.DownloadBehavior;
         var result = await Session
-            .Driver.Browser.CreateUserContextAsync(new CreateUserContextCommandParameters())
+            .Driver.Browser.CreateUserContextAsync(parameters)
             .ConfigureAwait(false);
         var userContext = CreateUserContext(result.UserContextId);
         if (downloadBehavior != null)

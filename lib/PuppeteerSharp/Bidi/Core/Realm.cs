@@ -62,8 +62,9 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
     {
         _reason ??=
             "Realm already destroyed, probably because all associated browsing contexts closed.";
-        OnDestroyed();
+        // As in upstream, the realm is already disposed for the listeners of the event.
         Disposed = true;
+        OnDestroyed();
     }
 
     public Task<EvaluateResult> EvaluateAsync(
@@ -72,6 +73,8 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
         CallFunctionParameters options = null
     )
     {
+        ThrowIfDisposed();
+
         var parameters = new EvaluateCommandParameters(functionDeclaration, Target, awaitPromise);
 
         if (options != null)
@@ -90,6 +93,8 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
         CallFunctionParameters options = null
     )
     {
+        ThrowIfDisposed();
+
         var parameters = new CallFunctionCommandParameters(
             functionDeclaration,
             Target,
@@ -111,10 +116,7 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
     {
         while (true)
         {
-            if (Disposed)
-            {
-                throw new PuppeteerException(_reason);
-            }
+            ThrowIfDisposed();
 
             string realmId;
             lock (_executionContextIdLock)
@@ -143,8 +145,11 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
         }
     }
 
-    public Task DisownAsync(string[] handleIds) =>
-        Session.Driver.Script.DisownAsync(new DisownCommandParameters(Target, handleIds));
+    public Task DisownAsync(string[] handleIds)
+    {
+        ThrowIfDisposed();
+        return Session.Driver.Script.DisownAsync(new DisownCommandParameters(Target, handleIds));
+    }
 
     protected virtual void OnUpdated(string id, string origin)
     {
@@ -160,6 +165,14 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
     }
 
     private void OnDestroyed() => Destroyed?.Invoke(this, new ClosedEventArgs(_reason));
+
+    private void ThrowIfDisposed()
+    {
+        if (Disposed)
+        {
+            throw new PuppeteerException(_reason);
+        }
+    }
 }
 
 #endif

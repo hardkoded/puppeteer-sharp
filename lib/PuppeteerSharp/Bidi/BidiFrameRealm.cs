@@ -123,14 +123,16 @@ internal class BidiFrameRealm(WindowRealm realm, BidiFrame frame)
 
     protected override void Initialize()
     {
-        base.Initialize();
-
+        // This must be added before the handler of the base class, which reruns the wait tasks. They need
+        // the handles of the new document.
         _realm.Updated += (_, __) =>
         {
             (Environment as Frame)?.ClearDocumentHandle();
             _puppeteerUtil = null;
             _bindingsInstalled = false;
         };
+
+        base.Initialize();
     }
 
     private async Task InstallAriaBindingsAsync()

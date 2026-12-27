@@ -365,6 +365,11 @@ namespace PuppeteerSharp.Tests.PageTests
         ]
         public async Task ShouldKeepTheCallbackClean()
         {
+            if (!PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("The test reads the pending callbacks of a CDP session.");
+            }
+
             await Page.ExposeFunctionAsync("compute", (int a, int b) => a * b);
             await Page.EvaluateFunctionAsync<int>("async () => await compute(9, 4)");
 

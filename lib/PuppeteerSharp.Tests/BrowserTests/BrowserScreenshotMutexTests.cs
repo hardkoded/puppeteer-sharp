@@ -194,6 +194,11 @@ namespace PuppeteerSharp.Tests.BrowserTests
         ]
         public async Task ShouldNotDeadlockWhenPageCreationFailsWhileAScreenshotIsQueued()
         {
+            if (!PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("The test fails a CDP command of the page initialization.");
+            }
+
             var timeout = TimeSpan.FromSeconds(10);
             var options = TestConstants.DefaultBrowserOptions();
 
