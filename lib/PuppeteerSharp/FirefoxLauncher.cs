@@ -33,11 +33,6 @@ namespace PuppeteerSharp
             Process.StartInfo.Arguments = string.Join(" ", firefoxArgs);
         }
 
-        /// <summary>
-        /// Gets a value indicating whether the launch arguments ask for a pipe connection.
-        /// </summary>
-        internal bool UsePipe { get; }
-
         /// <inheritdoc />
         public override string ToString() =>
             $"Firefox process; EndPoint={EndPoint}; State={CurrentState}";
@@ -168,14 +163,6 @@ namespace PuppeteerSharp
                     FormattableString.Invariant(
                         $"--remote-debugging-port={options.DebuggingPort ?? 0}"
                     )
-                );
-            }
-
-            // Before the profile is prepared, so there is nothing to clean up.
-            if (firefoxArguments.Contains("--remote-debugging-pipe"))
-            {
-                throw new PuppeteerException(
-                    "Pipe connections are not supported with Firefox and WebDriver BiDi"
                 );
             }
 
