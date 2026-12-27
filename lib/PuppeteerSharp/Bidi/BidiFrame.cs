@@ -601,6 +601,16 @@ public class BidiFrame : Frame
                 // Try to get the BidiHttpRequest wrapper
                 if (BidiHttpRequest.Requests.TryGetValue(lastRequest, out var httpRequest))
                 {
+                    // The wait can end after the response arrives and before its handler creates the wrapper.
+                    if (httpRequest is { Response: null } && lastRequest.Response is { } data)
+                    {
+                        return BidiHttpResponse.From(
+                            data,
+                            httpRequest,
+                            BidiPage.BidiBrowser.CdpSupported
+                        );
+                    }
+
                     return httpRequest?.Response;
                 }
 
