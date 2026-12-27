@@ -1212,12 +1212,16 @@ namespace PuppeteerSharp
         public abstract Task<IResponse> GoForwardAsync(NavigationOptions options = null);
 
         /// <inheritdoc/>
-        public virtual Task SetBurstModeOffAsync()
+        public virtual async Task SetBurstModeOffAsync()
         {
             ScreenshotBurstModeOn = false;
-            var restoreViewport = _restoreBurstModeViewport;
-            _restoreBurstModeViewport = null;
-            return restoreViewport?.Invoke() ?? Task.CompletedTask;
+
+            if (_restoreBurstModeViewport != null)
+            {
+                // Kept until it succeeds, so that a failed restore can be tried again.
+                await _restoreBurstModeViewport().ConfigureAwait(false);
+                _restoreBurstModeViewport = null;
+            }
         }
 
         /// <inheritdoc/>
