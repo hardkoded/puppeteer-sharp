@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Media;
@@ -639,7 +640,14 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             Assert.That(screenshot, Is.Not.Empty);
         }
 
-        [Test, Ignore("previously not marked as a test")]
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should infer the screenshot type from the file name"
+            )
+        ]
         public void ShouldInferScreenshotTypeFromName()
         {
             Assert.That(
@@ -658,7 +666,89 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 ScreenshotOptions.GetScreenshotTypeFromFile("Test.png"),
                 Is.EqualTo(ScreenshotType.Png)
             );
+            Assert.That(
+                ScreenshotOptions.GetScreenshotTypeFromFile("Test.webp"),
+                Is.EqualTo(ScreenshotType.Webp)
+            );
+            Assert.That(
+                ScreenshotOptions.GetScreenshotTypeFromFile("Test.WEBP"),
+                Is.EqualTo(ScreenshotType.Webp)
+            );
             Assert.That(ScreenshotOptions.GetScreenshotTypeFromFile("Test.exe"), Is.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should apply the quality to webp")
+        ]
+        public async Task ShouldApplyQualityToWebp()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+
+            var low = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Webp, Quality = 10 }
+            );
+            var high = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Webp, Quality = 90 }
+            );
+
+            Assert.That(high.Length, Is.GreaterThan(low.Length));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should reject quality for png screenshots"
+            )
+        ]
+        public async Task ShouldRejectQualityForPng()
+        {
+            await using var page = await Context.NewPageAsync();
+            var exception = Assert.ThrowsAsync<ArgumentException>(() =>
+                page.ScreenshotDataAsync(new ScreenshotOptions { Quality = 50 })
+            );
+
+            Assert.That(exception.Message, Is.EqualTo("png screenshots do not support 'quality'."));
+        }
+
+        [Test, PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should save a webp file")]
+        public async Task ShouldSaveWebpFile()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var file = Path.Combine(BaseDirectory, "screenshot.webp");
+
+            await page.ScreenshotAsync(file);
+
+            var data = await File.ReadAllBytesAsync(file);
+            Assert.That(Encoding.ASCII.GetString(data, 8, 4), Is.EqualTo("WEBP"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should not set a default quality for jpeg files"
+            )
+        ]
+        public async Task ShouldNotSetDefaultQualityForJpegFiles()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var file = Path.Combine(BaseDirectory, "screenshot.jpg");
+            var options = new ScreenshotOptions();
+
+            await page.ScreenshotAsync(file, options);
+
+            Assert.That(options.Quality, Is.Null);
+            var lowest = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Jpeg, Quality = 0 }
+            );
+            Assert.That(new FileInfo(file).Length, Is.GreaterThan(lowest.Length));
         }
 
         [Test, Ignore("previously not marked as a test")]

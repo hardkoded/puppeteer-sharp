@@ -178,6 +178,11 @@ public class CdpKeyboard : Keyboard
             Location = 0,
         };
 
+        if (!KeyDefinitions.ContainsKey(keyString))
+        {
+            throw new KeyNotFoundException($"Unknown key: \"{keyString}\"");
+        }
+
         var definition = KeyDefinitions.Get(keyString);
 
         if (!string.IsNullOrEmpty(definition.Key))

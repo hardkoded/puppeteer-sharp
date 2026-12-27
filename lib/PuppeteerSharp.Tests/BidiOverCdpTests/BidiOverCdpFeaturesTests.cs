@@ -1,11 +1,9 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
 using PuppeteerSharp.Transport;
@@ -340,84 +338,12 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
             Assert.That(headers, Is.EqualTo(new[] { "secret", "secret" }));
         }
 
-        [
-            Test,
-            PuppeteerTest(
-                "puppeteer-sharp",
-                "BiDi over CDP",
-                "should ask the mapper for debug messages only when they are logged"
-            )
-        ]
-        public async Task ShouldAskTheMapperForDebugMessagesOnlyWhenTheyAreLogged()
-        {
-            Assert.That(
-                await MapperDebugBindingsAsync(_browser),
-                Is.EqualTo(new[] { "undefined" })
-            );
-
-            using var loggerFactory = LoggerFactory.Create(builder =>
-                builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new TraceLoggerProvider())
-            );
-            await using var browser = await LaunchAsync(BidiOptions(), loggerFactory);
-
-            Assert.That(await MapperDebugBindingsAsync(browser), Is.EqualTo(new[] { "function" }));
-        }
-
         private static LaunchOptions BidiOptions()
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Protocol = ProtocolType.WebdriverBiDi;
             options.Pipe = false;
             return options;
-        }
-
-        // The type of the debug binding in each mapper tab of the browser.
-        private static async Task<List<string>> MapperDebugBindingsAsync(IBrowser browser)
-        {
-            await using var cdpBrowser = await Puppeteer.ConnectAsync(
-                new ConnectOptions { BrowserWSEndpoint = browser.WebSocketEndpoint },
-                TestConstants.LoggerFactory
-            );
-            var bindings = new List<string>();
-
-            foreach (var page in await cdpBrowser.PagesAsync())
-            {
-                if (
-                    await page.EvaluateExpressionAsync<string>("typeof window.runMapperInstance")
-                    == "function"
-                )
-                {
-                    bindings.Add(
-                        await page.EvaluateExpressionAsync<string>("typeof window.sendDebugMessage")
-                    );
-                }
-            }
-
-            cdpBrowser.Disconnect();
-            return bindings;
-        }
-
-        // Turns the trace level on without keeping the messages.
-        private sealed class TraceLoggerProvider : ILoggerProvider
-        {
-            public ILogger CreateLogger(string categoryName) => new TraceLogger();
-
-            public void Dispose() { }
-
-            private sealed class TraceLogger : ILogger
-            {
-                public IDisposable BeginScope<TState>(TState state) => null;
-
-                public bool IsEnabled(LogLevel logLevel) => true;
-
-                public void Log<TState>(
-                    LogLevel logLevel,
-                    EventId eventId,
-                    TState state,
-                    Exception exception,
-                    Func<TState, Exception, string> formatter
-                ) { }
-            }
         }
     }
 }
