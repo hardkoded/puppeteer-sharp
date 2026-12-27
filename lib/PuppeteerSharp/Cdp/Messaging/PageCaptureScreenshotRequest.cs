@@ -6,7 +6,7 @@ namespace PuppeteerSharp.Cdp.Messaging
     {
         public string Format { get; set; }
 
-        public int Quality { get; set; }
+        public int? Quality { get; set; }
 
         public Clip Clip { get; set; }
 

@@ -1037,12 +1037,8 @@ public class CdpPage : Page
                 CaptureBeyondViewport = captureBeyondViewport,
                 FromSurface = options.FromSurface,
                 OptimizeForSpeed = options.OptimizeForSpeed,
+                Quality = options.Quality,
             };
-
-            if (options.Quality.HasValue)
-            {
-                screenMessage.Quality = options.Quality.Value;
-            }
 
             if (clip != null)
             {

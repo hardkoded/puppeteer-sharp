@@ -77,7 +77,9 @@ namespace PuppeteerSharp
 
         internal static ScreenshotType? GetScreenshotTypeFromFile(string file)
         {
-            var extension = new FileInfo(file).Extension.Replace(".", string.Empty);
+            var extension = new FileInfo(file)
+                .Extension.Replace(".", string.Empty)
+                .ToLowerInvariant();
             return GetScreenshotType(extension);
         }
 
@@ -86,6 +88,7 @@ namespace PuppeteerSharp
             {
                 "jpe" or "jpeg" or "jpg" => ScreenshotType.Jpeg,
                 "png" => ScreenshotType.Png,
+                "webp" => ScreenshotType.Webp,
                 _ => null,
             };
     }
