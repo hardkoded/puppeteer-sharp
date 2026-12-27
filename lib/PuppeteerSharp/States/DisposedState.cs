@@ -11,9 +11,27 @@ namespace PuppeteerSharp.States
             TimeSpan timeout
         )
         {
+            while (!StateManager.TryEnter(launcher, fromState, this))
+            {
+                fromState = StateManager.CurrentState;
+                if (fromState == this)
+                {
+                    return Task.CompletedTask;
+                }
+            }
+
+            // The exited state has already cleaned up.
             if (fromState == StateManager.Exited)
             {
                 return Task.CompletedTask;
+            }
+
+            // Fails a pending start. There is none to fail before StartAsync.
+            if (fromState != StateManager.Initial)
+            {
+                launcher.StartCompletionSource.TrySetException(
+                    new ObjectDisposedException(launcher.ToString())
+                );
             }
 
             Kill(launcher);
@@ -43,11 +61,11 @@ namespace PuppeteerSharp.States
         public override Task StartAsync(LauncherBase p) =>
             throw new ObjectDisposedException(p.ToString());
 
+        // Disposing has already stopped the process, so there is nothing left to stop.
         public override Task ExitAsync(LauncherBase launcher, TimeSpan timeout) =>
-            throw new ObjectDisposedException(launcher.ToString());
+            Task.CompletedTask;
 
-        public override Task KillAsync(LauncherBase p) =>
-            throw new ObjectDisposedException(p.ToString());
+        public override Task KillAsync(LauncherBase p) => Task.CompletedTask;
 
         public override void Dispose(LauncherBase p)
         {

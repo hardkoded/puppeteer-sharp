@@ -73,7 +73,9 @@ namespace PuppeteerSharp
         /// Gets Base endpoint.
         /// </summary>
         public string EndPoint =>
-            StartCompletionSource.Task.IsCompleted ? StartCompletionSource.Task.Result : null;
+            StartCompletionSource.Task.Status == TaskStatus.RanToCompletion
+                ? StartCompletionSource.Task.Result
+                : null;
 
         /// <summary>
         /// Indicates whether Base process is exiting.

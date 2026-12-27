@@ -55,6 +55,87 @@ namespace PuppeteerSharp.Tests.LauncherTests
             PuppeteerTest(
                 "launcher.spec",
                 "PuppeteerSharp",
+                "should not start the browser after being disposed"
+            )
+        ]
+        public void ShouldNotStartTheBrowserAfterBeingDisposed()
+        {
+            var launcher = new StoppingLauncher(_ => Task.CompletedTask)
+            {
+                BeforeStart = process => process.Dispose(),
+            };
+
+            Assert.ThrowsAsync<ObjectDisposedException>(() =>
+                LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
+            );
+
+            // HasExited throws when the process was never started.
+            Assert.Throws<InvalidOperationException>(() => _ = launcher.Process.Process.HasExited);
+            Assert.That(launcher.Process.HasExited, Is.True);
+            Assert.That(launcher.Process.EndPoint, Is.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should fail the start when disposed while waiting for the endpoint"
+            )
+        ]
+        public async Task ShouldFailTheStartWhenDisposedWhileWaitingForTheEndpoint()
+        {
+            Task start = null;
+            var launcher = new StoppingLauncher(_ => Task.CompletedTask)
+            {
+                BeforeStart = process =>
+                {
+                    // No line matches, so the start keeps waiting for the endpoint.
+                    process.StateManager.Starting.LineOutputExpression = "(?!)";
+                    start = process.StartAsync();
+                    process.Dispose();
+                },
+            };
+
+            Assert.ThrowsAsync<ObjectDisposedException>(() =>
+                LaunchAsync(launcher, TestConstants.DefaultBrowserOptions())
+            );
+
+            Assert.ThrowsAsync<ObjectDisposedException>(() => start.WaitAsync(_stopTimeout));
+            Assert.That(launcher.Process.Process.WaitForExit(_stopTimeout), Is.True);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should stay disposed after disposing a running browser"
+            )
+        ]
+        public async Task ShouldStayDisposedAfterDisposingARunningBrowser()
+        {
+            var launcher = new Launcher(TestConstants.LoggerFactory);
+            await using var browser = await LaunchAsync(
+                launcher,
+                TestConstants.DefaultBrowserOptions()
+            );
+            var process = launcher.Process;
+
+            process.Dispose();
+
+            Assert.That(process.Process.WaitForExit(_stopTimeout), Is.True);
+            Assert.That(process.HasExited, Is.True);
+            Assert.ThrowsAsync<ObjectDisposedException>(() => process.StartAsync());
+            await process.KillAsync().WaitAsync(_stopTimeout);
+            await process.EnsureExitAsync(_stopTimeout).WaitAsync(_stopTimeout);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
                 "should complete a pending exit when the browser fails to start"
             )
         ]
@@ -146,6 +227,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
         {
             public Task Stop { get; private set; }
 
+            public Action<LauncherBase> BeforeStart { get; init; }
+
             internal override Task StartProcessAsync(LauncherBase process)
             {
                 var stateManager = process.StateManager;
@@ -155,6 +238,8 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 {
                     LineOutputExpression = stateManager.LineOutputExpression,
                 };
+
+                BeforeStart?.Invoke(process);
 
                 return base.StartProcessAsync(process);
             }

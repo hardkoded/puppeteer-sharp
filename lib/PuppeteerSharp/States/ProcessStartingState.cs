@@ -37,12 +37,6 @@ namespace PuppeteerSharp.States
         public override Task KillAsync(LauncherBase p) =>
             StateManager.Killing.EnterFromAsync(p, this);
 
-        public override void Dispose(LauncherBase p)
-        {
-            p.StartCompletionSource.TrySetException(new ObjectDisposedException(p.ToString()));
-            base.Dispose(p);
-        }
-
         protected virtual async Task StartCoreAsync(LauncherBase p)
         {
             if (p.ExecutablePath == null || !File.Exists(p.ExecutablePath))
@@ -142,6 +136,16 @@ namespace PuppeteerSharp.States
                     }
 
                     throw new ProcessException($"Failed to launch browser! {ex.Message}", ex);
+                }
+
+                // Disposing before Process.Start() found no process to stop either. The exit of a
+                // disposed launcher is already completed, so wait for the process itself.
+                if (StateManager.CurrentState == StateManager.Disposed)
+                {
+                    Kill(p);
+                    p.Process.WaitForExit(StderrDrainTimeoutMs);
+                    await p.CleanTempUserDataDirAsync().ConfigureAwait(false);
+                    throw new ObjectDisposedException(p.ToString());
                 }
 
                 // A kill or an exit requested before Process.Start() found no process to stop,

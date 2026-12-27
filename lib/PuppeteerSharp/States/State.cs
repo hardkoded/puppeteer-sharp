@@ -49,9 +49,11 @@ namespace PuppeteerSharp.States
     /// Exited   --StartAsync------> Killing      - (StartAsync throws InvalidOperationException)
     /// Exited   --KillAsync-------> Exited       -
     /// Exited   --Dispose---------> Disposed     -
-    /// Disposed --StartAsync------> Disposed     -
+    /// Disposed --StartAsync------> Disposed     - (StartAsync throws ObjectDisposedException)
+    /// Disposed --ExitAsync-------> Disposed     -
     /// Disposed --KillAsync-------> Disposed     -
     /// Disposed --Dispose---------> Disposed     -
+    /// Disposed --process exit----> Disposed     Cleanup temp user data
     /// </code>
     /// </para>
     /// </remarks>
