@@ -261,7 +261,8 @@ namespace PuppeteerSharp
 
         /// <summary>
         /// Connects to the browser over a pipe instead of a WebSocket.
-        /// Only supported for Chrome/Chromium with CDP protocol.
+        /// Only supported for Chrome/Chromium. A <c>--remote-debugging-pipe</c> argument in
+        /// <see cref="Args"/> connects over a pipe too.
         /// </summary>
         public bool Pipe { get; set; }
 
