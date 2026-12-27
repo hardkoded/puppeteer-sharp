@@ -233,10 +233,15 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
                 .SendAsync("Runtime.addBinding", new { name = "sendBidiResponse" })
                 .ConfigureAwait(false);
 
-            // 7. Add binding for debug messages (optional)
-            await mapperSession
-                .SendAsync("Runtime.addBinding", new { name = "sendDebugMessage" })
-                .ConfigureAwait(false);
+            // 7. Add binding for debug messages, only when they are logged. Upstream gives the
+            // mapper a logger only then. Without the binding the mapper does not format or send
+            // them, and they hold a copy of every CDP message.
+            if (logger.IsEnabled(LogLevel.Trace))
+            {
+                await mapperSession
+                    .SendAsync("Runtime.addBinding", new { name = "sendDebugMessage" })
+                    .ConfigureAwait(false);
+            }
 
             // 8. Inject the mapper JavaScript
             var mapperSource = MapperTabSource.Value;
@@ -362,13 +367,10 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
                 var bytes = Encoding.UTF8.GetBytes(FixNegativeExceptionPosition(payload));
                 MessageReceived?.Invoke(this, new MessageReceivedEventArgs(bytes));
             }
-            else if (name == "sendDebugMessage")
+            else if (name == "sendDebugMessage" && _logger.IsEnabled(LogLevel.Trace))
             {
-                if (_logger.IsEnabled(LogLevel.Trace))
-                {
-                    var payload = e.MessageData.GetProperty("payload").GetString();
-                    _logger.BidiMapperDebug(payload);
-                }
+                var payload = e.MessageData.GetProperty("payload").GetString();
+                _logger.BidiMapperDebug(payload);
             }
         }
         catch (Exception ex)

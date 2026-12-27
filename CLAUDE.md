@@ -147,6 +147,14 @@ When investigating flaky tests, always look for root causes (race conditions, no
 
 `ShouldCloseAServiceWorker` can time out on headless Linux, and `ShouldCloseAServiceWorkerTarget` takes the same path. `Target.closeTarget` succeeds, the worker session gets `Inspector.targetCrashed`, Puppeteer detaches it, and Chrome never sends `Target.targetDestroyed`, so `CloseAsync()` stays pending. Upstream Puppeteer hangs the same way with the same Chrome binary (7 of 600 repeats on Chrome 161.0.8219.4; PuppeteerSharp: 8 of 400). Neither hung in 1500 repeats when an evaluation on the worker ran before the close, so the trigger is a close that reaches Chrome while the worker is still starting. Keep the library and the tests as upstream has them: do not add a wait, a retry, or an expectation (issue #4161). Re-run the job if every retry fails.
 
+### Known flake: over BiDi, Chrome can hang on a request that a worker makes while interception is on
+
+`ShouldContinueInterceptedWorkerModuleImport` can time out with `PROTOCOL=webdriverbidi` on Chrome. The chromium-bidi mapper gets `Fetch.requestPaused` for the module from the page session before `Network.requestWillBeSent` from the worker session. It then moves the request to the worker target, which the page's intercept does not cover, so it never emits `network.beforeRequestSent` and the request stays paused. Upstream Puppeteer hangs the same way with the same Chrome and mapper (12 of 500 repeats on Chrome 161.0.8219.4 and chromium-bidi 161.0.8219-4; PuppeteerSharp: 7 of 200). Keep the library and the test as they are: do not add a wait, a retry, or an expectation (issue #4217).
+
+### Known limitation: over BiDi, Chrome returns large results more slowly than upstream
+
+Upstream runs the chromium-bidi mapper in Node. PuppeteerSharp runs it in a Chrome tab, so a large result crosses the browser twice. On a 4 CPU Linux container, a 100 MB string takes about 12 s (upstream: 2 s), and `ShouldTransfer100MbOfDataFromPage` can exceed the 14 s command timeout (issue #4217). Register the `sendDebugMessage` binding only when the mapper messages are logged: with it, the mapper also formats and sends a copy of every CDP message.
+
 ### Known upstream limitation: over BiDi, same-process frames share one CDP session ID
 
 The chromium-bidi mapper gives a same-process child frame its parent's CDP target, so `goog:cdp.getSession` returns the same ID for both. `BidiCdpSession` keeps one receiver per ID, as upstream's `bidi/CDPSession.ts` does, so only one of the frames gets the CDP events. For example, JS coverage on a page with a same-process iframe can return no entries. Upstream Puppeteer 26.3.0 does the same with Chrome 159. PuppeteerSharp requests the ID on a frame's first CDP command, so a child frame takes the events only after it sends one; upstream requests it when the frame is created. Keep the single-entry map: do not send an event to several sessions unless upstream does (issue #4169).
