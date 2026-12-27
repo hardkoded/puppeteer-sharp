@@ -47,17 +47,42 @@ internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
                     PointerType = WebDriverBiDi.Input.PointerType.Touch,
                 },
             };
+            // Width and height are 2 times the default touch radius.
+            const ulong width = 1;
+            const ulong height = 1;
+            const double pressure = 0.5;
+
+            // Math.Floor(value + 0.5) rounds as upstream's Math.round does.
             touchSource.Actions.Add(
-                new PointerMoveAction { X = (long)Math.Round(x), Y = (long)Math.Round(y) }
+                new PointerMoveAction
+                {
+                    X = (long)Math.Floor(x + 0.5m),
+                    Y = (long)Math.Floor(y + 0.5m),
+                }
             );
-            touchSource.Actions.Add(new PointerDownAction(0));
+            touchSource.Actions.Add(
+                new PointerDownAction(0)
+                {
+                    Width = width,
+                    Height = height,
+                    Pressure = pressure,
+                }
+            );
 
             await page
                 .BidiMainFrame.BrowsingContext.PerformActionsAsync([touchSource])
                 .ConfigureAwait(false);
             touchSource.Actions.Clear();
 
-            var handle = new BidiTouchHandle(this, page, touchSource, _actionsQueue);
+            var handle = new BidiTouchHandle(
+                this,
+                page,
+                touchSource,
+                _actionsQueue,
+                width,
+                height,
+                pressure
+            );
             Touches.Add(handle);
             return (ITouchHandle)handle;
         });
