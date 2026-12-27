@@ -304,6 +304,15 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
             var client = new MockCDPSession();
             var timeoutSettings = new TimeoutSettings();
             var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
+
+            // A wait that has ended is not a watchdog anymore.
+            using var cts = new CancellationTokenSource();
+            var canceledTask = manager.WaitForDevicePromptAsync(
+                new WaitForOptions { CancellationToken = cts.Token }
+            );
+            cts.Cancel();
+            Assert.CatchAsync<OperationCanceledException>(() => canceledTask);
+
             client.OnMessage(
                 new ConnectionResponse()
                 {
