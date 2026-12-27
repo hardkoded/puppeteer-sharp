@@ -126,18 +126,14 @@ namespace PuppeteerSharp.Tests.LauncherTests
             );
             var process = launcher.Process;
 
-            // Added after the launcher's handler, so it runs once that one has.
-            var exited = new TaskCompletionSource(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-            process.Process.Exited += (_, _) => exited.TrySetResult();
             process.Dispose();
 
-            await exited.Task.WaitAsync(_stopTimeout);
+            // A stop completes once the browser has exited.
+            await process.KillAsync().WaitAsync(_stopTimeout);
+            Assert.That(process.Process.HasExited, Is.True);
+            await process.EnsureExitAsync(_stopTimeout).WaitAsync(_stopTimeout);
             Assert.That(process.HasExited, Is.True);
             Assert.ThrowsAsync<ObjectDisposedException>(() => process.StartAsync());
-            await process.KillAsync().WaitAsync(_stopTimeout);
-            await process.EnsureExitAsync(_stopTimeout).WaitAsync(_stopTimeout);
         }
 
         [

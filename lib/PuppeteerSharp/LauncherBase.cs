@@ -97,6 +97,13 @@ namespace PuppeteerSharp
         internal TaskCompletionSource<bool> ExitCompletionSource { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>
+        /// Gets the source completed once <see cref="OnExit"/> has cleaned up. Unlike
+        /// <see cref="ExitCompletionSource"/>, disposing does not fail it.
+        /// </summary>
+        internal TaskCompletionSource<bool> CleanupCompletionSource { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         internal TaskCompletionSource<string> StartCompletionSource { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -214,14 +221,11 @@ namespace PuppeteerSharp
             {
                 tempUserDataDir
                     .DeleteAsync()
-                    .ContinueWith(
-                        t => ExitCompletionSource.TrySetResult(true),
-                        TaskScheduler.Default
-                    );
+                    .ContinueWith(t => CompleteExit(), TaskScheduler.Default);
             }
             else
             {
-                ExitCompletionSource.TrySetResult(true);
+                CompleteExit();
             }
         }
 
@@ -266,6 +270,12 @@ namespace PuppeteerSharp
         /// </summary>
         /// <param name="disposing">Indicates whether disposal was initiated by <see cref="Dispose()"/> operation.</param>
         protected virtual void Dispose(bool disposing) => StateManager.CurrentState.Dispose(this);
+
+        private void CompleteExit()
+        {
+            ExitCompletionSource.TrySetResult(true);
+            CleanupCompletionSource.TrySetResult(true);
+        }
 
         private void OnErrorDataReceived(object sender, DataReceivedEventArgs e)
         {

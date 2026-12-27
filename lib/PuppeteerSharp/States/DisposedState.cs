@@ -66,11 +66,12 @@ namespace PuppeteerSharp.States
         public override Task StartAsync(LauncherBase p) =>
             throw new ObjectDisposedException(p.ToString());
 
-        // Disposing has already stopped the process, so there is nothing left to stop.
+        // Disposing has already killed the process. A stop still waits for it to exit and for the
+        // cleanup, so the profile is free to use once the stop completes.
         public override Task ExitAsync(LauncherBase launcher, TimeSpan timeout) =>
-            Task.CompletedTask;
+            launcher.CleanupCompletionSource.Task;
 
-        public override Task KillAsync(LauncherBase p) => Task.CompletedTask;
+        public override Task KillAsync(LauncherBase p) => p.CleanupCompletionSource.Task;
 
         public override void Dispose(LauncherBase p)
         {
