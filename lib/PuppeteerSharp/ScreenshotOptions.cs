@@ -83,6 +83,26 @@ namespace PuppeteerSharp
             return GetScreenshotType(extension);
         }
 
+        // Upstream spreads the caller's options and clip into new objects before changing them.
+        internal ScreenshotOptions Copy()
+        {
+            var copy = (ScreenshotOptions)MemberwiseClone();
+
+            if (Clip != null)
+            {
+                copy.Clip = new Clip
+                {
+                    X = Clip.X,
+                    Y = Clip.Y,
+                    Width = Clip.Width,
+                    Height = Clip.Height,
+                    Scale = Clip.Scale,
+                };
+            }
+
+            return copy;
+        }
+
         private static ScreenshotType? GetScreenshotType(string extension) =>
             extension switch
             {
