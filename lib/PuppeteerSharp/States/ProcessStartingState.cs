@@ -53,7 +53,7 @@ namespace PuppeteerSharp.States
                 );
             }
 
-            var usePipe = p.Options.Pipe;
+            var usePipe = p.UsePipe;
 
             void OnProcessDataReceivedWhileStarting(object sender, DataReceivedEventArgs e)
             {

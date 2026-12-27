@@ -36,18 +36,27 @@ internal class BidiTouchHandle : ITouchHandle
     private readonly BidiPage _page;
     private readonly PointerSourceActions _touchSource;
     private readonly TaskQueue _actionsQueue;
+    private readonly ulong _width;
+    private readonly ulong _height;
+    private readonly double _pressure;
 
     internal BidiTouchHandle(
         BidiTouchscreen touchScreen,
         BidiPage page,
         PointerSourceActions touchSource,
-        TaskQueue actionsQueue
+        TaskQueue actionsQueue,
+        ulong width,
+        ulong height,
+        double pressure
     )
     {
         _touchScreen = touchScreen;
         _page = page;
         _touchSource = touchSource;
         _actionsQueue = actionsQueue;
+        _width = width;
+        _height = height;
+        _pressure = pressure;
     }
 
     /// <inheritdoc />
@@ -56,7 +65,14 @@ internal class BidiTouchHandle : ITouchHandle
         return _actionsQueue.Enqueue(async () =>
         {
             _touchSource.Actions.Add(
-                new PointerMoveAction { X = (long)Math.Round(x), Y = (long)Math.Round(y) }
+                new PointerMoveAction
+                {
+                    X = (long)Math.Floor(x + 0.5m),
+                    Y = (long)Math.Floor(y + 0.5m),
+                    Width = _width,
+                    Height = _height,
+                    Pressure = _pressure,
+                }
             );
 
             await _page

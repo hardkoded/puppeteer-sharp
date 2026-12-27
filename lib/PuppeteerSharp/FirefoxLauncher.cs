@@ -34,11 +34,6 @@ namespace PuppeteerSharp
             Process.StartInfo.Arguments = string.Join(" ", firefoxArgs);
         }
 
-        /// <summary>
-        /// Gets a value indicating whether the launch arguments ask for a pipe connection.
-        /// </summary>
-        internal bool UsePipe { get; }
-
         /// <inheritdoc />
         public override string ToString() =>
             $"Firefox process; EndPoint={EndPoint}; State={CurrentState}";

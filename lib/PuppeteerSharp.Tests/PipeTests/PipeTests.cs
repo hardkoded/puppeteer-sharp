@@ -26,7 +26,6 @@ namespace PuppeteerSharp.Tests.PipeTests
         {
             var options = TestConstants.DefaultBrowserOptions();
             options.Args = ["--remote-debugging-pipe", .. options.Args];
-            options.Pipe = true;
 
             await using var browser = await LaunchAsync(options, TestConstants.LoggerFactory);
             Assert.That(browser.WebSocketEndpoint, Is.EqualTo(string.Empty));
