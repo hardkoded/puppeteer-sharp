@@ -984,8 +984,20 @@ namespace PuppeteerSharp
                 process.ClosePipes();
             }
 
+            // Upstream's wsEndpoint() is the URL of the BiDi connection. Over CDP that is the URL of
+            // the CDP connection, which is empty for a pipe. Firefox serves BiDi on /session.
+            var webSocketEndpoint = cdpConnection?.Url ?? process.EndPoint + "/session";
+
             return await BidiBrowser
-                .CreateAsync(driver, options, _loggerFactory, process, CloseCallback, cdpConnection)
+                .CreateAsync(
+                    driver,
+                    options,
+                    _loggerFactory,
+                    process,
+                    CloseCallback,
+                    webSocketEndpoint,
+                    cdpConnection
+                )
                 .ConfigureAwait(false);
         }
 #endif
