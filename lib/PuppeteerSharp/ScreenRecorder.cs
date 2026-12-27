@@ -45,6 +45,7 @@ namespace PuppeteerSharp
             int width,
             int height,
             ScreencastOptions options,
+            BoundingBox crop = null,
             Stream outputStream = null
         )
         {
@@ -90,9 +91,8 @@ namespace PuppeteerSharp
                 filters.Add(FormattableString.Invariant($"setpts={1m / options.Speed.Value}*PTS"));
             }
 
-            if (options.Crop != null)
+            if (crop != null)
             {
-                var crop = options.Crop;
                 filters.Add(
                     FormattableString.Invariant(
                         $"crop={crop.Width}:{crop.Height}:{crop.X}:{crop.Y}"
