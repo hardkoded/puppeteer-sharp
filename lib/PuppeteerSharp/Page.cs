@@ -819,18 +819,6 @@ namespace PuppeteerSharp
             var stack = new DisposableTasksStack();
             await using (stack.ConfigureAwait(false))
             {
-                // FromSurface is not supported on Firefox.
-                // It seems that Puppeteer solved this just by ignoring screenshot tests in firefox.
-                if (Browser.BrowserType == SupportedBrowser.Firefox)
-                {
-                    if (options.FromSurface != null)
-                    {
-                        throw new NotSupportedException(
-                            "Screenshots from surface are not supported on Firefox."
-                        );
-                    }
-                }
-
                 if (options.Clip != null && options.FullPage)
                 {
                     throw new ArgumentException("Clip and FullPage are exclusive");
