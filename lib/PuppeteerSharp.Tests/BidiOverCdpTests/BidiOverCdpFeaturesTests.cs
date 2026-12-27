@@ -48,6 +48,27 @@ namespace PuppeteerSharp.Tests.BidiOverCdpTests
                 }
             });
 
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "BiDi over CDP",
+                "should report the CDP endpoint of a launched browser"
+            )
+        ]
+        public async Task ShouldReportTheCdpEndpointOfALaunchedBrowser()
+        {
+            Assert.That(_browser.WebSocketEndpoint, Does.Contain("/devtools/browser/"));
+            Assert.That(_browser.WebSocketEndpoint, Does.Not.EndWith("/session"));
+
+            await using var cdpBrowser = await Puppeteer.ConnectAsync(
+                new ConnectOptions { BrowserWSEndpoint = _browser.WebSocketEndpoint },
+                TestConstants.LoggerFactory
+            );
+            Assert.That(await cdpBrowser.GetVersionAsync(), Is.Not.Empty);
+            cdpBrowser.Disconnect();
+        }
+
         [Test, PuppeteerTest("puppeteer-sharp", "BiDi over CDP", "should create CDP sessions")]
         public async Task ShouldCreateCdpSessions()
         {

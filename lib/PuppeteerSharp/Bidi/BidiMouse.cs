@@ -78,7 +78,7 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var from = _state.Position;
-            var to = new Point { X = Math.Round(x), Y = Math.Round(y) };
+            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
 
             var steps = Math.Max(1, options?.Steps ?? 1);
 
@@ -162,7 +162,7 @@ internal class BidiMouse(BidiPage page) : Mouse
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            var to = new Point { X = Math.Round(x), Y = Math.Round(y) };
+            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
             _mouseSource.Actions.Add(new PointerMoveAction { X = (long)to.X, Y = (long)to.Y });
 
             var pointerDownAction = new PointerDownAction(
@@ -206,6 +206,9 @@ internal class BidiMouse(BidiPage page) : Mouse
             _actionsQueue.Dispose();
         }
     }
+
+    // Upstream's Math.round rounds halves up, but Math.Round rounds them to even.
+    private static decimal RoundHalfUp(decimal value) => Math.Floor(value + 0.5m);
 
     private Task MovePointerAsync(Point position)
     {
