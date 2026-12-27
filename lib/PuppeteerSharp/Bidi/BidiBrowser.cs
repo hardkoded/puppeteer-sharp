@@ -80,16 +80,7 @@ public class BidiBrowser : Browser
     public override bool IsConnected => !BrowserCore.IsDisconnected;
 
     /// <inheritdoc />
-    public override string WebSocketEndpoint =>
-        _webSocketEndpoint
-        ?? Launcher?.EndPoint switch
-        {
-            null => null,
-
-            // There is no endpoint over a pipe.
-            "" => string.Empty,
-            var endPoint => endPoint + "/session",
-        };
+    public override string WebSocketEndpoint => _webSocketEndpoint;
 
     /// <inheritdoc />
     public override ITarget Target => _target;
@@ -385,29 +376,6 @@ public class BidiBrowser : Browser
 
         await Driver.Browser.SetClientWindowStateAsync(parameters).ConfigureAwait(false);
     }
-
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "We return the session, the browser needs to dispose the session"
-    )]
-    internal static Task<BidiBrowser> CreateAsync(
-        BidiConnection driver,
-        LaunchOptions options,
-        ILoggerFactory loggerFactory,
-        LauncherBase launcher,
-        Func<Task> closeCallback = null,
-        CdpConnection cdpConnection = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
-
-    internal static Task<BidiBrowser> CreateAsync(
-        BidiConnection driver,
-        ConnectOptions options,
-        ILoggerFactory loggerFactory,
-        LauncherBase launcher,
-        Func<Task> closeCallback = null,
-        CdpConnection cdpConnection = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
 
     [SuppressMessage(
         "Reliability",
