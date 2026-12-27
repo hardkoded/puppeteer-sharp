@@ -527,8 +527,9 @@ public class DeviceRequestPromptWaitForDeviceTests : PuppeteerPageBaseTest
                     return true;
                 }
 
-                // A device that arrives in the middle of the scan.
-                EmitSecondDevice(client);
+                // A device that arrives in the middle of the scan, on another thread as the
+                // connection does. The scan must not block it.
+                Assert.That(Task.Run(() => EmitSecondDevice(client)).Wait(500), Is.True);
                 return false;
             },
             new WaitForOptions(1000)

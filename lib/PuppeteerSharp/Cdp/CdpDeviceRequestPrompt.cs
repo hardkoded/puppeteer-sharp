@@ -96,19 +96,28 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
             )
         );
 
-        // No device can be added between the scan and the registration.
-        lock (_devicesLock)
+        // The filter runs outside the lock, so it cannot block the connection thread.
+        // By index, because the list can grow meanwhile.
+        for (var i = 0; ; i++)
         {
-            // By index, because a filter can make the list grow.
-            for (var i = 0; i < Devices.Count; i++)
+            DeviceRequestPromptDevice device;
+
+            lock (_devicesLock)
             {
-                if (filter(Devices[i]))
+                if (i >= Devices.Count)
                 {
-                    return Devices[i];
+                    // Registered under the same lock as the last check, so no device is missed.
+                    _waitForDevicePromises.Add(handle);
+                    break;
                 }
+
+                device = Devices[i];
             }
 
-            _waitForDevicePromises.Add(handle);
+            if (filter(device))
+            {
+                return device;
+            }
         }
 
         using var registration = cancellationToken.Register(() =>
@@ -184,28 +193,38 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
             return;
         }
 
-        lock (_devicesLock)
+        foreach (var rawDevice in e.Devices)
         {
-            foreach (var rawDevice in e.Devices)
+            DeviceRequestPromptDevice newDevice;
+            WaitForDeviceHandle[] handles;
+
+            lock (_devicesLock)
             {
                 if (Devices.Any(d => d.Id == rawDevice.Id))
                 {
                     continue;
                 }
 
-                var newDevice = new DeviceRequestPromptDevice(rawDevice.Name, rawDevice.Id);
+                newDevice = new DeviceRequestPromptDevice(rawDevice.Name, rawDevice.Id);
                 Devices.Add(newDevice);
+                handles = [.. _waitForDevicePromises];
+            }
 
-                foreach (var handle in _waitForDevicePromises.ToArray())
+            foreach (var handle in handles)
+            {
+                if (!handle.Filter(newDevice))
                 {
-                    if (handle.Filter(newDevice))
-                    {
-                        // Removed here: the wait resumes asynchronously, and the rest of this
-                        // update must not reach the filter of a wait that already matched.
-                        _waitForDevicePromises.Remove(handle);
-                        handle.Promise.TrySetResult(newDevice);
-                    }
+                    continue;
                 }
+
+                // Removed here: the wait resumes asynchronously, and the rest of this update
+                // must not reach the filter of a wait that already matched.
+                lock (_devicesLock)
+                {
+                    _waitForDevicePromises.Remove(handle);
+                }
+
+                handle.Promise.TrySetResult(newDevice);
             }
         }
     }

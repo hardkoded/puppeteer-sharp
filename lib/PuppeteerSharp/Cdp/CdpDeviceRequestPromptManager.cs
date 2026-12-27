@@ -71,8 +71,15 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
         }
 
         using var registration = cancellationToken.Register(() =>
-            deferred.TrySetCanceled(cancellationToken)
-        );
+        {
+            // A canceled wait leaves the set at once, so no prompt is built for it.
+            lock (_deviceRequestPromptDeferreds)
+            {
+                _deviceRequestPromptDeferreds.Remove(deferred);
+            }
+
+            deferred.TrySetCanceled(cancellationToken);
+        });
 
         try
         {
@@ -83,6 +90,14 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
             var enableTask = needsEnable
                 ? client.SendAsync("DeviceAccess.enable")
                 : Task.CompletedTask;
+
+            // The wait can end first. A later failure of the command must not go unobserved.
+            _ = enableTask.ContinueWith(
+                t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default
+            );
 
             await new[] { task, enableTask }.WhenAllFailFast().ConfigureAwait(false);
 
@@ -133,11 +148,25 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
                 return;
             }
 
-            var devicePrompt = new CdpDeviceRequestPrompt(_client, _timeoutSettings, e);
-
-            foreach (var deferred in _deviceRequestPromptDeferreds)
+            if (_client == null)
             {
-                deferred.TrySetResult(devicePrompt);
+                foreach (var deferred in _deviceRequestPromptDeferreds)
+                {
+                    deferred.TrySetException(
+                        new PuppeteerException(
+                            "Session closed. Most likely the target has been closed."
+                        )
+                    );
+                }
+            }
+            else
+            {
+                var devicePrompt = new CdpDeviceRequestPrompt(_client, _timeoutSettings, e);
+
+                foreach (var deferred in _deviceRequestPromptDeferreds)
+                {
+                    deferred.TrySetResult(devicePrompt);
+                }
             }
 
             _deviceRequestPromptDeferreds.Clear();
