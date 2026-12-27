@@ -28,6 +28,9 @@ namespace PuppeteerSharp.States
     /// Starting --Dispose---------> Disposed     Kill process; Cleanup temp user data;  throw ObjectDisposedException on outstanding async operations;
     /// Starting --endpoint ready--> Started      Complete StartAsync successfully; Log process start
     /// Starting --process exit----> Exited       Complete StartAsync with exception; Cleanup temp user data
+    /// Starting --start failure---> Exited       Complete StartAsync with exception; Cleanup temp user data
+    /// Killing  --process start---> Killing      Kill process; Complete StartAsync with exception
+    /// Exiting  --process start---> Exiting      Kill process; Complete StartAsync with exception
     /// Started  --StartAsync------> Started      -
     /// Started  --EnsureExitAsync-> Exiting      Start exit timer; Log process exit
     /// Started  --KillAsync-------> Killing      Kill process; Log process exit
