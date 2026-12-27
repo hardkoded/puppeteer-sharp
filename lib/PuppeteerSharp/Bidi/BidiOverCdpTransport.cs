@@ -338,7 +338,20 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
         }
 
         using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        return WithoutParser(reader.ReadToEnd());
+    }
+
+    // mapperTab.js starts the mapper with a parser that validates every command. Upstream starts
+    // the mapper without one (bidi/BidiOverCdp.ts), so it takes, for example, fractional wheel deltas.
+    private static string WithoutParser(string mapperTabSource)
+    {
+        const string Parser = "selfTargetId, new BidiParser(), ";
+
+        return mapperTabSource.Contains(Parser)
+            ? mapperTabSource.Replace(Parser, "selfTargetId, undefined, ")
+            : throw new PuppeteerException(
+                "Could not remove the command parser from the embedded mapperTab.js resource."
+            );
     }
 
     // A browser we disconnect from keeps running, so the mapper tab must not stay in it.
