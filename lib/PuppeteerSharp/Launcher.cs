@@ -124,6 +124,7 @@ namespace PuppeteerSharp
             }
 
             Process = CreateProcess(executable, options);
+            Process.Logger = _loggerFactory.CreateLogger<LauncherBase>();
 
             // LaunchOptions.Pipe is rejected above, this is the pipe argument passed by the user.
             if (Process is FirefoxLauncher { UsePipe: true })

@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.States;
 using PuppeteerSharp.Transport;
@@ -101,6 +102,22 @@ namespace PuppeteerSharp
         internal LaunchOptions Options { get; }
 
         internal TempDirectory TempUserDataDir { get; init; }
+
+        /// <summary>
+        /// Gets or sets the logger for profile cleanup errors.
+        /// </summary>
+        internal ILogger Logger
+        {
+            get;
+            set
+            {
+                field = value;
+                if (TempUserDataDir is { } tempUserDataDir)
+                {
+                    tempUserDataDir.Logger = value;
+                }
+            }
+        }
 
         /// <summary>
         /// Gets the user data directory the browser was launched with.

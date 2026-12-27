@@ -243,6 +243,26 @@ namespace PuppeteerSharp.Helpers
         [LoggerMessage(Level = LogLevel.Debug, Message = "Failed to end BiDi session")]
         internal static partial void FailedToEndSession(this ILogger logger, Exception exception);
 
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "Failed to remove the temporary directory {Path}"
+        )]
+        internal static partial void FailedToRemoveTempDirectory(
+            this ILogger logger,
+            Exception exception,
+            string path
+        );
+
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "Failed to restore the profile {UserDataDir}"
+        )]
+        internal static partial void FailedToRestoreProfile(
+            this ILogger logger,
+            Exception exception,
+            string userDataDir
+        );
+
         [LoggerMessage(Level = LogLevel.Error, Message = "Failed to run setup.exe")]
         internal static partial void FailedToRunSetupExe(this ILogger logger, Exception exception);
 
