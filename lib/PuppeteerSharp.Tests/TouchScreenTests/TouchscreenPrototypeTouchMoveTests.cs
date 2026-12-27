@@ -1087,7 +1087,7 @@ public class TouchscreenPrototypeTouchMoveTests : PuppeteerPageBaseTest
         await Page.GoToAsync(TestConstants.ServerUrl + "/input/touchscreen.html");
 
         await Page.Touchscreen.TouchStartAsync(-0.5m, 2.5m);
-        await Page.Touchscreen.TouchMoveAsync(40.5m, 60.5m);
+        await Page.Touchscreen.TouchMoveAsync(-0.5m, 60.5m);
 
         var result = await Page.EvaluateExpressionAsync<TouchEvent[]>("allEvents");
         var points = result
@@ -1095,6 +1095,6 @@ public class TouchscreenPrototypeTouchMoveTests : PuppeteerPageBaseTest
             .Select(e => (e.ChangedTouches[0].ClientX, e.ChangedTouches[0].ClientY))
             .ToArray();
 
-        Assert.That(points, Is.EqualTo(new[] { (0, 3), (41, 61) }));
+        Assert.That(points, Is.EqualTo(new[] { (0, 3), (0, 61) }));
     }
 }
