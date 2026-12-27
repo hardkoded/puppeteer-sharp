@@ -120,16 +120,6 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
             .ConfigureAwait(false);
     }
 
-    private static IEnumerable<string> GetCodePoints(string text)
-    {
-        for (var i = 0; i < text.Length; i++)
-        {
-            var length = char.IsSurrogatePair(text, i) ? 2 : 1;
-            yield return text.Substring(i, length);
-            i += length - 1;
-        }
-    }
-
     private static string GetBidiKeyValue(string key)
     {
         switch (key)
