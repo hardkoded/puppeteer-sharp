@@ -1045,13 +1045,14 @@ public class BidiFrame : Frame
 
         // The request events come from the connection thread, so the request can finish between the checks
         // above and the subscriptions. Upstream is single-threaded.
-        if (request.Response != null || request.HasError)
-        {
-            successTcs.TrySetResult(true);
-        }
-        else if (request.LastRedirect is { } redirect)
+        // The redirect goes first: the request of a redirect hop has a response too.
+        if (request.LastRedirect is { } redirect)
         {
             redirectTcs.TrySetResult(redirect);
+        }
+        else if (request.Response != null || request.HasError)
+        {
+            successTcs.TrySetResult(true);
         }
 
         using var registration = cancellationToken.Register(() =>
@@ -1060,7 +1061,7 @@ public class BidiFrame : Frame
 
         try
         {
-            var completedTask = await Task.WhenAny(
+            await Task.WhenAny(
                     successTcs.Task,
                     errorTcs.Task,
                     redirectTcs.Task,
@@ -1071,7 +1072,7 @@ public class BidiFrame : Frame
             cancellationToken.ThrowIfCancellationRequested();
 
             // If we got a redirect, recursively wait for it to finish
-            if (completedTask == redirectTcs.Task)
+            if (redirectTcs.Task.IsCompleted)
             {
                 var redirectRequest = await redirectTcs.Task.ConfigureAwait(false);
                 await WaitForRequestFinishedAsync(redirectRequest, cancellationToken)
