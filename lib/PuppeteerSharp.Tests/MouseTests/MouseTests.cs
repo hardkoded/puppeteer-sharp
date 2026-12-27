@@ -563,28 +563,31 @@ namespace PuppeteerSharp.Tests.MouseTests
         ]
         public async Task ShouldNotTruncateThePointsOfASteppedMove()
         {
-            if (PuppeteerTestAttribute.IsCdp)
-            {
-                Assert.Ignore("Chrome truncates the fractional points of mousemove over CDP.");
-            }
-
             await Page.Mouse.MoveAsync(0, 0);
             await Page.EvaluateFunctionAsync(
                 @"() => {
                 globalThis.points = [];
-                window.addEventListener('mousemove', event => {
+                window.addEventListener('pointermove', event => {
                     globalThis.points.push([event.clientX, event.clientY]);
                 });
             }"
             );
             await Page.Mouse.MoveAsync(10, 7, new MoveOptions { Steps = 4 });
 
-            // Firefox rounds (2.5, 1.75), (5, 3.5) and (7.5, 5.25).
+            // Chrome reports the fractions in pointer events. Firefox rounds them.
+            var expected = TestConstants.IsChrome
+                ? new[]
+                {
+                    new[] { 2.5m, 1.75m },
+                    new[] { 5m, 3.5m },
+                    new[] { 7.5m, 5.25m },
+                    new[] { 10m, 7m },
+                }
+                : new[] { new[] { 3m, 2m }, new[] { 5m, 4m }, new[] { 8m, 5m }, new[] { 10m, 7m } };
+
             Assert.That(
-                await Page.EvaluateExpressionAsync<int[][]>("points"),
-                Is.EqualTo(
-                    new[] { new[] { 3, 2 }, new[] { 5, 4 }, new[] { 8, 5 }, new[] { 10, 7 } }
-                )
+                await Page.EvaluateExpressionAsync<decimal[][]>("points"),
+                Is.EqualTo(expected)
             );
         }
 
