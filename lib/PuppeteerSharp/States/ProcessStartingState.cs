@@ -144,7 +144,8 @@ namespace PuppeteerSharp.States
                 {
                     Kill(p);
                     p.Process.WaitForExit(StderrDrainTimeoutMs);
-                    await p.CleanTempUserDataDirAsync().ConfigureAwait(false);
+
+                    // The exit handler cleans up the profile. Waiting for it here has no bound.
                     throw new ObjectDisposedException(p.ToString());
                 }
 
