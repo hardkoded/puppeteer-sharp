@@ -159,6 +159,8 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
                 Id = "00000000000000000000000000000000",
             };
 
+            await Task.Delay(50);
+
             client.OnMessage(
                 new ConnectionResponse()
                 {
@@ -226,6 +228,103 @@ namespace PuppeteerSharp.Tests.DeviceRequestPromptTests
 
             await Task.WhenAll(promptTask, promptTask2);
             Assert.That(promptTask2.Result, Is.EqualTo(promptTask.Result));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "DeviceRequestPrompt.test.ts",
+                "waitForDevicePrompt",
+                "should listen and shortcut when there are no watchdogs"
+            )
+        ]
+        public void ShouldListenAndShortcutWhenThereAreNoWatchdogs()
+        {
+            var client = new MockCDPSession();
+            var timeoutSettings = new TimeoutSettings();
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
+            client.OnMessage(
+                new ConnectionResponse()
+                {
+                    Method = "DeviceAccess.deviceRequestPrompted",
+                    Params = new DeviceAccessDeviceRequestPromptedResponse()
+                    {
+                        Id = "00000000000000000000000000000000",
+                    }.ToJsonElement(),
+                }
+            );
+            Assert.That(manager, Is.Not.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp.spec.ts",
+                "PuppeteerSharp",
+                "should not cancel the other device prompt waits"
+            )
+        ]
+        public async Task ShouldNotCancelTheOtherDevicePromptWaits()
+        {
+            var client = new MockCDPSession();
+            var timeoutSettings = new TimeoutSettings();
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
+            using var cts = new CancellationTokenSource();
+            var canceledTask = manager.WaitForDevicePromptAsync(
+                new WaitForOptions { CancellationToken = cts.Token }
+            );
+            var promptTask = manager.WaitForDevicePromptAsync();
+
+            cts.Cancel();
+            Assert.CatchAsync<OperationCanceledException>(() => canceledTask);
+            client.OnMessage(
+                new ConnectionResponse()
+                {
+                    Method = "DeviceAccess.deviceRequestPrompted",
+                    Params = new DeviceAccessDeviceRequestPromptedResponse()
+                    {
+                        Id = "00000000000000000000000000000000",
+                    }.ToJsonElement(),
+                }
+            );
+
+            Assert.That(await promptTask, Is.Not.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp.spec.ts",
+                "PuppeteerSharp",
+                "should not build a prompt when there are no watchdogs"
+            )
+        ]
+        public void ShouldNotBuildAPromptWhenThereAreNoWatchdogs()
+        {
+            var client = new MockCDPSession();
+            var timeoutSettings = new TimeoutSettings();
+            var manager = new CdpDeviceRequestPromptManager(client, timeoutSettings);
+
+            // A wait that has ended is not a watchdog anymore.
+            using var cts = new CancellationTokenSource();
+            var canceledTask = manager.WaitForDevicePromptAsync(
+                new WaitForOptions { CancellationToken = cts.Token }
+            );
+            cts.Cancel();
+            Assert.CatchAsync<OperationCanceledException>(() => canceledTask);
+
+            client.OnMessage(
+                new ConnectionResponse()
+                {
+                    Method = "DeviceAccess.deviceRequestPrompted",
+                    Params = new DeviceAccessDeviceRequestPromptedResponse()
+                    {
+                        Id = "00000000000000000000000000000000",
+                    }.ToJsonElement(),
+                }
+            );
+            // Only the manager listens. A prompt would have subscribed too.
+            Assert.That(client.SubscriberCount, Is.EqualTo(1));
         }
     }
 }
