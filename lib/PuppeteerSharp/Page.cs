@@ -654,13 +654,12 @@ namespace PuppeteerSharp
             var viewportWidth = dimensions.Width / dimensions.DevicePixelRatio;
             var viewportHeight = dimensions.Height / dimensions.DevicePixelRatio;
 
+            BoundingBox crop = null;
             if (options.Crop != null)
             {
-                var crop = options.Crop;
-                var cropX = crop.X;
-                var cropY = crop.Y;
-                var cropWidth = crop.Width;
-                var cropHeight = crop.Height;
+                var rectangle = RoundRectangle(NormalizeRectangle(options.Crop.ToClip()));
+                var (cropX, cropY) = (rectangle.X, rectangle.Y);
+                var (cropWidth, cropHeight) = (rectangle.Width, rectangle.Height);
 
                 if (cropX < 0 || cropY < 0)
                 {
@@ -689,6 +688,14 @@ namespace PuppeteerSharp
                         $"`crop.height` cannot be larger than the viewport height ({viewportHeight})."
                     );
                 }
+
+                var devicePixelRatio = (decimal)dimensions.DevicePixelRatio;
+                crop = new BoundingBox(
+                    cropX * devicePixelRatio,
+                    cropY * devicePixelRatio,
+                    cropWidth * devicePixelRatio,
+                    cropHeight * devicePixelRatio
+                );
             }
 
             if (options.Speed is not null && options.Speed <= 0)
@@ -710,7 +717,7 @@ namespace PuppeteerSharp
             try
             {
                 outputStream = CreateScreencastOutputStream(options);
-                var recorder = new ScreenRecorder(this, width, height, options, outputStream);
+                var recorder = new ScreenRecorder(this, width, height, options, crop, outputStream);
                 outputStream = null;
 
                 try
