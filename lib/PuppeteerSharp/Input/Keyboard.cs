@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace PuppeteerSharp.Input
@@ -21,5 +22,16 @@ namespace PuppeteerSharp.Input
 
         /// <inheritdoc/>
         public abstract Task PressAsync(string key, PressOptions options = null);
+
+        // Splits the text into code points, as `for (const char of text)` does upstream.
+        private protected static IEnumerable<string> GetCodePoints(string text)
+        {
+            for (var i = 0; i < text.Length; i++)
+            {
+                var length = char.IsSurrogatePair(text, i) ? 2 : 1;
+                yield return text.Substring(i, length);
+                i += length - 1;
+            }
+        }
     }
 }
