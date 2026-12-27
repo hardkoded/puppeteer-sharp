@@ -324,6 +324,7 @@ public class CdpWebMcp
 
         var tools = frameTools.Values.OrderBy(tool => tool.Order).ToArray();
         _tools.TryRemove(frameId, out _);
+        _frameOrder.TryRemove(frameId, out _);
 
         if (tools.Length > 0)
         {
