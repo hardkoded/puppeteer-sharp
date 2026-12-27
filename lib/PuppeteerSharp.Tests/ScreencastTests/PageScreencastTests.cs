@@ -17,8 +17,7 @@ namespace PuppeteerSharp.Tests.ScreencastTests
 
             var screencastFramesReceived = 0;
             var frameReceived = new TaskCompletionSource<bool>();
-            var ackFailures = new ConcurrentQueue<PuppeteerException>();
-            var stopping = false;
+            var acks = new ConcurrentQueue<Task>();
             page.Client.MessageReceived += async (_, e) =>
             {
                 if (e.MessageID == "Page.screencastFrame")
@@ -28,24 +27,24 @@ namespace PuppeteerSharp.Tests.ScreencastTests
                         Is.Not.Null.Or.Empty
                     );
                     Interlocked.Increment(ref screencastFramesReceived);
-                    frameReceived.TrySetResult(true);
 
                     // acknowledge frame
+                    var ack = page.Client.SendAsync(
+                        "Page.screencastFrameAck",
+                        new { sessionId = e.MessageData.GetProperty("sessionId").GetInt32() }
+                    );
+                    acks.Enqueue(ack);
+                    frameReceived.TrySetResult(true);
+
                     try
                     {
-                        await page.Client.SendAsync(
-                            "Page.screencastFrameAck",
-                            new { sessionId = e.MessageData.GetProperty("sessionId").GetInt32() }
-                        );
+                        await ack;
                     }
-                    catch (PuppeteerException ex)
+                    catch (PuppeteerException)
                     {
-                        // An exception that leaves this async void handler would crash the test host.
-                        // A frame can arrive after the screencast stops, and its ack can fail then.
-                        if (!Volatile.Read(ref stopping))
-                        {
-                            ackFailures.Enqueue(ex);
-                        }
+                        // The test awaits the acks of the frames that arrive before it stops the screencast.
+                        // A later frame can fail its ack, and an exception that leaves this async void
+                        // handler would crash the test host.
                     }
                 }
             };
@@ -60,10 +59,10 @@ namespace PuppeteerSharp.Tests.ScreencastTests
             // Wait for at least one frame to be received before stopping
             await frameReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-            Volatile.Write(ref stopping, true);
+            await Task.WhenAll(acks.ToArray());
+
             await page.Client.SendAsync("Page.stopScreencast");
 
-            Assert.That(ackFailures, Is.Empty);
             Assert.That(screencastFramesReceived, Is.GreaterThan(0));
         }
     }
