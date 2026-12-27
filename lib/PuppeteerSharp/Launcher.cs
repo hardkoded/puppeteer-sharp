@@ -183,6 +183,9 @@ namespace PuppeteerSharp
         // which runs after the caller's continuation. .NET has no such guarantee for work queued
         // before the returned task completes, so this completes the task first: SetResult runs the
         // caller's `await` continuation inline, or posts it to the caller's SynchronizationContext.
+        // The order only holds for a caller that is already awaiting the task, on the default
+        // TaskScheduler or a SynchronizationContext. As upstream, a task that is awaited later can
+        // miss the replay. Nothing is replayed if that context stopped running its queue.
         private static Task<IBrowser> ReturnThenReplayConsoleAsync(Task<IBrowser> browserTask)
         {
 #if CDP_ONLY
