@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Input;
 using WebDriverBiDi.Input;
@@ -128,18 +129,19 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var position = _state.Position;
-            var wheelSource = new WheelSourceActions(InputId.Wheel);
-            wheelSource.Actions.Add(
-                new WheelScrollAction
+            var parameters = new PerformWheelActionsCommandParameters(
+                new PerformWheelActionsCommandParameters.WheelScrollAction
                 {
-                    X = (long)position.X,
-                    Y = (long)position.Y,
-                    DeltaX = (long)deltaX,
-                    DeltaY = (long)deltaY,
+                    X = position.X,
+                    Y = position.Y,
+                    DeltaX = deltaX,
+                    DeltaY = deltaY,
                 }
             );
 
-            await PerformActionsAsync(wheelSource).ConfigureAwait(false);
+            await page
+                .BidiMainFrame.BrowsingContext.PerformActionsAsync(parameters)
+                .ConfigureAwait(false);
         });
     }
 

@@ -224,6 +224,36 @@ namespace PuppeteerSharp.Tests.MouseTests
             Assert.That(boundingBoxAfter.Height, Is.EqualTo(230));
         }
 
+        [Test, PuppeteerTest("mouse.spec", "Mouse", "should not truncate the wheel deltas")]
+        public async Task ShouldNotTruncateTheWheelDeltas()
+        {
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                globalThis.deltas = new Promise(resolve => {
+                    window.addEventListener('wheel', event => {
+                        resolve([event.deltaX, event.deltaY]);
+                    }, { once: true });
+                });
+            }"
+            );
+
+            // Over WebDriver BiDi, Firefox accepts only integers. Upstream sends the fractions too.
+            if (!TestConstants.IsChrome)
+            {
+                var exception = Assert.CatchAsync(() => Page.Mouse.WheelAsync(5.3m, 10.7m));
+                Assert.That(exception.Message, Does.Contain("to be an Integer"));
+                return;
+            }
+
+            await Page.Mouse.WheelAsync(5.3m, 10.7m);
+
+            // Chrome stores the deltas as floats.
+            Assert.That(
+                await Page.EvaluateExpressionAsync<double[]>("deltas"),
+                Is.EqualTo(new[] { 5.3, 10.7 }).Within(0.001)
+            );
+        }
+
         [
             Test,
             PuppeteerTest(

@@ -273,6 +273,12 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         await Session.Driver.Input.PerformActionsAsync(param).ConfigureAwait(false);
     }
 
+    internal async Task PerformActionsAsync(PerformWheelActionsCommandParameters options)
+    {
+        options.Context = Id;
+        await Session.Driver.ExecuteCommandAsync(options).ConfigureAwait(false);
+    }
+
     internal async Task ReleaseActionsAsync()
     {
         await Session
