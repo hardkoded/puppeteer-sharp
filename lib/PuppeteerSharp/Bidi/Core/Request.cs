@@ -41,6 +41,7 @@ internal class Request : IDisposable
     private Action _unsubscribe;
     private bool _isBlocked;
     private string _error;
+    private volatile bool _succeeded;
     private IList<ReadOnlyHeader> _headers;
     private Request _redirect;
     private WebDriverBiDi.Network.ResponseData _response;
@@ -97,6 +98,9 @@ internal class Request : IDisposable
     public WebDriverBiDi.Network.ResponseData Response => _response;
 
     public bool HasError => _error != null;
+
+    /// <summary>Gets whether the final response, not the one of a redirect hop, is complete.</summary>
+    public bool HasSucceeded => _succeeded;
 
     public bool IsBlocked => _isBlocked;
 
@@ -359,18 +363,21 @@ internal class Request : IDisposable
             _isBlocked = args.IsBlocked;
             _headers = args.Request.Headers;
             Timings = args.Request.Timings;
-            OnSuccess(new ResponseEventArgs(_response));
-
             // A redirect continues as a new beforeRequestSent event with the next
             // redirect count, so the request is kept until then. A redirect status
             // without a Location header is a final response, and any other status,
             // including 304 Not Modified, completes the request.
-            if (
+            var isRedirect =
                 RedirectStatuses.Contains((int)_response.Status)
                 && _response.Headers.Any(header =>
                     header.Name.Equals("location", StringComparison.OrdinalIgnoreCase)
-                )
-            )
+                );
+
+            // Set before the event, so a subscriber that misses the event finds it.
+            _succeeded = !isRedirect;
+            OnSuccess(new ResponseEventArgs(_response));
+
+            if (isRedirect)
             {
                 return;
             }
