@@ -742,15 +742,7 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
-            if (!options.Type.HasValue)
-            {
-                options.Type = ScreenshotOptions.GetScreenshotTypeFromFile(file);
-
-                if (options.Type == ScreenshotType.Jpeg && !options.Quality.HasValue)
-                {
-                    options.Quality = 90;
-                }
-            }
+            options.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
 
             var data = await ScreenshotDataAsync(options).ConfigureAwait(false);
 
@@ -786,17 +778,17 @@ namespace PuppeteerSharp
 
             if (options.Quality.HasValue)
             {
-                if (screenshotType != ScreenshotType.Jpeg)
-                {
-                    throw new ArgumentException(
-                        $"options.Quality is unsupported for the {screenshotType} screenshots"
-                    );
-                }
-
                 if (options.Quality < 0 || options.Quality > 100)
                 {
                     throw new ArgumentException(
-                        $"Expected options.quality to be between 0 and 100 (inclusive), got {options.Quality}"
+                        $"Expected 'quality' ({options.Quality}) to be between 0 and 100, inclusive."
+                    );
+                }
+
+                if (screenshotType is not (ScreenshotType.Jpeg or ScreenshotType.Webp))
+                {
+                    throw new ArgumentException(
+                        $"{screenshotType.ToString().ToLowerInvariant()} screenshots do not support 'quality'."
                     );
                 }
             }
