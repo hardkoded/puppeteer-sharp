@@ -117,7 +117,14 @@ namespace PuppeteerSharp
                 catch (Exception ex)
                 {
                     // Cleanup errors must not become uncaught exceptions.
-                    logger?.FailedToRestoreProfile(ex, userDataDir);
+                    try
+                    {
+                        logger?.FailedToRestoreProfile(ex, userDataDir);
+                    }
+                    catch (Exception)
+                    {
+                        // A throwing logger must not skip the other file or the exit signal.
+                    }
                 }
             }
         }
