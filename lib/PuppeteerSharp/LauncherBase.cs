@@ -73,7 +73,9 @@ namespace PuppeteerSharp
         /// Gets Base endpoint.
         /// </summary>
         public string EndPoint =>
-            StartCompletionSource.Task.IsCompleted ? StartCompletionSource.Task.Result : null;
+            StartCompletionSource.Task.Status == TaskStatus.RanToCompletion
+                ? StartCompletionSource.Task.Result
+                : null;
 
         /// <summary>
         /// Indicates whether Base process is exiting.
@@ -93,6 +95,13 @@ namespace PuppeteerSharp
         internal StateManager StateManager { get; }
 
         internal TaskCompletionSource<bool> ExitCompletionSource { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>
+        /// Gets the source completed once <see cref="OnExit"/> has cleaned up. Unlike
+        /// <see cref="ExitCompletionSource"/>, disposing does not fail it.
+        /// </summary>
+        internal TaskCompletionSource<bool> CleanupCompletionSource { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         internal TaskCompletionSource<string> StartCompletionSource { get; } =
@@ -212,14 +221,11 @@ namespace PuppeteerSharp
             {
                 tempUserDataDir
                     .DeleteAsync()
-                    .ContinueWith(
-                        t => ExitCompletionSource.TrySetResult(true),
-                        TaskScheduler.Default
-                    );
+                    .ContinueWith(t => CompleteExit(), TaskScheduler.Default);
             }
             else
             {
-                ExitCompletionSource.TrySetResult(true);
+                CompleteExit();
             }
         }
 
@@ -264,6 +270,12 @@ namespace PuppeteerSharp
         /// </summary>
         /// <param name="disposing">Indicates whether disposal was initiated by <see cref="Dispose()"/> operation.</param>
         protected virtual void Dispose(bool disposing) => StateManager.CurrentState.Dispose(this);
+
+        private void CompleteExit()
+        {
+            ExitCompletionSource.TrySetResult(true);
+            CleanupCompletionSource.TrySetResult(true);
+        }
 
         private void OnErrorDataReceived(object sender, DataReceivedEventArgs e)
         {

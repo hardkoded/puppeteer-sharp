@@ -7,7 +7,11 @@ namespace PuppeteerSharp.States
     {
         public void EnterFrom(LauncherBase launcher, State fromState)
         {
-            while (!StateManager.TryEnter(launcher, fromState, this))
+            // A disposed launcher stays disposed, but still cleans up once its process exits.
+            while (
+                fromState == StateManager.Disposed
+                || !StateManager.TryEnter(launcher, fromState, this)
+            )
             {
                 // Current state has changed since transition to this state was requested.
                 // Therefore, retry transition to this state from the current state. This ensures
@@ -16,6 +20,11 @@ namespace PuppeteerSharp.States
                 if (fromState == this)
                 {
                     return;
+                }
+
+                if (fromState == StateManager.Disposed)
+                {
+                    break;
                 }
             }
 
