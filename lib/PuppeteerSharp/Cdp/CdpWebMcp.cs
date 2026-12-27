@@ -45,9 +45,7 @@ namespace PuppeteerSharp.Cdp;
 public class CdpWebMcp
 {
     private readonly FrameManager _frameManager;
-    private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, WebMcpTool>> _tools =
-        new();
-    private readonly ConcurrentDictionary<string, long> _frameOrder = new();
+    private readonly ConcurrentDictionary<string, FrameTools> _tools = new();
     private readonly ConcurrentDictionary<string, WebMcpToolCall> _pendingCalls = new();
     private DisposableActionsStack _subscriptions = new();
     private CDPSession _client;
@@ -79,10 +77,8 @@ public class CdpWebMcp
     public WebMcpTool[] Tools() =>
         // Upstream keeps frames and tools in insertion order, which a ConcurrentDictionary does not.
         _tools
-            .OrderBy(frame =>
-                _frameOrder.TryGetValue(frame.Key, out var order) ? order : long.MaxValue
-            )
-            .SelectMany(frame => frame.Value.Values.OrderBy(tool => tool.Order))
+            .Values.OrderBy(frameTools => frameTools.Order)
+            .SelectMany(frameTools => frameTools.Values.OrderBy(tool => tool.Order))
             .ToArray();
 
     internal async Task InitializeAsync()
@@ -172,13 +168,9 @@ public class CdpWebMcp
             }
 
             var isNewFrame = !_tools.ContainsKey(tool.FrameId);
-            var frameTools = _tools.GetOrAdd(tool.FrameId, _ => new ConcurrentDictionary<
-                string,
-                WebMcpTool
-            >());
+            var frameTools = _tools.GetOrAdd(tool.FrameId, _ => new FrameTools(++_order));
             if (isNewFrame)
             {
-                _frameOrder[tool.FrameId] = ++_order;
                 ListenToContextCleared(frame as CdpFrame);
             }
 
@@ -324,7 +316,6 @@ public class CdpWebMcp
 
         var tools = frameTools.Values.OrderBy(tool => tool.Order).ToArray();
         _tools.TryRemove(frameId, out _);
-        _frameOrder.TryRemove(frameId, out _);
 
         if (tools.Length > 0)
         {
@@ -432,5 +423,10 @@ public class CdpWebMcp
     {
         [JsonPropertyName("invocationId")]
         public string InvocationId { get; set; }
+    }
+
+    private sealed class FrameTools(long order) : ConcurrentDictionary<string, WebMcpTool>
+    {
+        public long Order { get; } = order;
     }
 }
