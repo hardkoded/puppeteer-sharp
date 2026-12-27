@@ -34,7 +34,7 @@ internal class BidiTouchHandle : ITouchHandle
 {
     private readonly BidiTouchscreen _touchScreen;
     private readonly BidiPage _page;
-    private readonly PointerSourceActions _touchSource;
+    private readonly string _bidiId;
     private readonly TaskQueue _actionsQueue;
     private readonly ulong _width;
     private readonly ulong _height;
@@ -43,7 +43,7 @@ internal class BidiTouchHandle : ITouchHandle
     internal BidiTouchHandle(
         BidiTouchscreen touchScreen,
         BidiPage page,
-        PointerSourceActions touchSource,
+        string bidiId,
         TaskQueue actionsQueue,
         ulong width,
         ulong height,
@@ -52,7 +52,7 @@ internal class BidiTouchHandle : ITouchHandle
     {
         _touchScreen = touchScreen;
         _page = page;
-        _touchSource = touchSource;
+        _bidiId = bidiId;
         _actionsQueue = actionsQueue;
         _width = width;
         _height = height;
@@ -64,7 +64,8 @@ internal class BidiTouchHandle : ITouchHandle
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            _touchSource.Actions.Add(
+            var touchSource = CreateSource(_bidiId);
+            touchSource.Actions.Add(
                 new PointerMoveAction
                 {
                     X = (double)MathHelper.RoundHalfUp(x),
@@ -76,9 +77,8 @@ internal class BidiTouchHandle : ITouchHandle
             );
 
             await _page
-                .BidiMainFrame.BrowsingContext.PerformActionsAsync([_touchSource])
+                .BidiMainFrame.BrowsingContext.PerformActionsAsync([touchSource])
                 .ConfigureAwait(false);
-            _touchSource.Actions.Clear();
         });
     }
 
@@ -87,15 +87,24 @@ internal class BidiTouchHandle : ITouchHandle
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            _touchSource.Actions.Add(new PointerUpAction(0));
+            var touchSource = CreateSource(_bidiId);
+            touchSource.Actions.Add(new PointerUpAction(0));
 
             await _page
-                .BidiMainFrame.BrowsingContext.PerformActionsAsync([_touchSource])
+                .BidiMainFrame.BrowsingContext.PerformActionsAsync([touchSource])
                 .ConfigureAwait(false);
-            _touchSource.Actions.Clear();
             _touchScreen.RemoveHandle(this);
         });
     }
+
+    internal static PointerSourceActions CreateSource(string bidiId) =>
+        new(bidiId)
+        {
+            Parameters = new PointerParameters
+            {
+                PointerType = WebDriverBiDi.Input.PointerType.Touch,
+            },
+        };
 }
 
 #endif

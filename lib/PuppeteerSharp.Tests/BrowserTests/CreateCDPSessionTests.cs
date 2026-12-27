@@ -13,6 +13,11 @@ namespace PuppeteerSharp.Tests.BrowserTests
         ]
         public async Task ShouldWork()
         {
+            if (!PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("WebDriver BiDi has no browser CDP session.");
+            }
+
             var session = await Browser.CreateCDPSessionAsync();
             Assert.That(session, Is.Not.Null);
 

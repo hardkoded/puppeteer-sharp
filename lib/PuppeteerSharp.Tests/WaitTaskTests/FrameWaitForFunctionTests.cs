@@ -115,8 +115,10 @@ namespace PuppeteerSharp.Tests.WaitTaskTests
             await Page.WaitForFunctionAsync(
                 @"() =>
             {
-                if (!window.__RELOADED)
+                if (!window.__RELOADED) {
                     window.location.reload();
+                    return false;
+                }
                 return true;
             }"
             );

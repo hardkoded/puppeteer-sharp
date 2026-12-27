@@ -33,27 +33,23 @@ namespace PuppeteerSharp.Bidi;
 
 internal class BidiKeyboard(BidiPage page) : Keyboard
 {
-    // Reuse the same KeySourceActions instance to maintain a consistent ID for key repeat tracking.
-    // WebDriver BiDi tracks key state per source ID, so using the same ID allows proper repeat detection.
-    private readonly KeySourceActions _keySource = new();
-
     /// <inheritdoc/>
     public override async Task DownAsync(string key, DownOptions options = null)
     {
-        _keySource.Actions.Clear();
-        _keySource.Actions.Add(new KeyDownAction(GetBidiKeyValue(key, validateKey: true)));
+        var keySource = new KeySourceActions(InputId.Keyboard);
+        keySource.Actions.Add(new KeyDownAction(GetBidiKeyValue(key, validateKey: true)));
         await page
-            .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
+            .BidiMainFrame.BrowsingContext.PerformActionsAsync([keySource])
             .ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public override async Task UpAsync(string key)
     {
-        _keySource.Actions.Clear();
-        _keySource.Actions.Add(new KeyUpAction(GetBidiKeyValue(key, validateKey: true)));
+        var keySource = new KeySourceActions(InputId.Keyboard);
+        keySource.Actions.Add(new KeyUpAction(GetBidiKeyValue(key, validateKey: true)));
         await page
-            .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
+            .BidiMainFrame.BrowsingContext.PerformActionsAsync([keySource])
             .ConfigureAwait(false);
     }
 
@@ -63,18 +59,18 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
         var delay = options?.Delay ?? 0;
         var keyValue = GetBidiKeyValue(key, validateKey: true);
 
-        _keySource.Actions.Clear();
-        _keySource.Actions.Add(new KeyDownAction(keyValue));
+        var keySource = new KeySourceActions(InputId.Keyboard);
+        keySource.Actions.Add(new KeyDownAction(keyValue));
 
         if (delay > 0)
         {
-            _keySource.Actions.Add(new PauseAction { Duration = TimeSpan.FromMilliseconds(delay) });
+            keySource.Actions.Add(new PauseAction { Duration = TimeSpan.FromMilliseconds(delay) });
         }
 
-        _keySource.Actions.Add(new KeyUpAction(keyValue));
+        keySource.Actions.Add(new KeyUpAction(keyValue));
 
         await page
-            .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
+            .BidiMainFrame.BrowsingContext.PerformActionsAsync([keySource])
             .ConfigureAwait(false);
     }
 
@@ -82,7 +78,7 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
     public override async Task TypeAsync(string text, TypeOptions options = null)
     {
         var delay = options?.Delay ?? 0;
-        _keySource.Actions.Clear();
+        var keySource = new KeySourceActions(InputId.Keyboard);
 
         // Iterate over the string using StringInfo to handle code points rather than UTF-16 code units
         var textParts = StringInfo.GetTextElementEnumerator(text);
@@ -93,8 +89,8 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
                 var letter = textParts.Current.ToString();
                 var keyValue = GetBidiKeyValue(letter);
 
-                _keySource.Actions.Add(new KeyDownAction(keyValue));
-                _keySource.Actions.Add(new KeyUpAction(keyValue));
+                keySource.Actions.Add(new KeyDownAction(keyValue));
+                keySource.Actions.Add(new KeyUpAction(keyValue));
             }
         }
         else
@@ -104,16 +100,16 @@ internal class BidiKeyboard(BidiPage page) : Keyboard
                 var letter = textParts.Current.ToString();
                 var keyValue = GetBidiKeyValue(letter);
 
-                _keySource.Actions.Add(new KeyDownAction(keyValue));
-                _keySource.Actions.Add(
+                keySource.Actions.Add(new KeyDownAction(keyValue));
+                keySource.Actions.Add(
                     new PauseAction { Duration = TimeSpan.FromMilliseconds(delay) }
                 );
-                _keySource.Actions.Add(new KeyUpAction(keyValue));
+                keySource.Actions.Add(new KeyUpAction(keyValue));
             }
         }
 
         await page
-            .BidiMainFrame.BrowsingContext.PerformActionsAsync([_keySource])
+            .BidiMainFrame.BrowsingContext.PerformActionsAsync([keySource])
             .ConfigureAwait(false);
     }
 

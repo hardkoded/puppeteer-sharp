@@ -93,76 +93,13 @@ internal class BidiWorkerRealm : BidiRealm
 
     protected override void Initialize()
     {
+        // This must be added before the handler of the base class, which reruns the wait tasks.
+        _realm.Updated += (sender, args) => _puppeteerUtil = null;
+
         base.Initialize();
 
         _realm.Destroyed += (sender, args) => Dispose();
-        _realm.Updated += (sender, args) =>
-        {
-            _puppeteerUtil = null;
-            TaskManager.RerunAll();
-        };
         _realm.Log += OnLog;
-    }
-
-    private static ConsoleType ConvertConsoleMessageLevel(string method) =>
-        method switch
-        {
-            "group" => ConsoleType.StartGroup,
-            "groupCollapsed" => ConsoleType.StartGroupCollapsed,
-            "groupEnd" => ConsoleType.EndGroup,
-            "log" => ConsoleType.Log,
-            "debug" => ConsoleType.Debug,
-            "info" => ConsoleType.Info,
-            "error" => ConsoleType.Error,
-            "warn" => ConsoleType.Warning,
-            "dir" => ConsoleType.Dir,
-            "dirxml" => ConsoleType.Dirxml,
-            "table" => ConsoleType.Table,
-            "trace" => ConsoleType.Trace,
-            "clear" => ConsoleType.Clear,
-            "assert" => ConsoleType.Assert,
-            "profile" => ConsoleType.Profile,
-            "profileEnd" => ConsoleType.ProfileEnd,
-            "count" => ConsoleType.Count,
-            "timeEnd" => ConsoleType.TimeEnd,
-            "verbose" => ConsoleType.Verbose,
-            "timeStamp" => ConsoleType.Timestamp,
-            _ => ConsoleType.Log,
-        };
-
-    private static ConsoleMessageLocation GetStackTraceLocation(StackTrace stackTrace)
-    {
-        if (stackTrace?.CallFrames?.Count > 0)
-        {
-            var callFrame = stackTrace.CallFrames[0];
-            return new ConsoleMessageLocation
-            {
-                URL = callFrame.Url,
-                LineNumber = (int)callFrame.LineNumber,
-                ColumnNumber = (int)callFrame.ColumnNumber,
-                FunctionName = callFrame.FunctionName,
-            };
-        }
-
-        return null;
-    }
-
-    private static IList<ConsoleMessageLocation> GetStackTrace(StackTrace stackTrace)
-    {
-        if (stackTrace?.CallFrames?.Count > 0)
-        {
-            return stackTrace
-                .CallFrames.Select(callFrame => new ConsoleMessageLocation
-                {
-                    URL = callFrame.Url,
-                    LineNumber = (int)callFrame.LineNumber,
-                    ColumnNumber = (int)callFrame.ColumnNumber,
-                    FunctionName = callFrame.FunctionName,
-                })
-                .ToList();
-        }
-
-        return [];
     }
 
     private void OnLog(object sender, WebDriverBiDi.Log.EntryAddedEventArgs args)
@@ -200,36 +137,7 @@ internal class BidiWorkerRealm : BidiRealm
         var handleArgs = args.Arguments?.Select(arg => (IJSHandle)CreateHandle(arg)).ToArray()
             ?? [];
 
-        // As in upstream's getConsoleMessage, only a primitive value is printed as itself.
-        var text = string.Join(
-                " ",
-                handleArgs.Select(arg =>
-                {
-                    if (arg is BidiJSHandle { IsPrimitiveValue: true } jsHandle)
-                    {
-                        return BidiDeserializer.Deserialize(jsHandle.RemoteValue)
-                            ?? (
-                                jsHandle.RemoteValue.Type == RemoteValueType.Undefined
-                                    ? "undefined"
-                                    : "null"
-                            );
-                    }
-
-                    return (object)arg.ToString();
-                })
-            )
-            .Trim();
-
-        var location = GetStackTraceLocation(args.StackTrace);
-        var stackTrace = GetStackTrace(args.StackTrace);
-        var consoleMessage = new ConsoleMessage(
-            ConvertConsoleMessageLevel(args.Method),
-            text,
-            handleArgs,
-            location,
-            stackTrace,
-            worker: _worker
-        );
+        var consoleMessage = BidiUtil.GetConsoleMessage(args, handleArgs, worker: _worker);
         var consoleEventArgs = new ConsoleEventArgs(consoleMessage);
         _worker.OnConsole(consoleEventArgs);
         page.OnConsole(consoleEventArgs);

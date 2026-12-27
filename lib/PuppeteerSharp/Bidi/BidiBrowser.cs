@@ -305,9 +305,7 @@ public class BidiBrowser : Browser
         BrowserContextOptions options = null
     )
     {
-        var userContext = await BrowserCore
-            .CreateUserContextAsync(options?.DownloadBehavior)
-            .ConfigureAwait(false);
+        var userContext = await BrowserCore.CreateUserContextAsync(options).ConfigureAwait(false);
         return CreateBrowserContext(userContext);
     }
 

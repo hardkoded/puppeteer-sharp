@@ -70,7 +70,15 @@ namespace PuppeteerSharp.Tests.NetworkTests
             );
 
             var response = await responseTask;
-            Assert.ThrowsAsync<BufferException>(async () => await response.BufferAsync());
+            var exception = Assert.ThrowsAsync<BufferException>(async () =>
+                await response.BufferAsync()
+            );
+            Assert.That(
+                exception.Message,
+                Does.Contain(
+                    "Could not load response body for this request. This might happen if the request is a preflight request."
+                )
+            );
         }
     }
 }
