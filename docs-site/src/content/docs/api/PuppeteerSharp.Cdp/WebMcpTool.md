@@ -42,7 +42,7 @@ Optional annotations for the tool.
 
 **Value:** [WebMcpAnnotation](/api/PuppeteerSharp.Cdp/WebMcpAnnotation/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L47)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L52)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Description_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Description"></a>
@@ -59,7 +59,7 @@ Tool description.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L38)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L43)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Frame_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Frame"></a>
@@ -76,7 +76,7 @@ Frame the tool was defined for.
 
 **Value:** [IFrame](/api/PuppeteerSharp/IFrame/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L50)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L55)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_InputSchema_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_InputSchema"></a>
@@ -93,7 +93,7 @@ Schema for the tool's input parameters.
 
 **Value:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L41)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L46)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Location_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Location"></a>
@@ -110,7 +110,7 @@ Source location that defined the tool (if available).
 
 **Value:** [ConsoleMessageLocation](/api/PuppeteerSharp/ConsoleMessageLocation/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L53)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L58)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Name_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_Name"></a>
@@ -127,7 +127,7 @@ Tool name.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L35)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L40)
 
 <a id="PuppeteerSharp_Cdp_WebMcpTool_OutputSchema_"></a>
 <a id="PuppeteerSharp_Cdp_WebMcpTool_OutputSchema"></a>
@@ -144,7 +144,25 @@ Schema for the tool's output.
 
 **Value:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L44)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L49)
+
+## Events
+
+<a id="PuppeteerSharp_Cdp_WebMcpTool_ToolInvoked"></a>
+
+### ToolInvoked
+
+
+```csharp
+public event EventHandler<WebMcpToolCall> ToolInvoked
+```
+
+
+Emitted when invocation starts.
+
+**Value:** [EventHandler&lt;WebMcpToolCall&gt;](https://learn.microsoft.com/dotnet/api/system.eventhandler-1)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L37)
 
 ## Methods
 
@@ -170,4 +188,21 @@ Executes the tool with the given input parameters.
 
 **Returns:** [Task&lt;WebMcpToolCallResult&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task resolving to the tool call result.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L65)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L96)
+
+<a id="PuppeteerSharp_Cdp_WebMcpTool_FormElementAsync_"></a>
+<a id="PuppeteerSharp_Cdp_WebMcpTool_FormElementAsync"></a>
+
+### FormElementAsync()
+
+
+```csharp
+public Task<IElementHandle> FormElementAsync()
+```
+
+
+The corresponding element handle when the tool was registered via a form.
+
+**Returns:** [Task&lt;IElementHandle&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — A task resolving to the form element, or `null` when the tool was not registered via a form.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Cdp/WebMcpTool.cs#L72)

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PathHelper = System.IO.Path;
 
 namespace PuppeteerSharp.Helpers
@@ -35,6 +36,17 @@ namespace PuppeteerSharp.Helpers
 
         public string Path { get; }
 
+        /// <summary>
+        /// Gets or sets the logger for deletion errors.
+        /// </summary>
+        internal ILogger Logger { get; set; }
+
+        /// <summary>
+        /// Gets or sets the operation that removes the directory. Tests replace it to make deletion fail.
+        /// </summary>
+        internal Action<string> DeleteDirectory { get; set; } =
+            static path => Directory.Delete(path, true);
+
         public void Dispose()
         {
             GC.SuppressFinalize(this);
@@ -49,40 +61,57 @@ namespace PuppeteerSharp.Helpers
         /// </summary>
         public void RegisterProcessExitCleanup()
         {
-            _unregisterProcessExitCleanup ??= ProcessExitCleanup.Register(Path);
+            _unregisterProcessExitCleanup ??= ProcessExitCleanup.Register(Path, LogError);
         }
 
+        /// <summary>
+        /// Removes the directory, retrying while it is busy. It never throws: a failure is logged.
+        /// </summary>
+        /// <returns>A task that completes when the directory is removed or the retries are used up.</returns>
         public async Task DeleteAsync()
         {
+            // The retry options of upstream's rm (node/util/fs.ts). As Node does, wait
+            // one retryDelay longer after each attempt.
             const int maxRetries = 10;
             const int retryDelayInMillis = 100;
-            const int maxDelayInMillis = 8000;
 
             try
             {
-                var retryDelay = retryDelayInMillis;
-                var attempt = 0;
-                while (Directory.Exists(Path))
+                for (var retries = 1; Directory.Exists(Path); retries++)
                 {
                     try
                     {
-                        Directory.Delete(Path, true);
+                        DeleteDirectory(Path);
                         return;
                     }
-                    catch
+                    catch (Exception ex)
+                        when (retries <= maxRetries
+                            && ex is IOException or UnauthorizedAccessException
+                        )
                     {
-                        await Task.Delay(retryDelay).ConfigureAwait(false);
-                        attempt++;
-                        if (attempt >= maxRetries && retryDelay < maxDelayInMillis)
-                        {
-                            retryDelay = Math.Min(2 * retryDelay, maxDelayInMillis);
-                        }
+                        await Task.Delay(retries * retryDelayInMillis).ConfigureAwait(false);
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                LogError(ex);
             }
             finally
             {
                 UnregisterProcessExitCleanup();
+            }
+        }
+
+        private void LogError(Exception ex)
+        {
+            try
+            {
+                Logger?.FailedToRemoveTempDirectory(ex, Path);
+            }
+            catch (Exception)
+            {
+                // A throwing logger must not fail DeleteAsync: a launch waiting on it would hang.
             }
         }
 

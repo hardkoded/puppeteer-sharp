@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.BrowserData;
 using PuppeteerSharp.Helpers;
 
@@ -76,7 +77,11 @@ namespace PuppeteerSharp
             return firefoxArguments.ToArray();
         }
 
-        internal static void CleanUserDataDir(string userDataDir, bool isTemp)
+        internal static void CleanUserDataDir(
+            string userDataDir,
+            bool isTemp,
+            ILogger logger = null
+        )
         {
             // If the directory is temporary it is deleted with TempUserDataDir.
             if (isTemp)
@@ -84,11 +89,12 @@ namespace PuppeteerSharp
                 return;
             }
 
-            try
+            var backupSuffix = ".puppeteer";
+            string[] backupFiles = ["prefs.js", "user.js"];
+            foreach (var backupFile in backupFiles)
             {
-                var backupSuffix = ".puppeteer";
-                string[] backupFiles = ["prefs.js", "user.js"];
-                foreach (var backupFile in backupFiles)
+                // As upstream's Promise.allSettled, a failure on one file does not skip the other.
+                try
                 {
                     var backupPath = Path.Combine(userDataDir, backupFile + backupSuffix);
                     var originalPath = Path.Combine(userDataDir, backupFile);
@@ -108,10 +114,18 @@ namespace PuppeteerSharp
                         File.Delete(originalPath);
                     }
                 }
-            }
-            catch
-            {
-                // Cleanup errors must not become uncaught exceptions.
+                catch (Exception ex)
+                {
+                    // Cleanup errors must not become uncaught exceptions.
+                    try
+                    {
+                        logger?.FailedToRestoreProfile(ex, userDataDir);
+                    }
+                    catch (Exception)
+                    {
+                        // A throwing logger must not skip the other file or the exit signal.
+                    }
+                }
             }
         }
 
@@ -119,7 +133,7 @@ namespace PuppeteerSharp
 
         internal override void OnExit()
         {
-            CleanUserDataDir(UserDataDir, TempUserDataDir is not null);
+            CleanUserDataDir(UserDataDir, TempUserDataDir is not null, Logger);
             base.OnExit();
         }
 
