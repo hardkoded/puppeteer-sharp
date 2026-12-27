@@ -59,325 +59,16 @@ namespace PuppeteerSharp
         /// for a description of the differences between Chromium and Chrome.
         /// <a href="https://chromium.googlesource.com/chromium/src/+/lkgr/docs/chromium_browser_vs_google_chrome.md">This article</a> describes some differences for Linux users.
         /// </remarks>
-        [SuppressMessage(
-            "Microsoft.Reliability",
-            "CA2000:Dispose objects before losing scope",
-            Justification = "The caller is responsible for disposing the returned object."
-        )]
-        public async Task<IBrowser> LaunchAsync(LaunchOptions options)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options));
-            }
-
-            EnsureSingleLaunchOrConnect();
-            _browser = options.Browser;
-
-            if (options.Browser == SupportedBrowser.Firefox)
-            {
-                if (options.Pipe)
-                {
-                    // Upstream reports the debugging port before it rejects the pipe.
-                    if (options.DebuggingPort != null)
-                    {
-                        throw new PuppeteerException(
-                            "Browser should be launched with either pipe or debugging port - not both."
-                        );
-                    }
-
-                    throw new ArgumentException("Pipe transport is not supported for Firefox.");
-                }
-
-                options.Protocol = ProtocolType.WebdriverBiDi;
-            }
-
-            UrlRestrictionsValidator.AssertSupportedUrlRestrictions(
-                options.Protocol,
-                options.BlockList,
-                options.Allowlist
-            );
-
-            if (options.Protocol == ProtocolType.WebdriverBiDi && options.TargetFilter != null)
-            {
-                throw new NotSupportedException(
-                    "targetFilter is not supported with the WebDriver BiDi protocol"
-                );
-            }
-
-            var executable = options.ExecutablePath;
-            if (executable == null)
-            {
-                var buildId = options.Browser switch
-                {
-                    SupportedBrowser.Firefox => await Firefox
-                        .GetDefaultBuildIdAsync()
-                        .ConfigureAwait(false),
-                    SupportedBrowser.Chrome or SupportedBrowser.ChromeHeadlessShell =>
-                        Chrome.DefaultBuildId,
-                    SupportedBrowser.Chromium => await Chromium
-                        .ResolveBuildIdAsync(BrowserFetcher.GetCurrentPlatform())
-                        .ConfigureAwait(false),
-                    _ => throw new ArgumentException("Invalid browser"),
-                };
-                executable = GetExecutablePath(options, buildId);
-            }
-
-            Process = CreateProcess(executable, options);
-
-            // LaunchOptions.Pipe is rejected above, this is the pipe argument passed by the user.
-            if (Process is FirefoxLauncher { UsePipe: true })
-            {
-                // Nothing was started. This ends the process, which cleans up the profile once.
-                await Process.KillAsync().ConfigureAwait(false);
-                await Process.WaitForExitAsync((TimeSpan?)null).ConfigureAwait(false);
-                throw new PuppeteerException(
-                    "Pipe connections are not supported with Firefox and WebDriver BiDi"
-                );
-            }
-
-            try
-            {
-                // Chrome doesn't have native BiDi; it only outputs a CDP endpoint.
-                // Firefox outputs a native BiDi endpoint.
-                if (options.Protocol == ProtocolType.WebdriverBiDi && Process is FirefoxLauncher)
-                {
-                    Process.StateManager.LineOutputExpression =
-                        "^WebDriver BiDi listening on (ws:\\/\\/.*)$";
-                }
-
-                await StartProcessAsync(Process).ConfigureAwait(false);
-
-                CdpConnection connection = null;
-                IBrowser browser = null;
-
-                try
-                {
-                    if (Process is FirefoxLauncher)
-                    {
-#if !CDP_ONLY
-                        // Firefox has native BiDi support
-                        var driver = await CreateBidiDriverAsync(
-                                Process.EndPoint + "/session",
-                                options
-                            )
-                            .ConfigureAwait(false);
-
-                        browser = await CreateBidiBrowserAsync(driver, Process, options)
-                            .ConfigureAwait(false);
-#else
-                        throw new ArgumentException("Invalid browser. Only CDP is supported");
-#endif
-                    }
-                    else
-                    {
-                        if (Process.UsePipe && Process is ChromeLauncher chromeLauncher)
-                        {
-                            chromeLauncher.InitializePipeTransport();
-                            connection = CdpConnection.CreateFromTransport(
-                                chromeLauncher.PipeTransport,
-                                options,
-                                _loggerFactory
-                            );
-                        }
-                        else
-                        {
-                            connection = await CreateCdpSocketConnectionAsync(Process, options)
-                                .ConfigureAwait(false);
-                        }
-
-                        if (options.Protocol == ProtocolType.WebdriverBiDi)
-                        {
-#if !CDP_ONLY
-                            // Chrome: bridge BiDi over CDP using the chromium-bidi mapper
-                            browser = await CreateBiDiOverCdpBrowserAsync(
-                                    Process,
-                                    connection,
-                                    options
-                                )
-                                .ConfigureAwait(false);
-#else
-                            throw new ArgumentException("Invalid browser. Only CDP is supported");
-#endif
-                        }
-                        else
-                        {
-                            var cdpProcess = Process;
-                            Func<Task> cdpCloseCallback = async () =>
-                            {
-                                try
-                                {
-                                    var closeTimeout = TimeSpan.FromMilliseconds(5000);
-                                    await cdpProcess
-                                        .EnsureExitAsync(closeTimeout)
-                                        .ConfigureAwait(false);
-                                }
-                                catch
-                                {
-                                    await cdpProcess.KillAsync().ConfigureAwait(false);
-                                }
-
-                                cdpProcess.ClosePipes();
-                            };
-
-                            browser = await CdpBrowser
-                                .CreateAsync(
-                                    options.Browser,
-                                    connection,
-                                    [],
-                                    options.AcceptInsecureCerts,
-                                    options.DefaultViewport,
-                                    Process,
-                                    cdpCloseCallback,
-                                    options.TargetFilter,
-                                    options.IsPageTarget,
-                                    handleDevToolsAsPage: options.HandleDevToolsAsPage,
-                                    networkEnabled: options.NetworkEnabled,
-                                    issuesEnabled: options.IssuesEnabled,
-                                    blockList: options.BlockList,
-                                    allowList: options.Allowlist,
-                                    downloadBehavior: options.DownloadBehavior
-                                )
-                                .ConfigureAwait(false);
-                        }
-                    }
-
-                    if (options.EnableExtensions is { Paths: { } extensionPaths })
-                    {
-                        var extensionsEnabledInIncognito = options.ExtensionsEnabledInIncognito
-                            ?? [];
-                        try
-                        {
-                            await Task.WhenAll(
-                                    extensionPaths.Select(path =>
-                                        browser.InstallExtensionAsync(
-                                            path,
-                                            new ExtensionInstallOptions
-                                            {
-                                                EnabledInIncognito =
-                                                    extensionsEnabledInIncognito.Contains(path),
-                                            }
-                                        )
-                                    )
-                                )
-                                .ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            await browser.CloseAsync().ConfigureAwait(false);
-                            throw;
-                        }
-                    }
-
-                    if (options.WaitForInitialPage)
-                    {
-                        await browser
-                            .WaitForTargetAsync(t => t.Type == TargetType.Page)
-                            .ConfigureAwait(false);
-                    }
-
-                    return browser;
-                }
-                catch (Exception ex)
-                {
-                    connection?.Dispose();
-                    browser?.Dispose();
-
-                    var userDataDir = Process.UserDataDir;
-                    if (userDataDir != null)
-                    {
-                        // Pipe mode does not wait on the DevTools endpoint, so stderr
-                        // ProcessSingleton lines can arrive slightly after the connection
-                        // failure. Wait briefly for the process to exit / flush logs.
-                        await Task.WhenAny(Process.ExitCompletionSource.Task, Task.Delay(500))
-                            .ConfigureAwait(false);
-                        ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
-                    }
-
-                    throw new ProcessException("Failed to create connection", ex);
-                }
-            }
-            catch (Exception ex)
-            {
-                await Process.KillAsync().ConfigureAwait(false);
-                Process.ClosePipes();
-                await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
-
-                // As upstream, a missing executable is not reported as a profile already in use.
-                var userDataDir = Process.UserDataDir;
-                if (userDataDir != null && File.Exists(executable))
-                {
-                    ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
-                }
-
-                if (IsMissingXServer(ex, Process) && options.HeadlessMode == HeadlessMode.False)
-                {
-                    throw new ProcessException(
-                        "Missing X server to start the headful browser. Either set Headless to true or use xvfb-run to run your Puppeteer script.",
-                        ex
-                    );
-                }
-
-                throw;
-            }
-        }
+        public Task<IBrowser> LaunchAsync(LaunchOptions options) =>
+            ReturnThenReplayConsoleAsync(LaunchCoreAsync(options));
 
         /// <summary>
         /// Attaches Puppeteer to an existing process instance. Disposing the Browser disconnects from it. Call <see cref="IBrowser.CloseAsync"/> to close it.
         /// </summary>
         /// <param name="options">Options for connecting.</param>
         /// <returns>A connected browser.</returns>
-        public async Task<IBrowser> ConnectAsync(ConnectOptions options)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options));
-            }
-
-            EnsureSingleLaunchOrConnect();
-
-            if (
-                !string.IsNullOrEmpty(options.BrowserURL)
-                && !string.IsNullOrEmpty(options.BrowserWSEndpoint)
-            )
-            {
-                throw new PuppeteerException(
-                    "Exactly one of browserWSEndpoint or browserURL must be passed to puppeteer.connect"
-                );
-            }
-
-            UrlRestrictionsValidator.AssertSupportedUrlRestrictions(
-                options.Protocol,
-                options.BlockList,
-                options.Allowlist
-            );
-
-            if (options.Protocol == ProtocolType.WebdriverBiDi && options.TargetFilter != null)
-            {
-                throw new NotSupportedException(
-                    "targetFilter is not supported with the WebDriver BiDi protocol"
-                );
-            }
-
-            var browserWSEndpoint = string.IsNullOrEmpty(options.BrowserURL)
-                ? options.BrowserWSEndpoint
-                : await GetWSEndpointAsync(
-                        options.BrowserURL,
-                        ConnectionOptionsHelper.GetEffectiveHeaders(options)
-                    )
-                    .ConfigureAwait(false);
-
-            if (options.Protocol == ProtocolType.WebdriverBiDi)
-            {
-#if !CDP_ONLY
-                return await ConnectBidiAsync(browserWSEndpoint, options).ConfigureAwait(false);
-#else
-                throw new ArgumentException("Invalid browser. Only CDP is supported");
-#endif
-            }
-
-            return await ConnectCdpAsync(browserWSEndpoint, options).ConfigureAwait(false);
-        }
+        public Task<IBrowser> ConnectAsync(ConnectOptions options) =>
+            ReturnThenReplayConsoleAsync(ConnectCoreAsync(options));
 
         /// <summary>
         /// Returns a path to a system-wide Chrome installation for the given release channel.
@@ -487,6 +178,60 @@ namespace PuppeteerSharp
                 .ConfigureAwait(false);
         }
 #endif
+
+        // Upstream replays the console entries collected while connecting in a `setTimeout(..., 0)`,
+        // which runs after the caller's continuation. .NET has no such guarantee for work queued
+        // before the returned task completes, so this completes the task first: SetResult runs the
+        // caller's `await` continuation inline, or posts it to the caller's SynchronizationContext.
+        // The order only holds for a caller that is already awaiting the task, on the default
+        // TaskScheduler or a SynchronizationContext. As upstream, a task that is awaited later can
+        // miss the replay. Nothing is replayed if that context stopped running its queue.
+        private static Task<IBrowser> ReturnThenReplayConsoleAsync(Task<IBrowser> browserTask)
+        {
+#if CDP_ONLY
+            return browserTask;
+#else
+            var context = SynchronizationContext.Current;
+
+            // Without RunContinuationsAsynchronously on purpose, see above.
+            var result = new TaskCompletionSource<IBrowser>();
+            _ = CompleteAsync();
+            return result.Task;
+
+            async Task CompleteAsync()
+            {
+                IBrowser browser;
+                try
+                {
+                    browser = await browserTask.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    result.SetCanceled();
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    result.SetException(ex);
+                    return;
+                }
+
+                result.SetResult(browser);
+
+                if (browser is BidiBrowser bidiBrowser)
+                {
+                    if (context == null)
+                    {
+                        bidiBrowser.ReplayPendingConsoleEntries();
+                    }
+                    else
+                    {
+                        context.Post(_ => bidiBrowser.ReplayPendingConsoleEntries(), null);
+                    }
+                }
+            }
+#endif
+        }
 
         private static void ThrowIfBrowserAlreadyRunning(
             Exception ex,
@@ -1001,6 +746,321 @@ namespace PuppeteerSharp
                 .ConfigureAwait(false);
         }
 #endif
+
+        [SuppressMessage(
+            "Microsoft.Reliability",
+            "CA2000:Dispose objects before losing scope",
+            Justification = "The caller is responsible for disposing the returned object."
+        )]
+        private async Task<IBrowser> LaunchCoreAsync(LaunchOptions options)
+        {
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            EnsureSingleLaunchOrConnect();
+            _browser = options.Browser;
+
+            if (options.Browser == SupportedBrowser.Firefox)
+            {
+                if (options.Pipe)
+                {
+                    // Upstream reports the debugging port before it rejects the pipe.
+                    if (options.DebuggingPort != null)
+                    {
+                        throw new PuppeteerException(
+                            "Browser should be launched with either pipe or debugging port - not both."
+                        );
+                    }
+
+                    throw new ArgumentException("Pipe transport is not supported for Firefox.");
+                }
+
+                options.Protocol = ProtocolType.WebdriverBiDi;
+            }
+
+            UrlRestrictionsValidator.AssertSupportedUrlRestrictions(
+                options.Protocol,
+                options.BlockList,
+                options.Allowlist
+            );
+
+            if (options.Protocol == ProtocolType.WebdriverBiDi && options.TargetFilter != null)
+            {
+                throw new NotSupportedException(
+                    "targetFilter is not supported with the WebDriver BiDi protocol"
+                );
+            }
+
+            var executable = options.ExecutablePath;
+            if (executable == null)
+            {
+                var buildId = options.Browser switch
+                {
+                    SupportedBrowser.Firefox => await Firefox
+                        .GetDefaultBuildIdAsync()
+                        .ConfigureAwait(false),
+                    SupportedBrowser.Chrome or SupportedBrowser.ChromeHeadlessShell =>
+                        Chrome.DefaultBuildId,
+                    SupportedBrowser.Chromium => await Chromium
+                        .ResolveBuildIdAsync(BrowserFetcher.GetCurrentPlatform())
+                        .ConfigureAwait(false),
+                    _ => throw new ArgumentException("Invalid browser"),
+                };
+                executable = GetExecutablePath(options, buildId);
+            }
+
+            Process = CreateProcess(executable, options);
+
+            // LaunchOptions.Pipe is rejected above, this is the pipe argument passed by the user.
+            if (Process is FirefoxLauncher { UsePipe: true })
+            {
+                // Nothing was started. This ends the process, which cleans up the profile once.
+                await Process.KillAsync().ConfigureAwait(false);
+                await Process.WaitForExitAsync((TimeSpan?)null).ConfigureAwait(false);
+                throw new PuppeteerException(
+                    "Pipe connections are not supported with Firefox and WebDriver BiDi"
+                );
+            }
+
+            try
+            {
+                // Chrome doesn't have native BiDi; it only outputs a CDP endpoint.
+                // Firefox outputs a native BiDi endpoint.
+                if (options.Protocol == ProtocolType.WebdriverBiDi && Process is FirefoxLauncher)
+                {
+                    Process.StateManager.LineOutputExpression =
+                        "^WebDriver BiDi listening on (ws:\\/\\/.*)$";
+                }
+
+                await StartProcessAsync(Process).ConfigureAwait(false);
+
+                CdpConnection connection = null;
+                IBrowser browser = null;
+
+                try
+                {
+                    if (Process is FirefoxLauncher)
+                    {
+#if !CDP_ONLY
+                        // Firefox has native BiDi support
+                        var driver = await CreateBidiDriverAsync(
+                                Process.EndPoint + "/session",
+                                options
+                            )
+                            .ConfigureAwait(false);
+
+                        browser = await CreateBidiBrowserAsync(driver, Process, options)
+                            .ConfigureAwait(false);
+#else
+                        throw new ArgumentException("Invalid browser. Only CDP is supported");
+#endif
+                    }
+                    else
+                    {
+                        if (Process.UsePipe && Process is ChromeLauncher chromeLauncher)
+                        {
+                            chromeLauncher.InitializePipeTransport();
+                            connection = CdpConnection.CreateFromTransport(
+                                chromeLauncher.PipeTransport,
+                                options,
+                                _loggerFactory
+                            );
+                        }
+                        else
+                        {
+                            connection = await CreateCdpSocketConnectionAsync(Process, options)
+                                .ConfigureAwait(false);
+                        }
+
+                        if (options.Protocol == ProtocolType.WebdriverBiDi)
+                        {
+#if !CDP_ONLY
+                            // Chrome: bridge BiDi over CDP using the chromium-bidi mapper
+                            browser = await CreateBiDiOverCdpBrowserAsync(
+                                    Process,
+                                    connection,
+                                    options
+                                )
+                                .ConfigureAwait(false);
+#else
+                            throw new ArgumentException("Invalid browser. Only CDP is supported");
+#endif
+                        }
+                        else
+                        {
+                            var cdpProcess = Process;
+                            Func<Task> cdpCloseCallback = async () =>
+                            {
+                                try
+                                {
+                                    var closeTimeout = TimeSpan.FromMilliseconds(5000);
+                                    await cdpProcess
+                                        .EnsureExitAsync(closeTimeout)
+                                        .ConfigureAwait(false);
+                                }
+                                catch
+                                {
+                                    await cdpProcess.KillAsync().ConfigureAwait(false);
+                                }
+
+                                cdpProcess.ClosePipes();
+                            };
+
+                            browser = await CdpBrowser
+                                .CreateAsync(
+                                    options.Browser,
+                                    connection,
+                                    [],
+                                    options.AcceptInsecureCerts,
+                                    options.DefaultViewport,
+                                    Process,
+                                    cdpCloseCallback,
+                                    options.TargetFilter,
+                                    options.IsPageTarget,
+                                    handleDevToolsAsPage: options.HandleDevToolsAsPage,
+                                    networkEnabled: options.NetworkEnabled,
+                                    issuesEnabled: options.IssuesEnabled,
+                                    blockList: options.BlockList,
+                                    allowList: options.Allowlist,
+                                    downloadBehavior: options.DownloadBehavior
+                                )
+                                .ConfigureAwait(false);
+                        }
+                    }
+
+                    if (options.EnableExtensions is { Paths: { } extensionPaths })
+                    {
+                        var extensionsEnabledInIncognito = options.ExtensionsEnabledInIncognito
+                            ?? [];
+                        try
+                        {
+                            await Task.WhenAll(
+                                    extensionPaths.Select(path =>
+                                        browser.InstallExtensionAsync(
+                                            path,
+                                            new ExtensionInstallOptions
+                                            {
+                                                EnabledInIncognito =
+                                                    extensionsEnabledInIncognito.Contains(path),
+                                            }
+                                        )
+                                    )
+                                )
+                                .ConfigureAwait(false);
+                        }
+                        catch
+                        {
+                            await browser.CloseAsync().ConfigureAwait(false);
+                            throw;
+                        }
+                    }
+
+                    if (options.WaitForInitialPage)
+                    {
+                        await browser
+                            .WaitForTargetAsync(t => t.Type == TargetType.Page)
+                            .ConfigureAwait(false);
+                    }
+
+                    return browser;
+                }
+                catch (Exception ex)
+                {
+                    connection?.Dispose();
+                    browser?.Dispose();
+
+                    var userDataDir = Process.UserDataDir;
+                    if (userDataDir != null)
+                    {
+                        // Pipe mode does not wait on the DevTools endpoint, so stderr
+                        // ProcessSingleton lines can arrive slightly after the connection
+                        // failure. Wait briefly for the process to exit / flush logs.
+                        await Task.WhenAny(Process.ExitCompletionSource.Task, Task.Delay(500))
+                            .ConfigureAwait(false);
+                        ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
+                    }
+
+                    throw new ProcessException("Failed to create connection", ex);
+                }
+            }
+            catch (Exception ex)
+            {
+                await Process.KillAsync().ConfigureAwait(false);
+                Process.ClosePipes();
+                await Process.CleanTempUserDataDirAsync().ConfigureAwait(false);
+
+                // As upstream, a missing executable is not reported as a profile already in use.
+                var userDataDir = Process.UserDataDir;
+                if (userDataDir != null && File.Exists(executable))
+                {
+                    ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
+                }
+
+                if (IsMissingXServer(ex, Process) && options.HeadlessMode == HeadlessMode.False)
+                {
+                    throw new ProcessException(
+                        "Missing X server to start the headful browser. Either set Headless to true or use xvfb-run to run your Puppeteer script.",
+                        ex
+                    );
+                }
+
+                throw;
+            }
+        }
+
+        private async Task<IBrowser> ConnectCoreAsync(ConnectOptions options)
+        {
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            EnsureSingleLaunchOrConnect();
+
+            if (
+                !string.IsNullOrEmpty(options.BrowserURL)
+                && !string.IsNullOrEmpty(options.BrowserWSEndpoint)
+            )
+            {
+                throw new PuppeteerException(
+                    "Exactly one of browserWSEndpoint or browserURL must be passed to puppeteer.connect"
+                );
+            }
+
+            UrlRestrictionsValidator.AssertSupportedUrlRestrictions(
+                options.Protocol,
+                options.BlockList,
+                options.Allowlist
+            );
+
+            if (options.Protocol == ProtocolType.WebdriverBiDi && options.TargetFilter != null)
+            {
+                throw new NotSupportedException(
+                    "targetFilter is not supported with the WebDriver BiDi protocol"
+                );
+            }
+
+            var browserWSEndpoint = string.IsNullOrEmpty(options.BrowserURL)
+                ? options.BrowserWSEndpoint
+                : await GetWSEndpointAsync(
+                        options.BrowserURL,
+                        ConnectionOptionsHelper.GetEffectiveHeaders(options)
+                    )
+                    .ConfigureAwait(false);
+
+            if (options.Protocol == ProtocolType.WebdriverBiDi)
+            {
+#if !CDP_ONLY
+                return await ConnectBidiAsync(browserWSEndpoint, options).ConfigureAwait(false);
+#else
+                throw new ArgumentException("Invalid browser. Only CDP is supported");
+#endif
+            }
+
+            return await ConnectCdpAsync(browserWSEndpoint, options).ConfigureAwait(false);
+        }
 
         private void EnsureSingleLaunchOrConnect()
         {
