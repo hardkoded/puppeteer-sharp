@@ -34,6 +34,8 @@ public class MockCDPSession : ICDPSession
 
     public int SentCount { get; private set; }
 
+    public int SubscriberCount => MessageReceived?.GetInvocationList().Length ?? 0;
+
     public Task<JsonElement?> SendAsync(
         string method,
         object args = null,

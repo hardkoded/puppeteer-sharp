@@ -20,6 +20,11 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
     private readonly TimeoutSettings _timeoutSettings;
     private readonly ICDPSession _client;
     private readonly DisposableActionsStack _subscriptions = new();
+
+    // Upstream is single-threaded. Here events arrive on the connection thread, so this guards
+    // the devices and the pending waits.
+    private readonly object _devicesLock = new();
+    private readonly HashSet<WaitForDeviceHandle> _waitForDevicePromises = [];
     private bool _handled;
 
     internal CdpDeviceRequestPrompt(
@@ -38,10 +43,6 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
         UpdateDevices(firstEvent);
     }
 
-    // Puppeteer uses a waitForDevicePromises instead of events.
-    // I think this is more consistent with the rest of our code.
-    internal event EventHandler<DeviceRequestPromptDevice> NewDevice;
-
     /// <inheritdoc/>
     public override Task SelectAsync(DeviceRequestPromptDevice device)
     {
@@ -50,7 +51,14 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
             throw new ArgumentNullException(nameof(device));
         }
 
-        if (!Devices.Contains(device))
+        bool isListed;
+
+        lock (_devicesLock)
+        {
+            isListed = Devices.Contains(device);
+        }
+
+        if (!isListed)
         {
             throw new PuppeteerException($"Cannot select unknown device!");
         }
@@ -80,39 +88,46 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
 
-        foreach (var device in Devices.Where(filter))
+        var timeout = options?.Timeout ?? _timeoutSettings.Timeout;
+        var handle = new WaitForDeviceHandle(
+            filter,
+            new TaskCompletionSource<DeviceRequestPromptDevice>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            )
+        );
+
+        // No device can be added between the scan and the registration.
+        lock (_devicesLock)
         {
-            return device;
+            // By index, because a filter can make the list grow.
+            for (var i = 0; i < Devices.Count; i++)
+            {
+                if (filter(Devices[i]))
+                {
+                    return Devices[i];
+                }
+            }
+
+            _waitForDevicePromises.Add(handle);
         }
 
-        var tcs = new TaskCompletionSource<DeviceRequestPromptDevice>(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        var timeout = options?.Timeout ?? _timeoutSettings.Timeout;
-
         using var registration = cancellationToken.Register(() =>
-            tcs.TrySetCanceled(cancellationToken)
+            handle.Promise.TrySetCanceled(cancellationToken)
         );
-
-        NewDevice += OnNewDevice;
 
         try
         {
-            return await tcs.Task.WithTimeout(timeout).ConfigureAwait(false);
+            return await handle
+                .Promise.Task.WithTimeout(timeout, t => new TimeoutException(
+                    $"Waiting for `DeviceRequestPromptDevice` failed: {t.TotalMilliseconds}ms exceeded"
+                ))
+                .ConfigureAwait(false);
         }
         finally
         {
-            NewDevice -= OnNewDevice;
-        }
-
-        void OnNewDevice(object sender, DeviceRequestPromptDevice e)
-        {
-            if (filter(e))
+            lock (_devicesLock)
             {
-                // Unsubscribe now: the finally block runs asynchronously, and the rest of
-                // this update must not reach the filter of a wait that already matched.
-                NewDevice -= OnNewDevice;
-                tcs.TrySetResult(e);
+                _waitForDevicePromises.Remove(handle);
             }
         }
     }
@@ -169,16 +184,39 @@ internal class CdpDeviceRequestPrompt : DeviceRequestPrompt
             return;
         }
 
-        foreach (var rawDevice in e.Devices)
+        lock (_devicesLock)
         {
-            if (Devices.Any(d => d.Id == rawDevice.Id))
+            foreach (var rawDevice in e.Devices)
             {
-                continue;
-            }
+                if (Devices.Any(d => d.Id == rawDevice.Id))
+                {
+                    continue;
+                }
 
-            var newDevice = new DeviceRequestPromptDevice(rawDevice.Name, rawDevice.Id);
-            Devices.Add(newDevice);
-            NewDevice?.Invoke(this, newDevice);
+                var newDevice = new DeviceRequestPromptDevice(rawDevice.Name, rawDevice.Id);
+                Devices.Add(newDevice);
+
+                foreach (var handle in _waitForDevicePromises.ToArray())
+                {
+                    if (handle.Filter(newDevice))
+                    {
+                        // Removed here: the wait resumes asynchronously, and the rest of this
+                        // update must not reach the filter of a wait that already matched.
+                        _waitForDevicePromises.Remove(handle);
+                        handle.Promise.TrySetResult(newDevice);
+                    }
+                }
+            }
         }
+    }
+
+    private sealed class WaitForDeviceHandle(
+        Func<DeviceRequestPromptDevice, bool> filter,
+        TaskCompletionSource<DeviceRequestPromptDevice> promise
+    )
+    {
+        public Func<DeviceRequestPromptDevice, bool> Filter { get; } = filter;
+
+        public TaskCompletionSource<DeviceRequestPromptDevice> Promise { get; } = promise;
     }
 }

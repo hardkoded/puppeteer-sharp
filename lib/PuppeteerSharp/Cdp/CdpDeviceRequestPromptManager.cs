@@ -21,6 +21,7 @@
 //  * SOFTWARE.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
@@ -32,8 +33,11 @@ namespace PuppeteerSharp.Cdp;
 internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
 {
     private readonly TimeoutSettings _timeoutSettings;
+    private readonly HashSet<
+        TaskCompletionSource<DeviceRequestPrompt>
+    > _deviceRequestPromptDeferreds = [];
+
     private ICDPSession _client;
-    private TaskCompletionSource<DeviceRequestPrompt> _deviceRequestPromptTcs;
 
     internal CdpDeviceRequestPromptManager(ICDPSession client, TimeoutSettings timeoutSettings)
     {
@@ -46,48 +50,53 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
         WaitForOptions options = default
     )
     {
-        if (_client == null)
-        {
-            throw new PuppeteerException("Cannot wait for device prompt through detached session!");
-        }
+        var client = _client
+            ?? throw new PuppeteerException(
+                "Cannot wait for device prompt through detached session!"
+            );
 
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
 
-        var needsEnable =
-            _deviceRequestPromptTcs == null || _deviceRequestPromptTcs.Task.IsCompleted;
-        var enableTask = Task.CompletedTask;
-
-        if (needsEnable)
-        {
-            _deviceRequestPromptTcs = new TaskCompletionSource<DeviceRequestPrompt>();
-            enableTask = _client.SendAsync("DeviceAccess.enable");
-        }
-
         var timeout = options?.Timeout ?? _timeoutSettings.Timeout;
-        CancellationTokenRegistration? registration = null;
+        var deferred = new TaskCompletionSource<DeviceRequestPrompt>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        bool needsEnable;
 
-        if (cancellationToken != default)
+        lock (_deviceRequestPromptDeferreds)
         {
-            registration = cancellationToken.Register(() =>
-                _deviceRequestPromptTcs.TrySetCanceled(cancellationToken)
-            );
+            needsEnable = _deviceRequestPromptDeferreds.Count == 0;
+            _deviceRequestPromptDeferreds.Add(deferred);
         }
+
+        using var registration = cancellationToken.Register(() =>
+            deferred.TrySetCanceled(cancellationToken)
+        );
 
         try
         {
-            var task = _deviceRequestPromptTcs.Task.WithTimeout(
-                timeout,
-                cancellationToken: cancellationToken
-            );
+            // The timeout starts before the command, as upstream's deferred does.
+            var task = deferred.Task.WithTimeout(timeout, t => new TimeoutException(
+                $"Waiting for `DeviceRequestPrompt` failed: {t.TotalMilliseconds}ms exceeded"
+            ));
+            var enableTask = needsEnable
+                ? client.SendAsync("DeviceAccess.enable")
+                : Task.CompletedTask;
 
-            await Task.WhenAll(enableTask, task).ConfigureAwait(false);
+            await new[] { task, enableTask }.WhenAllFailFast().ConfigureAwait(false);
 
-            return await _deviceRequestPromptTcs.Task.ConfigureAwait(false);
+            return await task.ConfigureAwait(false);
         }
         finally
         {
-            registration?.Dispose();
+            lock (_deviceRequestPromptDeferreds)
+            {
+                _deviceRequestPromptDeferreds.Remove(deferred);
+            }
+
+            // Ends the timeout wait when the command failed.
+            deferred.TrySetCanceled();
         }
     }
 
@@ -117,20 +126,21 @@ internal class CdpDeviceRequestPromptManager : DeviceRequestPromptManager
 
     private void OnDeviceRequestPrompted(DeviceAccessDeviceRequestPromptedResponse e)
     {
-        if (_deviceRequestPromptTcs == null)
+        lock (_deviceRequestPromptDeferreds)
         {
-            return;
-        }
+            if (_deviceRequestPromptDeferreds.Count == 0)
+            {
+                return;
+            }
 
-        if (_client == null)
-        {
-            _deviceRequestPromptTcs.TrySetException(
-                new PuppeteerException("Session closed. Most likely the target has been closed.")
-            );
-            return;
-        }
+            var devicePrompt = new CdpDeviceRequestPrompt(_client, _timeoutSettings, e);
 
-        var devicePrompt = new CdpDeviceRequestPrompt(_client, _timeoutSettings, e);
-        _deviceRequestPromptTcs.TrySetResult(devicePrompt);
+            foreach (var deferred in _deviceRequestPromptDeferreds)
+            {
+                deferred.TrySetResult(devicePrompt);
+            }
+
+            _deviceRequestPromptDeferreds.Clear();
+        }
     }
 }
