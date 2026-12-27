@@ -47,9 +47,11 @@ public class CdpWebMcp
     private readonly FrameManager _frameManager;
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, WebMcpTool>> _tools =
         new();
+    private readonly ConcurrentDictionary<string, long> _frameOrder = new();
     private readonly ConcurrentDictionary<string, WebMcpToolCall> _pendingCalls = new();
     private DisposableActionsStack _subscriptions = new();
     private CDPSession _client;
+    private long _order;
 
     internal CdpWebMcp(CDPSession client, FrameManager frameManager)
     {
@@ -74,7 +76,14 @@ public class CdpWebMcp
     /// Gets all WebMCP tools registered on the page.
     /// </summary>
     /// <returns>Array of registered tools.</returns>
-    public WebMcpTool[] Tools() => _tools.Values.SelectMany(d => d.Values).ToArray();
+    public WebMcpTool[] Tools() =>
+        // Upstream keeps frames and tools in insertion order, which a ConcurrentDictionary does not.
+        _tools
+            .OrderBy(frame =>
+                _frameOrder.TryGetValue(frame.Key, out var order) ? order : long.MaxValue
+            )
+            .SelectMany(frame => frame.Value.Values.OrderBy(tool => tool.Order))
+            .ToArray();
 
     internal async Task InitializeAsync()
     {
@@ -169,6 +178,7 @@ public class CdpWebMcp
             >());
             if (isNewFrame)
             {
+                _frameOrder[tool.FrameId] = ++_order;
                 ListenToContextCleared(frame as CdpFrame);
             }
 
@@ -203,6 +213,10 @@ public class CdpWebMcp
                 Frame = frame,
                 Location = location,
                 WebMcp = this,
+                BackendNodeId = tool.BackendNodeId,
+                Order = frameTools.TryGetValue(tool.ToolId, out var replaced)
+                    ? replaced.Order
+                    : ++_order,
             };
 
             frameTools[tool.ToolId] = webMcpTool;
@@ -256,6 +270,7 @@ public class CdpWebMcp
 
         var call = new WebMcpToolCall(e.InvocationId, tool, e.Input ?? "{}");
         _pendingCalls[call.Id] = call;
+        tool.OnToolInvoked(call);
         ToolInvoked?.Invoke(this, call);
     }
 
@@ -307,7 +322,7 @@ public class CdpWebMcp
             return;
         }
 
-        var tools = frameTools.Values.ToArray();
+        var tools = frameTools.Values.OrderBy(tool => tool.Order).ToArray();
         _tools.TryRemove(frameId, out _);
 
         if (tools.Length > 0)
