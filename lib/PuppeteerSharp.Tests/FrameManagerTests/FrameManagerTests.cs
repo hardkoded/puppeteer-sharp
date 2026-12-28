@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NSubstitute;
@@ -17,6 +18,7 @@ public class FrameManagerTests
     private const string MainFrameId = "main";
     private const string OopifFrameId = "oopif";
     private const string SiblingFrameId = "sibling";
+    private const string AddScriptMethod = "Page.addScriptToEvaluateOnNewDocument";
 
     private Scope _scope;
 
@@ -332,10 +334,9 @@ public class FrameManagerTests
     public async Task ShouldIgnoreAClosedTargetIfTheFrameChangesItsSessionDuringACall()
     {
         var setup = await SetupAsync();
-        const string method = "Page.addScriptToEvaluateOnNewDocument";
-        setup.PageSession.Responses[method] = new { identifier = "1" };
+        setup.PageSession.Responses[AddScriptMethod] = new { identifier = "1" };
         var closeTarget = new TaskCompletionSource<object>();
-        setup.OopifSession.Responses[method] = closeTarget;
+        setup.OopifSession.Responses[AddScriptMethod] = closeTarget;
 
         var result = _frameManager.EvaluateOnNewDocumentAsync("1");
         await TickAsync();
@@ -496,6 +497,73 @@ public class FrameManagerTests
         Assert.That(world.HasContext, Is.True);
     }
 
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager preload scripts",
+            "should add preload scripts to the session that takes over the main frame"
+        )
+    ]
+    public async Task ShouldAddPreloadScriptsToTheSessionThatTakesOverTheMainFrame()
+    {
+        var setup = await SetupPreloadScriptsAsync();
+        await _frameManager.EvaluateOnNewDocumentAsync("preload");
+
+        var session = CreatePrerenderedSession(setup.PageSession, "prerendered");
+        await _frameManager.SwapFrameTreeAsync(session);
+
+        await ExpectScriptAddedAndRemovedAsync(session, "prerendered");
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager preload scripts",
+            "should add a preload script to the session that takes over the main frame while the script is being added"
+        )
+    ]
+    public async Task ShouldAddAPreloadScriptToTheSessionThatTakesOverTheMainFrameWhileTheScriptIsBeingAdded()
+    {
+        var setup = await SetupPreloadScriptsAsync();
+        var response = new TaskCompletionSource<object>();
+        setup.PageSession.Responses[AddScriptMethod] = response;
+        var scriptTask = _frameManager.EvaluateOnNewDocumentAsync("preload");
+
+        var session = CreatePrerenderedSession(setup.PageSession, "prerendered");
+        await _frameManager.SwapFrameTreeAsync(session);
+        response.SetResult(new { identifier = "page" });
+        await scriptTask;
+
+        await ExpectScriptAddedAndRemovedAsync(session, "prerendered");
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "FrameManager.test.ts",
+            "FrameManager preload scripts",
+            "should not use the ID from a session that the frame left while the script was being added"
+        )
+    ]
+    public async Task ShouldNotUseTheIDFromASessionThatTheFrameLeftWhileTheScriptWasBeingAdded()
+    {
+        var setup = await SetupPreloadScriptsAsync();
+        await _frameManager.EvaluateOnNewDocumentAsync("preload");
+
+        var response = new TaskCompletionSource<object>();
+        var firstSwap = _frameManager.SwapFrameTreeAsync(
+            CreatePrerenderedSession(setup.PageSession, "first", response)
+        );
+        var session = CreatePrerenderedSession(setup.PageSession, "second");
+        await _frameManager.SwapFrameTreeAsync(session);
+        response.SetResult(new { identifier = "first" });
+        await firstSwap;
+
+        await ExpectScriptAddedAndRemovedAsync(session, "second");
+    }
+
     // Upstream waits for a setImmediate. Events are queued here, so wait until the queue is idle.
     private static Task TickAsync() => Task.Delay(200);
 
@@ -563,6 +631,68 @@ public class FrameManagerTests
             null,
             null
         );
+
+    private async Task<FrameManagerSetup> SetupPreloadScriptsAsync()
+    {
+        var setup = await SetupAsync();
+        setup.PageSession.Responses[AddScriptMethod] = new { identifier = "page" };
+        setup.OopifSession.Responses[AddScriptMethod] = new { identifier = "oopif" };
+        return setup;
+    }
+
+    /// <summary>
+    /// On prerender activation, the session of the prerendered page takes over the main frame.
+    /// </summary>
+    private MockCdpSession CreatePrerenderedSession(
+        MockCdpSession pageSession,
+        string targetId,
+        object response = null
+    )
+    {
+        var session = CreateSession(targetId);
+        session.Responses[AddScriptMethod] = response ?? new { identifier = targetId };
+        session.Responses["Page.getFrameTree"] = new
+        {
+            frameTree = new
+            {
+                frame = new
+                {
+                    id = targetId,
+                    loaderId = $"{targetId}-loader",
+                    url = $"https://main.test/{targetId}",
+                },
+            },
+        };
+
+        // The constructor gives the session its target.
+        _ = new CdpTarget(
+            new TargetInfo { Type = TargetType.Page, TargetId = targetId },
+            session,
+            null,
+            pageSession.Target.TargetManager,
+            null
+        );
+        return session;
+    }
+
+    private async Task ExpectScriptAddedAndRemovedAsync(MockCdpSession session, string identifier)
+    {
+        Assert.That(
+            session.Sent.Where(sent => sent.Method == AddScriptMethod).Select(sent => sent.Args),
+            Has.Some.Matches<object>(args =>
+                ((PageAddScriptToEvaluateOnNewDocumentRequest)args).Source == "preload"
+            )
+        );
+        await _frameManager.RemoveScriptToEvaluateOnNewDocumentAsync("page");
+        Assert.That(
+            session
+                .Sent.Where(sent => sent.Method == "Page.removeScriptToEvaluateOnNewDocument")
+                .Select(sent =>
+                    ((PageRemoveScriptToEvaluateOnNewDocumentRequest)sent.Args).Identifier
+                ),
+            Is.EqualTo(new[] { identifier })
+        );
+    }
 
     /// <summary>
     /// Creates a frame manager with a main frame, a same-process child frame and
@@ -649,6 +779,8 @@ public class FrameManagerTests
     {
         public ConcurrentDictionary<string, object> Responses { get; } = new();
 
+        public ConcurrentQueue<(string Method, object Args)> Sent { get; } = new();
+
         public override bool Detached => false;
 
         public override async Task<JsonElement?> SendAsync(
@@ -658,6 +790,7 @@ public class FrameManagerTests
             CommandOptions options = null
         )
         {
+            Sent.Enqueue((method, args));
             Responses.TryGetValue(method, out var response);
             if (response is TaskCompletionSource<object> pending)
             {
