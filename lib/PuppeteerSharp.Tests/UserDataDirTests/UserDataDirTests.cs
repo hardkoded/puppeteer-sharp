@@ -77,6 +77,36 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             PuppeteerTest(
                 "userDataDir.test",
                 "userDataDir",
+                "should report a timeout when the launched browser holds the profile lock"
+            )
+        ]
+        public void ShouldReportTimeoutWhenLaunchedBrowserHoldsProfileLock()
+        {
+            using var userDataDir = new TempDirectory();
+            var options = TestConstants.DefaultBrowserOptions();
+            options.UserDataDir = userDataDir.Path;
+            options.Pipe = false;
+            options.Timeout = 3000;
+
+            // The browser starts, but it never reports an endpoint because this
+            // argument replaces the default --remote-debugging-port.
+            options.Args = [.. options.Args ?? [], "--remote-debugging-address=127.0.0.1"];
+
+            var launcher = new Launcher(TestConstants.LoggerFactory);
+            var exception = Assert.ThrowsAsync<ProcessException>(async () =>
+            {
+                await using var browser = await LaunchAsync(launcher, options);
+            });
+
+            // A launch timeout is a ProcessException here, where upstream has a TimeoutError.
+            Assert.That(exception.Message, Does.StartWith("Timed out after 3000 ms"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "userDataDir.test",
+                "userDataDir",
                 "should report a permission error when the userDataDir is not writable"
             )
         ]

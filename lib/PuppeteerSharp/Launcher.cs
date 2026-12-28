@@ -136,6 +136,9 @@ namespace PuppeteerSharp
                 );
             }
 
+            // As upstream, look for the lock before the launch: the launched browser takes it too.
+            var wasProfileLocked = IsProfileLocked(Process.UserDataDir);
+
             try
             {
                 // Chrome doesn't have native BiDi; it only outputs a CDP endpoint.
@@ -291,7 +294,7 @@ namespace PuppeteerSharp
                         // failure. Wait briefly for the process to exit / flush logs.
                         await Task.WhenAny(Process.ExitCompletionSource.Task, Task.Delay(500))
                             .ConfigureAwait(false);
-                        ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
+                        ThrowIfBrowserAlreadyRunning(ex, userDataDir, wasProfileLocked, Process);
                     }
 
                     throw new ProcessException("Failed to create connection", ex);
@@ -307,7 +310,7 @@ namespace PuppeteerSharp
                 var userDataDir = Process.UserDataDir;
                 if (userDataDir != null && File.Exists(executable))
                 {
-                    ThrowIfBrowserAlreadyRunning(ex, userDataDir, Process);
+                    ThrowIfBrowserAlreadyRunning(ex, userDataDir, wasProfileLocked, Process);
                 }
 
                 if (IsMissingXServer(ex, Process) && options.HeadlessMode == HeadlessMode.False)
@@ -491,10 +494,11 @@ namespace PuppeteerSharp
         private static void ThrowIfBrowserAlreadyRunning(
             Exception ex,
             string userDataDir,
+            bool wasProfileLocked,
             LauncherBase process
         )
         {
-            if (!IsBrowserAlreadyRunning(ex, userDataDir, process))
+            if (!IsBrowserAlreadyRunning(ex, userDataDir, wasProfileLocked, process))
             {
                 return;
             }
@@ -519,6 +523,7 @@ namespace PuppeteerSharp
         private static bool IsBrowserAlreadyRunning(
             Exception ex,
             string userDataDir,
+            bool wasProfileLocked,
             LauncherBase process
         )
         {
@@ -539,16 +544,17 @@ namespace PuppeteerSharp
             // On Windows we will not get logs due to the singleton process
             // handover. See
             // https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/process_singleton_win.cc;l=46;drc=fc7952f0422b5073515a205a04ec9c3a1ae81658
-            if (
-                RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                && File.Exists(Path.Combine(userDataDir, "lockfile"))
-            )
-            {
-                return true;
-            }
-
-            return false;
+            // The launched browser creates the same lock file, so the lock belongs to
+            // another browser only if it was there before the launch or if it is
+            // still there after the launched browser has exited.
+            return IsProfileLocked(userDataDir) && (wasProfileLocked || process.HasExited);
         }
+
+        // On Windows, a running browser keeps this file in its profile directory.
+        private static bool IsProfileLocked(string userDataDir) =>
+            userDataDir != null
+            && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            && File.Exists(Path.Combine(userDataDir, "lockfile"));
 
         private static bool IsWritableDirectory(string directory)
         {

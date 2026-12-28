@@ -859,6 +859,21 @@
     "comment": "we currently do not detect this siutation for Firefox"
   },
   {
+    "testIdPattern": "[userDataDir.test] userDataDir should report a timeout when the launched browser holds the profile lock",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "firefox"
+    ],
+    "expectations": [
+      "SKIP"
+    ],
+    "comment": "CDP-specific: upstream does not run its cdp tests with Firefox"
+  },
+  {
     "testIdPattern": "[userDataDir.test] userDataDir should report a permission error when the userDataDir is not writable",
     "platforms": [
       "darwin",
