@@ -1221,7 +1221,7 @@ public class BidiFrame : Frame
                 return;
             }
 
-            if (args.Type == "console")
+            if (args is WebDriverBiDi.Log.ConsoleEntryAddedEventArgs consoleEntry)
             {
                 // Chromium sets source.context of dedicated worker logs to the frame that created the worker,
                 // so they reach this handler. BidiWorkerRealm already emits them with the right worker and realm.
@@ -1230,13 +1230,15 @@ public class BidiFrame : Frame
                     return;
                 }
 
-                var consoleArgs = args.Arguments;
-                var handleArgs = consoleArgs
-                    ?.Select(arg => ((BidiFrameRealm)MainRealm).CreateHandle(arg))
-                    .ToArray()
-                    ?? [];
+                var handleArgs = consoleEntry
+                    .Arguments.Select(arg => ((BidiFrameRealm)MainRealm).CreateHandle(arg))
+                    .ToArray();
 
-                var consoleMessage = BidiUtil.GetConsoleMessage(args, handleArgs, frame: this);
+                var consoleMessage = BidiUtil.GetConsoleMessage(
+                    consoleEntry,
+                    handleArgs,
+                    frame: this
+                );
 
                 BidiPage.OnConsole(new ConsoleEventArgs(consoleMessage));
             }

@@ -101,13 +101,22 @@ internal sealed class BidiConnection : BiDiDriver
         );
     }
 
-    private sealed class ClosableTransport(Connection connection) : BidiTransport(connection)
+    private sealed class ClosableTransport : BidiTransport
     {
-        private readonly TaskCompletionSource<bool> _drained = new(
+        private readonly TaskCompletionSource<bool> _closed = new(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        private int _closeReported;
         private volatile bool _isClosed;
+
+        public ClosableTransport(Connection connection)
+            : base(connection)
+        {
+            // Raised after the messages received before the loss have been dispatched,
+            // but not when the client stops the transport: DisconnectAsync covers that.
+            OnConnectionLost.AddObserver(_ => ReportClosed());
+        }
 
         public event EventHandler Closed;
 
@@ -127,24 +136,42 @@ internal sealed class BidiConnection : BiDiDriver
                 && await puppeteerConnection.ReportIfTransportClosedAsync().ConfigureAwait(false)
             )
             {
-                await _drained.Task.ConfigureAwait(false);
+                await _closed.Task.ConfigureAwait(false);
             }
         }
 
-        // This loop ends only after the incoming message queue is completed, which happens
-        // when the connection is lost or disconnected, and after the queue has been drained.
-        protected override async Task ReadIncomingMessagesAsync()
+        protected override async Task DisconnectAsync(
+            bool throwCollectedExceptions,
+            CancellationToken cancellationToken = default
+        )
         {
+            // A connection already lost is reported by OnConnectionLost, once its messages are dispatched.
+            var stopping = State == TransportState.Connected;
+
             try
             {
-                await base.ReadIncomingMessagesAsync().ConfigureAwait(false);
+                await base.DisconnectAsync(throwCollectedExceptions, cancellationToken)
+                    .ConfigureAwait(false);
             }
             finally
             {
-                _isClosed = true;
-                _drained.TrySetResult(true);
-                Closed?.Invoke(this, EventArgs.Empty);
+                if (stopping && State != TransportState.Connected)
+                {
+                    ReportClosed();
+                }
             }
+        }
+
+        private void ReportClosed()
+        {
+            if (Interlocked.Exchange(ref _closeReported, 1) != 0)
+            {
+                return;
+            }
+
+            _isClosed = true;
+            _closed.TrySetResult(true);
+            Closed?.Invoke(this, EventArgs.Empty);
         }
     }
 }

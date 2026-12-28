@@ -97,8 +97,8 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
 
         var parameters = new CallFunctionCommandParameters(
             functionDeclaration,
-            Target,
-            awaitPromise
+            awaitPromise,
+            Target
         );
 
         if (options != null)

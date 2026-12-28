@@ -164,7 +164,7 @@ internal class BidiMouse(BidiPage page) : Mouse
         {
             var to = new Point { X = MathHelper.RoundHalfUp(x), Y = MathHelper.RoundHalfUp(y) };
             var mouseSource = new PointerSourceActions(InputId.Mouse);
-            mouseSource.Actions.Add(new PointerMoveAction { X = (double)to.X, Y = (double)to.Y });
+            mouseSource.Actions.Add(new PointerMoveAction((double)to.X, (double)to.Y));
 
             var pointerDownAction = new PointerDownAction(
                 GetBidiButton(options?.Button ?? MouseButton.Left)
@@ -211,9 +211,7 @@ internal class BidiMouse(BidiPage page) : Mouse
     private Task MovePointerAsync(Point position)
     {
         var mouseSource = new PointerSourceActions(InputId.Mouse);
-        mouseSource.Actions.Add(
-            new PointerMoveAction { X = (double)position.X, Y = (double)position.Y }
-        );
+        mouseSource.Actions.Add(new PointerMoveAction((double)position.X, (double)position.Y));
 
         return _state.WithTransactionAsync(updateState =>
         {

@@ -38,6 +38,10 @@ namespace PuppeteerSharp.Bidi;
 internal class PuppeteerConnection : Connection
 {
     private readonly IConnectionTransport _transport;
+    private readonly TaskCompletionSource<bool> _receiving = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
+
     private bool _isActive;
 
     /// <summary>
@@ -89,6 +93,7 @@ internal class PuppeteerConnection : Connection
         _transport.StopReading();
         _transport.Dispose();
         _isActive = false;
+        _receiving.TrySetResult(true);
         return Task.CompletedTask;
     }
 
@@ -107,9 +112,10 @@ internal class PuppeteerConnection : Connection
     /// <inheritdoc/>
     protected override Task ReceiveDataAsync()
     {
-        // Data reception is handled by the transport's MessageReceived event
-        // rather than a polling loop, so this is a no-op.
-        return Task.CompletedTask;
+        // Data reception is handled by the transport's MessageReceived event rather than a
+        // polling loop. The connection is active only until this task completes, so it lasts
+        // until the transport is closed or the connection is stopped.
+        return _receiving.Task;
     }
 
     /// <inheritdoc/>
@@ -120,6 +126,7 @@ internal class PuppeteerConnection : Connection
         _transport.StopReading();
         _transport.Dispose();
         _isActive = false;
+        _receiving.TrySetResult(true);
         return default;
     }
 
@@ -160,6 +167,7 @@ internal class PuppeteerConnection : Connection
 
         // The driver won't stop a connection it knows is lost, so release the transport here.
         _transport.Dispose();
+        _receiving.TrySetResult(true);
     }
 }
 

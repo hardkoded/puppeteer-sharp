@@ -66,10 +66,11 @@ internal class BidiTouchHandle : ITouchHandle
         {
             var touchSource = CreateSource(_bidiId);
             touchSource.Actions.Add(
-                new PointerMoveAction
+                new PointerMoveAction(
+                    (double)MathHelper.RoundHalfUp(x),
+                    (double)MathHelper.RoundHalfUp(y)
+                )
                 {
-                    X = (double)MathHelper.RoundHalfUp(x),
-                    Y = (double)MathHelper.RoundHalfUp(y),
                     Width = _width,
                     Height = _height,
                     Pressure = _pressure,

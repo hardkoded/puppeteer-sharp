@@ -175,7 +175,7 @@ internal sealed class Browser(Session session) : IDisposable
         };
         if (userContexts != null)
         {
-            parameters.UserContexts.AddRange(userContexts);
+            parameters.UserContextIds.AddRange(userContexts);
         }
 
         await Session.Driver.Browser.SetDownloadBehaviorAsync(parameters).ConfigureAwait(false);
@@ -233,7 +233,7 @@ internal sealed class Browser(Session session) : IDisposable
         // set to detect them.
         var contextIds = new ConcurrentSet<string>();
 
-        void OnContextCreated(object sender, BrowsingContextEventArgs info)
+        void OnContextCreated(object sender, ContextCreatedEventArgs info)
         {
             contextIds.Add(info.BrowsingContextId);
         }
@@ -254,7 +254,7 @@ internal sealed class Browser(Session session) : IDisposable
                 var info = contexts[i];
                 if (!contextIds.Contains(info.BrowsingContextId))
                 {
-                    Session.OnBrowsingContextContextCreated(new BrowsingContextEventArgs(info));
+                    Session.OnBrowsingContextContextCreated(info.ToContextCreatedEventArgs());
                 }
 
                 contexts.AddRange(info.Children);

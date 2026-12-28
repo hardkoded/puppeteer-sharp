@@ -200,9 +200,9 @@ internal class UserContext : IDisposable
         Browser.Session.BrowsingContextContextCreated += OnBrowsingContextContextCreated;
     }
 
-    private void OnBrowsingContextContextCreated(object sender, BrowsingContextEventArgs info)
+    private void OnBrowsingContextContextCreated(object sender, ContextCreatedEventArgs info)
     {
-        if (info.Parent != null)
+        if (info.ParentId != null)
         {
             return;
         }
@@ -217,7 +217,7 @@ internal class UserContext : IDisposable
             null,
             info.BrowsingContextId,
             info.Url,
-            info.OriginalOpener,
+            info.OriginalOpenerId,
             info.ClientWindowId
         );
 

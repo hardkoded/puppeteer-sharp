@@ -80,7 +80,7 @@ internal class WindowRealm(BrowsingContext browsingContext, string sandbox = nul
 
         var dedicatedWorkerInfo = args.As<DedicatedWorkerRealmInfo>();
 
-        if (!dedicatedWorkerInfo.Owners.Contains(Id))
+        if (!dedicatedWorkerInfo.OwnerIds.Contains(Id))
         {
             return;
         }

@@ -235,7 +235,7 @@ public class BidiPage : Page
                 {
                     TimeZone = timezoneId,
                 };
-            commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+            commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
             await BidiMainFrame
                 .BrowsingContext.Session.Driver.Emulation.SetTimeZoneOverrideAsync(
@@ -274,7 +274,7 @@ public class BidiPage : Page
         {
             Locale = locale,
         };
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         await BidiMainFrame
             .BrowsingContext.Session.Driver.Emulation.SetLocaleOverrideAsync(commandParameters)
@@ -393,7 +393,7 @@ public class BidiPage : Page
                 {
                     Coordinates = null,
                 };
-            resetParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+            resetParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
             await BidiMainFrame
                 .BrowsingContext.Session.Driver.Emulation.SetGeolocationOverrideAsync(
                     resetParameters
@@ -440,7 +440,7 @@ public class BidiPage : Page
             {
                 Coordinates = coordinates,
             };
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         await BidiMainFrame
             .BrowsingContext.Session.Driver.Emulation.SetGeolocationOverrideAsync(commandParameters)
@@ -456,7 +456,7 @@ public class BidiPage : Page
             // does not accept true.
             IsScriptingEnabled = enabled ? null : false,
         };
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         await BidiMainFrame
             .BrowsingContext.Session.Driver.Emulation.SetScriptingEnabledAsync(commandParameters)
@@ -494,7 +494,7 @@ public class BidiPage : Page
         var commandParameters = new SetCacheBehaviorCommandParameters(
             enabled ? CacheBehavior.Default : CacheBehavior.Bypass
         );
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         await BidiMainFrame
             .BrowsingContext.Session.Driver.Network.SetCacheBehaviorAsync(commandParameters)
@@ -550,11 +550,7 @@ public class BidiPage : Page
                         new SetViewportOptions()
                         {
                             Viewport = viewport is { Width: > 0, Height: > 0 }
-                                ? new Viewport()
-                                {
-                                    Width = (ulong)viewport.Width,
-                                    Height = (ulong)viewport.Height,
-                                }
+                                ? new Viewport((ulong)viewport.Width, (ulong)viewport.Height)
                                 : null,
                             DevicePixelRatio = viewport?.DeviceScaleFactor ?? 0,
                         }
@@ -772,7 +768,7 @@ public class BidiPage : Page
         var commandParameters = new WebDriverBiDi.Script.AddPreloadScriptCommandParameters(
             expression
         );
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         var result = await BidiMainFrame
             .BrowsingContext.Session.Driver.Script.AddPreloadScriptAsync(commandParameters)
@@ -819,7 +815,7 @@ public class BidiPage : Page
         var commandParameters = new WebDriverBiDi.Script.AddPreloadScriptCommandParameters(
             functionExpression
         );
-        commandParameters.Contexts.Add(BidiMainFrame.BrowsingContext.Id);
+        commandParameters.BrowsingContextIds.Add(BidiMainFrame.BrowsingContext.Id);
 
         var result = await BidiMainFrame
             .BrowsingContext.Session.Driver.Script.AddPreloadScriptAsync(commandParameters)
@@ -1244,22 +1240,17 @@ public class BidiPage : Page
             Origin = options.CaptureBeyondViewport
                 ? ScreenshotOrigin.Document
                 : ScreenshotOrigin.Viewport,
-            Format = new ImageFormat()
-            {
-                Type = $"image/{fileType}",
-                Quality = options.Quality / 100.0,
-            },
+            Format = new ImageFormat($"image/{fileType}") { Quality = options.Quality / 100.0 },
         };
 
         if (box != null)
         {
-            parameters.Clip = new BoxClipRectangle
-            {
-                X = (double)box.X,
-                Y = (double)box.Y,
-                Width = (double)box.Width,
-                Height = (double)box.Height,
-            };
+            parameters.Clip = new BoxClipRectangle(
+                (double)box.X,
+                (double)box.Y,
+                (double)box.Width,
+                (double)box.Height
+            );
         }
 
         var data = await BidiMainFrame

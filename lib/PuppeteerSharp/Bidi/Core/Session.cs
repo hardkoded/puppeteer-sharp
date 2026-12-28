@@ -48,9 +48,9 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
 
     public event EventHandler<SessionEndArgs> Ended;
 
-    public event EventHandler<BrowsingContextEventArgs> BrowsingContextContextCreated;
+    public event EventHandler<ContextCreatedEventArgs> BrowsingContextContextCreated;
 
-    public event EventHandler<BrowsingContextEventArgs> BrowsingContextContextDestroyed;
+    public event EventHandler<ContextDestroyedEventArgs> BrowsingContextContextDestroyed;
 
     public event EventHandler<WebDriverBiDi.BrowsingContext.NavigationEventArgs> BrowsingContextNavigationStarted;
 
@@ -124,7 +124,8 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
 
     public async Task SubscribeAsync(string[] events, string[] contexts = null)
     {
-        var args = new SubscribeCommandParameters(events, contexts);
+        var args = new SubscribeCommandParameters(events);
+        args.BrowsingContextIds.AddRange(contexts ?? []);
         await Driver.Session.SubscribeAsync(args).ConfigureAwait(false);
     }
 
@@ -137,7 +138,7 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
 
     internal virtual void OnEnded(SessionEndArgs e) => Ended?.Invoke(this, e);
 
-    internal virtual void OnBrowsingContextContextCreated(BrowsingContextEventArgs e) =>
+    internal virtual void OnBrowsingContextContextCreated(ContextCreatedEventArgs e) =>
         BrowsingContextContextCreated?.Invoke(this, e);
 
     /// <summary>
@@ -252,7 +253,7 @@ internal class Session(BidiConnection driver, NewCommandResult info) : IDisposab
         WebDriverBiDi.BrowsingContext.NavigationEventArgs obj
     ) => BrowsingContextDomContentLoaded?.Invoke(this, obj);
 
-    private void OnBrowsingContextContextDestroyed(BrowsingContextEventArgs obj) =>
+    private void OnBrowsingContextContextDestroyed(ContextDestroyedEventArgs obj) =>
         BrowsingContextContextDestroyed?.Invoke(this, obj);
 
     private void OnBrowsingContextUserPromptOpened(

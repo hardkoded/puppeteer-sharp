@@ -345,33 +345,19 @@ public class BidiBrowser : Browser
         }
 
         var windowState = windowBounds.WindowState ?? WindowState.Normal;
-        var parameters = new WebDriverBiDi.Browser.SetClientWindowStateCommandParameters(windowId)
-        {
-            State = MapToClientWindowState(windowState),
-        };
-
-        if (windowState == WindowState.Normal)
-        {
-            if (windowBounds.Left.HasValue)
-            {
-                parameters.X = windowBounds.Left.Value;
-            }
-
-            if (windowBounds.Top.HasValue)
-            {
-                parameters.Y = windowBounds.Top.Value;
-            }
-
-            if (windowBounds.Width.HasValue)
-            {
-                parameters.Width = (ulong)windowBounds.Width.Value;
-            }
-
-            if (windowBounds.Height.HasValue)
-            {
-                parameters.Height = (ulong)windowBounds.Height.Value;
-            }
-        }
+        WebDriverBiDi.Browser.SetClientWindowStateCommandParameters parameters =
+            MapToClientWindowNamedState(windowState) is { } namedState
+                ? new WebDriverBiDi.Browser.SetClientWindowStateNamedCommandParameters(
+                    windowId,
+                    namedState
+                )
+                : new WebDriverBiDi.Browser.SetClientWindowStateRectCommandParameters(windowId)
+                {
+                    X = windowBounds.Left,
+                    Y = windowBounds.Top,
+                    Width = (ulong?)windowBounds.Width,
+                    Height = (ulong?)windowBounds.Height,
+                };
 
         await Driver.Browser.SetClientWindowStateAsync(parameters).ConfigureAwait(false);
     }
@@ -568,16 +554,15 @@ public class BidiBrowser : Browser
             _ => WindowState.Normal,
         };
 
-    private static WebDriverBiDi.Browser.ClientWindowState MapToClientWindowState(
+    private static WebDriverBiDi.Browser.ClientWindowNamedState? MapToClientWindowNamedState(
         WindowState state
     ) =>
         state switch
         {
-            WindowState.Normal => WebDriverBiDi.Browser.ClientWindowState.Normal,
-            WindowState.Minimized => WebDriverBiDi.Browser.ClientWindowState.Minimized,
-            WindowState.Maximized => WebDriverBiDi.Browser.ClientWindowState.Maximized,
-            WindowState.Fullscreen => WebDriverBiDi.Browser.ClientWindowState.Fullscreen,
-            _ => WebDriverBiDi.Browser.ClientWindowState.Normal,
+            WindowState.Minimized => WebDriverBiDi.Browser.ClientWindowNamedState.Minimized,
+            WindowState.Maximized => WebDriverBiDi.Browser.ClientWindowNamedState.Maximized,
+            WindowState.Fullscreen => WebDriverBiDi.Browser.ClientWindowNamedState.Fullscreen,
+            _ => null,
         };
 
     private void InitializeAsync()
