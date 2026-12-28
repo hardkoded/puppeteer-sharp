@@ -151,9 +151,13 @@ When investigating flaky tests, always look for root causes (race conditions, no
 
 `ShouldContinueInterceptedWorkerModuleImport` can time out with `PROTOCOL=webdriverbidi` on Chrome. The chromium-bidi mapper gets `Fetch.requestPaused` for the module from the page session before `Network.requestWillBeSent` from the worker session. It then moves the request to the worker target, which the page's intercept does not cover, so it never emits `network.beforeRequestSent` and the request stays paused. Upstream Puppeteer hangs the same way with the same Chrome and mapper (12 of 500 repeats on Chrome 161.0.8219.4 and chromium-bidi 161.0.8219-4; PuppeteerSharp: 7 of 200). Keep the library and the test as they are: do not add a wait, a retry, or an expectation (issue #4217).
 
+### Known flake: Chrome can reject `requestDevice` for a missing user gesture
+
+`CanBeSelected` of the Bluetooth emulation tests can fail with `Waiting for DeviceRequestPrompt failed`. The evaluation rejects first, with `SecurityError: Must be handling a user gesture to show a permission request.`, although PuppeteerSharp sends it with `userActivation` (`userGesture` over CDP), as upstream does. So no prompt is shown. Upstream Puppeteer 26.3.0 fails the same way with the same Chrome binary (4 of 150 repeats over WebDriver BiDi and 4 of 150 over CDP on Chrome 161.0.8219.4; PuppeteerSharp over BiDi: 2 to 3 of 150), and relies on retries. No failure was seen in 300 repeats when the evaluation started 300 ms later. Keep the test as upstream has it: do not add a wait or an expectation (issue #4234). Re-run the job if every retry fails.
+
 ### Known limitation: over BiDi, Chrome returns large results more slowly than upstream
 
-Upstream runs the chromium-bidi mapper in Node. PuppeteerSharp runs it in a Chrome tab, so a large result crosses the browser twice. On a 4 CPU Linux container, a 100 MB string takes about 12 s (upstream: 2 s), and `ShouldTransfer100MbOfDataFromPage` can exceed the 14 s command timeout (issue #4217). Register the `sendDebugMessage` binding only when the mapper messages are logged: with it, the mapper also formats and sends a copy of every CDP message.
+Upstream runs the chromium-bidi mapper in Node. PuppeteerSharp runs it in a Chrome tab, so a large result crosses the browser twice. On a 4 CPU Linux container, a 100 MB string takes about 12 s (upstream: 2 s), and `ShouldTransfer100MbOfDataFromPage` can exceed the 14 s command timeout (issues #4217 and #4234). About 8 of the 12 s pass while Chrome delivers the CDP response to the mapper tab, so PuppeteerSharp cannot remove them. Register the `sendDebugMessage` binding only when the mapper messages are logged: with it, the mapper also formats and sends a copy of every CDP message.
 
 ### Known upstream limitation: over BiDi, same-process frames share one CDP session ID
 
