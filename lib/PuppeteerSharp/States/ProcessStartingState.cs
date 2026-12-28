@@ -177,8 +177,8 @@ namespace PuppeteerSharp.States
                     cts = new CancellationTokenSource(timeout);
                     cts.Token.Register(() =>
                         p.StartCompletionSource.TrySetException(
-                            new ProcessException(
-                                $"Timed out after {timeout} ms while trying to connect to Base!"
+                            new ProcessTimeoutException(
+                                $"Timed out after {timeout} ms while waiting for the WS endpoint URL to appear in stdout!"
                             )
                         )
                     );

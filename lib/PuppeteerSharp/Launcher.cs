@@ -960,12 +960,29 @@ namespace PuppeteerSharp
 
                     if (options.WaitForInitialPage)
                     {
-                        await browser
-                            .WaitForTargetAsync(t => t.Type == TargetType.Page)
-                            .ConfigureAwait(false);
+                        try
+                        {
+                            await browser
+                                .WaitForTargetAsync(
+                                    t => t.Type == TargetType.Page,
+                                    new WaitForOptions(options.Timeout)
+                                )
+                                .ConfigureAwait(false);
+                        }
+                        catch (TimeoutException ex)
+                        {
+                            await browser.CloseAsync().ConfigureAwait(false);
+                            throw new ProcessTimeoutException(ex.Message, ex);
+                        }
                     }
 
                     return browser;
+                }
+                catch (ProcessTimeoutException)
+                {
+                    connection?.Dispose();
+                    browser?.Dispose();
+                    throw;
                 }
                 catch (Exception ex)
                 {

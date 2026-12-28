@@ -57,6 +57,7 @@ namespace PuppeteerSharp
 
         /// <summary>
         /// Maximum time in milliseconds to wait for the browser instance to start. Defaults to 30000 (30 seconds). Pass 0 to disable timeout.
+        /// A launch that exceeds it throws a <see cref="ProcessTimeoutException"/>.
         /// </summary>
         public int Timeout { get; set; } = Puppeteer.DefaultTimeout;
 
