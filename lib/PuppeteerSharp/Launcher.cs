@@ -966,12 +966,32 @@ namespace PuppeteerSharp
 
                     if (options.WaitForInitialPage)
                     {
-                        await browser
-                            .WaitForTargetAsync(t => t.Type == TargetType.Page)
-                            .ConfigureAwait(false);
+                        try
+                        {
+                            await browser
+                                .WaitForTargetAsync(
+                                    t => t.Type == TargetType.Page,
+                                    new WaitForOptions(options.Timeout)
+                                )
+                                .ConfigureAwait(false);
+                        }
+                        catch (TimeoutException ex)
+                        {
+                            // A browser that stopped answering must not delay the error. The
+                            // process is killed below if the close did not finish.
+                            await Task.WhenAny(browser.CloseAsync(), Task.Delay(5000))
+                                .ConfigureAwait(false);
+                            throw new ProcessTimeoutException(ex.Message, ex);
+                        }
                     }
 
                     return browser;
+                }
+                catch (ProcessTimeoutException)
+                {
+                    connection?.Dispose();
+                    browser?.Dispose();
+                    throw;
                 }
                 catch (Exception ex)
                 {

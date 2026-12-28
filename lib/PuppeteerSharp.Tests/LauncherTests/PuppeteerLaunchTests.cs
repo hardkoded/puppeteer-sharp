@@ -818,9 +818,37 @@ namespace PuppeteerSharp.Tests.LauncherTests
             var options = TestConstants.DefaultBrowserOptions();
             options.Timeout = 1;
 
-            Assert.ThrowsAsync<ProcessException>(() =>
+            Assert.ThrowsAsync<ProcessTimeoutException>(() =>
                 LaunchAsync(options, TestConstants.LoggerFactory)
             );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "launcher.spec",
+                "PuppeteerSharp",
+                "should throw a timeout exception when the initial page does not appear in time",
+                Timeout = 30_000
+            )
+        ]
+        public void ShouldThrowATimeoutExceptionWhenTheInitialPageDoesNotAppearInTime()
+        {
+            if (!PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("TargetFilter is only supported with CDP.");
+            }
+
+            var options = TestConstants.DefaultBrowserOptions();
+            options.TargetFilter = target =>
+                target.Type != TargetType.Page && target.Type != TargetType.Tab;
+            options.Timeout = 5_000;
+
+            var exception = Assert.ThrowsAsync<ProcessTimeoutException>(() =>
+                LaunchAsync(options, TestConstants.LoggerFactory)
+            );
+
+            Assert.That(exception!.Message, Is.EqualTo("Timeout of 5000 ms exceeded"));
         }
 
         [
