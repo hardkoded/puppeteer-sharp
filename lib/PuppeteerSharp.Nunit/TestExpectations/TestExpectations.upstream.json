@@ -3961,6 +3961,22 @@
     "comment": "chrome-specific test"
   },
   {
+    "testIdPattern": "[oopif.spec] OOPIF should support evaluateOnNewDocument in OOP iframes that become OOP iframes again",
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "parameters": [
+      "chrome",
+      "webDriverBiDi"
+    ],
+    "expectations": [
+      "FAIL"
+    ],
+    "comment": "With WebDriver BiDi in Chrome, the Frame is detached or its browsing context is not found after the frame moves to a different process."
+  },
+  {
     "testIdPattern": "[oopif.spec] OOPIF should expose events within OOPIFs",
     "platforms": [
       "darwin",

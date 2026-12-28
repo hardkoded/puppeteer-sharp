@@ -823,6 +823,36 @@ namespace PuppeteerSharp.Tests.OOPIFTests
             PuppeteerTest(
                 "oopif.spec",
                 "OOPIF",
+                "should support evaluateOnNewDocument in OOP iframes that become OOP iframes again"
+            )
+        ]
+        public async Task ShouldSupportEvaluateOnNewDocumentInOOPIframesThatBecomeOOPIframesAgain()
+        {
+            await Page.EvaluateFunctionOnNewDocumentAsync(
+                @"() => {
+                window.evaluateOnNewDocument = true;
+            }"
+            );
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var frameTask = Page.WaitForFrameAsync(frame => Array.IndexOf(Page.Frames, frame) == 1);
+            await FrameUtils.AttachFrameAsync(Page, "frame1", TestConstants.EmptyPage);
+            var frame = await frameTask.WithTimeout();
+            var crossProcessUrl = TestConstants.CrossProcessHttpPrefix + "/empty.html";
+            await FrameUtils.NavigateFrameAsync(Page, "frame1", crossProcessUrl);
+            await FrameUtils.NavigateFrameAsync(Page, "frame1", TestConstants.EmptyPage);
+            await FrameUtils.NavigateFrameAsync(Page, "frame1", crossProcessUrl);
+
+            Assert.That(
+                await frame.EvaluateFunctionAsync<bool>("() => window.evaluateOnNewDocument"),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "oopif.spec",
+                "OOPIF",
                 "should support removing evaluateOnNewDocument scripts"
             )
         ]

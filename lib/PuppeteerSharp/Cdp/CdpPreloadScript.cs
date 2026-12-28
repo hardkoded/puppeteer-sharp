@@ -34,9 +34,9 @@ namespace PuppeteerSharp.Cdp;
 /// </summary>
 internal class CdpPreloadScript
 {
-    // Upstream tracks an identifier per frame, and stores it once Chrome replies. A registration
-    // belongs to a session, though: a frame gets a new one when it moves out of process again.
-    // The pending task stops a second registration and lets a removal wait for the identifier.
+    // Upstream tracks an identifier per frame and session, and stores it once Chrome replies. A
+    // registration belongs to a session, so the session alone is the key here. The pending task
+    // stops a second registration and lets a removal wait for the identifier.
     private readonly ConditionalWeakTable<CDPSession, Lazy<Task<string>>> _sessionToId = new();
     private readonly object _lock = new();
     private bool _isRemoved;
