@@ -971,7 +971,10 @@ namespace PuppeteerSharp
                         }
                         catch (TimeoutException ex)
                         {
-                            await browser.CloseAsync().ConfigureAwait(false);
+                            // A browser that stopped answering must not delay the error. The
+                            // process is killed below if the close did not finish.
+                            await Task.WhenAny(browser.CloseAsync(), Task.Delay(5000))
+                                .ConfigureAwait(false);
                             throw new ProcessTimeoutException(ex.Message, ex);
                         }
                     }
