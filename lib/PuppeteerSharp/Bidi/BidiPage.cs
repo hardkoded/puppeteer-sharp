@@ -139,6 +139,9 @@ public class BidiPage : Page
     /// <inheritdoc />
     protected override Browser Browser { get; }
 
+    /// <inheritdoc />
+    private protected override ILogger Logger => BidiBrowser.LoggerFactory?.CreateLogger<Page>();
+
     private Task ClosedTask
     {
         get
@@ -379,9 +382,6 @@ public class BidiPage : Page
     /// <inheritdoc />
     public override Task<IResponse> GoForwardAsync(NavigationOptions options = null) =>
         GoAsync(1, options);
-
-    /// <inheritdoc />
-    public override Task SetBurstModeOffAsync() => throw new NotImplementedException();
 
     /// <inheritdoc />
     public override async Task SetGeolocationAsync(GeolocationOption options)
@@ -1179,7 +1179,7 @@ public class BidiPage : Page
             throw new PuppeteerException("BiDi does not support 'optimizeForSpeed'.");
         }
 
-        if (options.FromSurface == true)
+        if (options.FromSurface == false)
         {
             throw new PuppeteerException("BiDi does not support 'fromSurface'.");
         }
@@ -1233,7 +1233,7 @@ public class BidiPage : Page
 
         var fileType = options.Type switch
         {
-            ScreenshotType.Jpeg => "jpg",
+            ScreenshotType.Jpeg => "jpeg",
             ScreenshotType.Png => "png",
             ScreenshotType.Webp => "webp",
             _ => "png",
@@ -1247,7 +1247,7 @@ public class BidiPage : Page
             Format = new ImageFormat()
             {
                 Type = $"image/{fileType}",
-                Quality = options.Quality / 100,
+                Quality = options.Quality / 100.0,
             },
         };
 

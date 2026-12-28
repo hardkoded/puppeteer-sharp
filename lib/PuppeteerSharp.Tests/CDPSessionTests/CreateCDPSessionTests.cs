@@ -298,6 +298,11 @@ namespace PuppeteerSharp.Tests.CDPSessionTests
         ]
         public async Task ShouldReceiveEventsOnAServiceWorkerSessionCreatedViaCreateCDPSessionAsync()
         {
+            if (!PuppeteerTestAttribute.IsCdp)
+            {
+                Assert.Ignore("WebDriver BiDi has no service worker targets.");
+            }
+
             await Page.GoToAsync(TestConstants.ServerUrl + "/serviceworkers/empty/sw.html");
             var target = await Context.WaitForTargetAsync(
                 t => t.Type == TargetType.ServiceWorker,

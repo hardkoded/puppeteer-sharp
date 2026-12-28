@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Input;
 using WebDriverBiDi.Input;
@@ -34,8 +35,6 @@ namespace PuppeteerSharp.Bidi;
 
 internal class BidiMouse(BidiPage page) : Mouse
 {
-    private readonly PointerSourceActions _mouseSource = new();
-    private readonly WheelSourceActions _wheelSource = new();
     private readonly TaskQueue _actionsQueue = new();
     private readonly HashSet<MouseButton> _pressedButtons = [];
     private readonly MouseStateTracker _state = new();
@@ -78,7 +77,7 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var from = _state.Position;
-            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
+            var to = new Point { X = MathHelper.RoundHalfUp(x), Y = MathHelper.RoundHalfUp(y) };
 
             var steps = Math.Max(1, options?.Steps ?? 1);
 
@@ -91,8 +90,8 @@ internal class BidiMouse(BidiPage page) : Mouse
                         ? to
                         : new Point
                         {
-                            X = (long)(from.X + ((to.X - from.X) * (i / (decimal)steps))),
-                            Y = (long)(from.Y + ((to.Y - from.Y) * (i / (decimal)steps))),
+                            X = from.X + ((to.X - from.X) * (i / (decimal)steps)),
+                            Y = from.Y + ((to.Y - from.Y) * (i / (decimal)steps)),
                         };
                 await MovePointerAsync(point).ConfigureAwait(false);
             }
@@ -104,10 +103,10 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var button = options?.Button ?? MouseButton.Left;
-            _mouseSource.Actions.Add(new PointerDownAction(GetBidiButton(button)));
+            var mouseSource = new PointerSourceActions(InputId.Mouse);
+            mouseSource.Actions.Add(new PointerDownAction(GetBidiButton(button)));
 
-            await PerformActionsAsync(_mouseSource, _mouseSource.Actions.Clear)
-                .ConfigureAwait(false);
+            await PerformActionsAsync(mouseSource).ConfigureAwait(false);
             _pressedButtons.Add(button);
         });
     }
@@ -117,10 +116,10 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var button = options?.Button ?? MouseButton.Left;
-            _mouseSource.Actions.Add(new PointerUpAction(GetBidiButton(button)));
+            var mouseSource = new PointerSourceActions(InputId.Mouse);
+            mouseSource.Actions.Add(new PointerUpAction(GetBidiButton(button)));
 
-            await PerformActionsAsync(_mouseSource, _mouseSource.Actions.Clear)
-                .ConfigureAwait(false);
+            await PerformActionsAsync(mouseSource).ConfigureAwait(false);
             _pressedButtons.Remove(button);
         });
     }
@@ -130,17 +129,18 @@ internal class BidiMouse(BidiPage page) : Mouse
         return _actionsQueue.Enqueue(async () =>
         {
             var position = _state.Position;
-            _wheelSource.Actions.Add(
-                new WheelScrollAction
+            var parameters = new PerformWheelActionsCommandParameters(
+                new PerformWheelActionsCommandParameters.WheelScrollAction
                 {
-                    X = (long)position.X,
-                    Y = (long)position.Y,
-                    DeltaX = (long)deltaX,
-                    DeltaY = (long)deltaY,
+                    X = position.X,
+                    Y = position.Y,
+                    DeltaX = deltaX,
+                    DeltaY = deltaY,
                 }
             );
 
-            await PerformActionsAsync(_wheelSource, _wheelSource.Actions.Clear)
+            await page
+                .BidiMainFrame.BrowsingContext.PerformActionsAsync(parameters)
                 .ConfigureAwait(false);
         });
     }
@@ -162,8 +162,9 @@ internal class BidiMouse(BidiPage page) : Mouse
     {
         return _actionsQueue.Enqueue(async () =>
         {
-            var to = new Point { X = RoundHalfUp(x), Y = RoundHalfUp(y) };
-            _mouseSource.Actions.Add(new PointerMoveAction { X = (long)to.X, Y = (long)to.Y });
+            var to = new Point { X = MathHelper.RoundHalfUp(x), Y = MathHelper.RoundHalfUp(y) };
+            var mouseSource = new PointerSourceActions(InputId.Mouse);
+            mouseSource.Actions.Add(new PointerMoveAction { X = (double)to.X, Y = (double)to.Y });
 
             var pointerDownAction = new PointerDownAction(
                 GetBidiButton(options?.Button ?? MouseButton.Left)
@@ -174,26 +175,26 @@ internal class BidiMouse(BidiPage page) : Mouse
 
             for (var i = 1; i < (options?.Count ?? 1); ++i)
             {
-                _mouseSource.Actions.Add(pointerDownAction);
-                _mouseSource.Actions.Add(pointerUpAction);
+                mouseSource.Actions.Add(pointerDownAction);
+                mouseSource.Actions.Add(pointerUpAction);
             }
 
-            _mouseSource.Actions.Add(pointerDownAction);
+            mouseSource.Actions.Add(pointerDownAction);
 
             if (options?.Delay is > 0)
             {
-                _mouseSource.Actions.Add(
+                mouseSource.Actions.Add(
                     new PauseAction { Duration = TimeSpan.FromMilliseconds(options.Delay) }
                 );
             }
 
-            _mouseSource.Actions.Add(pointerUpAction);
+            mouseSource.Actions.Add(pointerUpAction);
 
             await _state
                 .WithTransactionAsync(updateState =>
                 {
                     updateState(new MouseTransaction.TransactionData { Position = to });
-                    return PerformActionsAsync(_mouseSource, _mouseSource.Actions.Clear);
+                    return PerformActionsAsync(mouseSource);
                 })
                 .ConfigureAwait(false);
         });
@@ -207,36 +208,22 @@ internal class BidiMouse(BidiPage page) : Mouse
         }
     }
 
-    // Upstream's Math.round rounds halves up, but Math.Round rounds them to even.
-    private static decimal RoundHalfUp(decimal value) => Math.Floor(value + 0.5m);
-
     private Task MovePointerAsync(Point position)
     {
-        _mouseSource.Actions.Add(
-            new PointerMoveAction { X = (long)position.X, Y = (long)position.Y }
+        var mouseSource = new PointerSourceActions(InputId.Mouse);
+        mouseSource.Actions.Add(
+            new PointerMoveAction { X = (double)position.X, Y = (double)position.Y }
         );
 
         return _state.WithTransactionAsync(updateState =>
         {
             updateState(new MouseTransaction.TransactionData { Position = position });
-            return PerformActionsAsync(_mouseSource, _mouseSource.Actions.Clear);
+            return PerformActionsAsync(mouseSource);
         });
     }
 
-    private async Task PerformActionsAsync(SourceActions source, Action clearActions)
-    {
-        try
-        {
-            await page
-                .BidiMainFrame.BrowsingContext.PerformActionsAsync([source])
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            // The sources are reused, so the actions of a failed command must not be sent again.
-            clearActions();
-        }
-    }
+    private Task PerformActionsAsync(SourceActions source) =>
+        page.BidiMainFrame.BrowsingContext.PerformActionsAsync([source]);
 
     private ulong GetBidiButton(MouseButton optionsButton)
     {

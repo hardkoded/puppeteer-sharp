@@ -37,17 +37,12 @@ namespace PuppeteerSharp.States
         public override Task KillAsync(LauncherBase p) =>
             StateManager.Killing.EnterFromAsync(p, this);
 
-        public override void Dispose(LauncherBase p)
-        {
-            p.StartCompletionSource.TrySetException(new ObjectDisposedException(p.ToString()));
-            base.Dispose(p);
-        }
-
         protected virtual async Task StartCoreAsync(LauncherBase p)
         {
             if (p.ExecutablePath == null || !File.Exists(p.ExecutablePath))
             {
                 await p.CleanTempUserDataDirAsync().ConfigureAwait(false);
+                EnterExited(p);
                 throw new ProcessException(
                     $"Browser was not found at the configured executablePath ({p.ExecutablePath})"
                 );
@@ -110,9 +105,11 @@ namespace PuppeteerSharp.States
             CancellationTokenSource cts = null;
             try
             {
+                var processCreated = false;
                 try
                 {
                     p.Process.Start();
+                    processCreated = true;
 
                     // Always begin reading stderr so ProcessSingleton / Missing X server
                     // diagnostics are available, including when Pipe=true. Start reading
@@ -126,7 +123,43 @@ namespace PuppeteerSharp.States
                 }
                 catch (Exception ex)
                 {
+                    if (processCreated)
+                    {
+                        // Its Exited event enters the exited state. Entering it here too would
+                        // clean up the profile twice.
+                        Kill(p);
+                        await WaitForExitAsync(p).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        EnterExited(p);
+                    }
+
                     throw new ProcessException($"Failed to launch browser! {ex.Message}", ex);
+                }
+
+                // Disposing before Process.Start() found no process to stop either. The exit of a
+                // disposed launcher is already completed, so wait for the process itself.
+                if (StateManager.CurrentState == StateManager.Disposed)
+                {
+                    Kill(p);
+                    p.Process.WaitForExit(StderrDrainTimeoutMs);
+
+                    // The exit handler cleans up the profile. Waiting for it here has no bound.
+                    throw new ObjectDisposedException(p.ToString());
+                }
+
+                // A kill or an exit requested before Process.Start() found no process to stop,
+                // so it is done here. One requested from now on finds the process.
+                if (StateManager.CurrentState.IsExiting)
+                {
+                    var stopped = new ProcessException(
+                        "Failed to launch browser! The browser was stopped while it was starting."
+                    );
+                    p.StartCompletionSource.TrySetException(stopped);
+                    Kill(p);
+                    await WaitForExitAsync(p).ConfigureAwait(false);
+                    throw stopped;
                 }
 
                 await StateManager.Started.EnterFromAsync(p, this).ConfigureAwait(false);
@@ -172,5 +205,9 @@ namespace PuppeteerSharp.States
                 }
             }
         }
+
+        // There is no process to wait for, so this completes the stops that are waiting for one.
+        private void EnterExited(LauncherBase p) =>
+            StateManager.Exited.EnterFrom(p, StateManager.CurrentState);
     }
 }

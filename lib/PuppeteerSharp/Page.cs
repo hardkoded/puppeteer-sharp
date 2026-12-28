@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.IO;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
@@ -61,6 +62,7 @@ namespace PuppeteerSharp
         private readonly BehaviorSubject<int> _inFlightRequestCount = new(0);
         private int _screencastSessionCount;
         private Task _startScreencastTask;
+        private Func<Task> _restoreBurstModeViewport;
 
         internal Page()
         {
@@ -286,6 +288,11 @@ namespace PuppeteerSharp
         /// Screenshot burst mode options.
         /// </summary>
         protected ScreenshotOptions ScreenshotBurstModeOptions { get; set; }
+
+        /// <summary>
+        /// Logger for errors that must not replace the result of an operation.
+        /// </summary>
+        private protected abstract ILogger Logger { get; }
 
         /// <inheritdoc/>
         public abstract Task SetGeolocationAsync(GeolocationOption options);
@@ -654,13 +661,12 @@ namespace PuppeteerSharp
             var viewportWidth = dimensions.Width / dimensions.DevicePixelRatio;
             var viewportHeight = dimensions.Height / dimensions.DevicePixelRatio;
 
+            BoundingBox crop = null;
             if (options.Crop != null)
             {
-                var crop = options.Crop;
-                var cropX = crop.X;
-                var cropY = crop.Y;
-                var cropWidth = crop.Width;
-                var cropHeight = crop.Height;
+                var rectangle = RoundRectangle(NormalizeRectangle(options.Crop.ToClip()));
+                var (cropX, cropY) = (rectangle.X, rectangle.Y);
+                var (cropWidth, cropHeight) = (rectangle.Width, rectangle.Height);
 
                 if (cropX < 0 || cropY < 0)
                 {
@@ -689,6 +695,14 @@ namespace PuppeteerSharp
                         $"`crop.height` cannot be larger than the viewport height ({viewportHeight})."
                     );
                 }
+
+                var devicePixelRatio = (decimal)dimensions.DevicePixelRatio;
+                crop = new BoundingBox(
+                    cropX * devicePixelRatio,
+                    cropY * devicePixelRatio,
+                    cropWidth * devicePixelRatio,
+                    cropHeight * devicePixelRatio
+                );
             }
 
             if (options.Speed is not null && options.Speed <= 0)
@@ -710,7 +724,7 @@ namespace PuppeteerSharp
             try
             {
                 outputStream = CreateScreencastOutputStream(options);
-                var recorder = new ScreenRecorder(this, width, height, options, outputStream);
+                var recorder = new ScreenRecorder(this, width, height, options, crop, outputStream);
                 outputStream = null;
 
                 try
@@ -742,17 +756,10 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
-            if (!options.Type.HasValue)
-            {
-                options.Type = ScreenshotOptions.GetScreenshotTypeFromFile(file);
+            var fileOptions = options.Copy();
+            fileOptions.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
 
-                if (options.Type == ScreenshotType.Jpeg && !options.Quality.HasValue)
-                {
-                    options.Quality = 90;
-                }
-            }
-
-            var data = await ScreenshotDataAsync(options).ConfigureAwait(false);
+            var data = await ScreenshotDataAsync(fileOptions).ConfigureAwait(false);
 
             using var fs = AsyncFileHelper.CreateStream(file, FileMode.Create);
             await fs.WriteAsync(data, 0, data.Length).ConfigureAwait(false);
@@ -782,105 +789,110 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
+            options = options.Copy();
             var screenshotType = options.Type ?? ScreenshotType.Png;
 
             if (options.Quality.HasValue)
             {
-                if (screenshotType != ScreenshotType.Jpeg)
-                {
-                    throw new ArgumentException(
-                        $"options.Quality is unsupported for the {screenshotType} screenshots"
-                    );
-                }
-
                 if (options.Quality < 0 || options.Quality > 100)
                 {
                     throw new ArgumentException(
-                        $"Expected options.quality to be between 0 and 100 (inclusive), got {options.Quality}"
+                        $"Expected 'quality' ({options.Quality}) to be between 0 and 100, inclusive."
+                    );
+                }
+
+                if (screenshotType is not (ScreenshotType.Jpeg or ScreenshotType.Webp))
+                {
+                    throw new ArgumentException(
+                        $"{screenshotType.ToString().ToLowerInvariant()} screenshots do not support 'quality'."
                     );
                 }
             }
 
-            if (options.Clip?.Width == 0)
+            if (options.Clip != null)
             {
-                throw new PuppeteerException("Expected options.Clip.Width not to be 0.");
+                if (options.Clip.Width <= 0)
+                {
+                    throw new PuppeteerException("'width' in 'clip' must be positive.");
+                }
+
+                if (options.Clip.Height <= 0)
+                {
+                    throw new PuppeteerException("'height' in 'clip' must be positive.");
+                }
             }
 
-            if (options.Clip?.Height == 0)
-            {
-                throw new PuppeteerException("Expected options.Clip.Height not to be 0.");
-            }
+            options.Type = screenshotType;
 
-            if (options.Clip != null && options.FullPage)
-            {
-                throw new NotSupportedException("options.clip and options.fullPage are exclusive");
-            }
-
+            Func<Task> restoreViewport = null;
             var stack = new DisposableTasksStack();
             await using (stack.ConfigureAwait(false))
             {
-                // FromSurface is not supported on Firefox.
-                // It seems that Puppeteer solved this just by ignoring screenshot tests in firefox.
-                if (Browser.BrowserType == SupportedBrowser.Firefox)
-                {
-                    if (options.FromSurface != null)
-                    {
-                        throw new NotSupportedException(
-                            "Screenshots from surface are not supported on Firefox."
-                        );
-                    }
-                }
-
                 if (options.Clip != null && options.FullPage)
                 {
-                    throw new ArgumentException("Clip and FullPage are exclusive");
+                    throw new NotSupportedException("'clip' and 'fullPage' are mutually exclusive");
                 }
 
                 var clip =
                     options.Clip != null ? RoundRectangle(NormalizeRectangle(options.Clip)) : null;
                 var captureBeyondViewport = options.CaptureBeyondViewport;
 
-                if (!ScreenshotBurstModeOn)
+                if (options.Clip == null)
                 {
-                    if (options.Clip == null)
+                    if (options.FullPage)
                     {
-                        if (options.FullPage)
-                        {
-                            // Overwrite clip for full page at all times.
-                            clip = null;
+                        // Overwrite clip for full page at all times.
+                        clip = null;
 
-                            if (!captureBeyondViewport)
-                            {
-                                var scrollDimensions = await ((Frame)MainFrame)
-                                    .IsolatedRealm.EvaluateFunctionAsync<BoundingBox>(
-                                        @"() => {
+                        // Burst mode sets the page up only before its first screenshot.
+                        if (!captureBeyondViewport && !ScreenshotBurstModeOn)
+                        {
+                            var scrollDimensions = await ((Frame)MainFrame)
+                                .IsolatedRealm.EvaluateFunctionAsync<BoundingBox>(
+                                    @"() => {
                                     const element = document.documentElement;
                                     return {
                                         width: element.scrollWidth,
                                         height: element.scrollHeight,
                                     };
                                 }"
-                                    )
-                                    .ConfigureAwait(false);
+                                )
+                                .ConfigureAwait(false);
 
-                                var viewport = Viewport;
+                            var viewport = Viewport;
+                            restoreViewport = () => SetViewportAsync(viewport);
 
-                                await SetViewportAsync(
-                                        (viewport ?? new ViewPortOptions()) with
-                                        {
-                                            Width = Convert.ToInt32(scrollDimensions.Width),
-                                            Height = Convert.ToInt32(scrollDimensions.Height),
-                                        }
-                                    )
-                                    .ConfigureAwait(false);
+                            await SetViewportAsync(
+                                    (viewport ?? new ViewPortOptions()) with
+                                    {
+                                        Width = Convert.ToInt32(scrollDimensions.Width),
+                                        Height = Convert.ToInt32(scrollDimensions.Height),
+                                    }
+                                )
+                                .ConfigureAwait(false);
 
-                                stack.Defer(() => SetViewportAsync(viewport));
-                            }
+                            stack.Defer(async () =>
+                            {
+                                // Burst mode keeps the expanded viewport until it is turned off.
+                                if (restoreViewport == null)
+                                {
+                                    return;
+                                }
+
+                                try
+                                {
+                                    await restoreViewport().ConfigureAwait(false);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger?.ErrorWithException(ex, ex.ToString());
+                                }
+                            });
                         }
-                        else
-                        {
-                            captureBeyondViewport = false;
-                        }
+                    }
+                    else
+                    {
+                        captureBeyondViewport = false;
                     }
                 }
 
@@ -893,6 +905,10 @@ namespace PuppeteerSharp
                 {
                     ScreenshotBurstModeOptions = options;
                     ScreenshotBurstModeOn = true;
+
+                    // Only the first screenshot of a burst expands the viewport.
+                    _restoreBurstModeViewport ??= restoreViewport;
+                    restoreViewport = null;
                 }
 
                 return result;
@@ -1196,7 +1212,17 @@ namespace PuppeteerSharp
         public abstract Task<IResponse> GoForwardAsync(NavigationOptions options = null);
 
         /// <inheritdoc/>
-        public abstract Task SetBurstModeOffAsync();
+        public virtual async Task SetBurstModeOffAsync()
+        {
+            ScreenshotBurstModeOn = false;
+
+            if (_restoreBurstModeViewport != null)
+            {
+                // Kept until it succeeds, so that a failed restore can be tried again.
+                await _restoreBurstModeViewport().ConfigureAwait(false);
+                _restoreBurstModeViewport = null;
+            }
+        }
 
         /// <inheritdoc/>
         public abstract Task BringToFrontAsync();
@@ -1632,15 +1658,15 @@ namespace PuppeteerSharp
 
         private Clip RoundRectangle(Clip clip)
         {
-            var x = Math.Round(clip.X, MidpointRounding.AwayFromZero);
-            var y = Math.Round(clip.Y, MidpointRounding.AwayFromZero);
+            var x = MathHelper.RoundHalfUp(clip.X);
+            var y = MathHelper.RoundHalfUp(clip.Y);
 
             return new Clip
             {
                 X = x,
                 Y = y,
-                Width = Math.Round(clip.Width + clip.X - x, MidpointRounding.AwayFromZero),
-                Height = Math.Round(clip.Height + clip.Y - y, MidpointRounding.AwayFromZero),
+                Width = MathHelper.RoundHalfUp(clip.Width + clip.X - x),
+                Height = MathHelper.RoundHalfUp(clip.Height + clip.Y - y),
                 Scale = clip.Scale,
             };
         }

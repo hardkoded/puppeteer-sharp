@@ -20,8 +20,8 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
+using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Input;
@@ -46,7 +46,7 @@ public class CdpKeyboard : Keyboard
 
         var autoRepeat = _pressedKeys.Contains(description.Code);
         _pressedKeys.Add(description.Code);
-        Modifiers |= ModifierBit(key);
+        Modifiers |= ModifierBit(description.Key);
 
         var text = options?.Text == null ? description.Text : options.Text;
 
@@ -54,8 +54,9 @@ public class CdpKeyboard : Keyboard
             "Input.dispatchKeyEvent",
             new InputDispatchKeyEventRequest
             {
-                Type =
-                    text != null ? DispatchKeyEventType.KeyDown : DispatchKeyEventType.RawKeyDown,
+                Type = string.IsNullOrEmpty(text)
+                    ? DispatchKeyEventType.RawKeyDown
+                    : DispatchKeyEventType.KeyDown,
                 Modifiers = Modifiers,
                 WindowsVirtualKeyCode = description.KeyCode,
                 Code = description.Code,
@@ -75,7 +76,7 @@ public class CdpKeyboard : Keyboard
     {
         var description = KeyDescriptionForString(key);
 
-        Modifiers &= ~ModifierBit(key);
+        Modifiers &= ~ModifierBit(description.Key);
         _pressedKeys.Remove(description.Code);
 
         return _client.SendAsync(
@@ -100,20 +101,22 @@ public class CdpKeyboard : Keyboard
     /// <inheritdoc/>
     public override async Task TypeAsync(string text, TypeOptions options = null)
     {
+        if (text is null)
+        {
+            throw new ArgumentNullException(nameof(text));
+        }
+
         var delay = 0;
         if (options?.Delay != null)
         {
             delay = (int)options.Delay;
         }
 
-        var textParts = StringInfo.GetTextElementEnumerator(text);
-        while (textParts.MoveNext())
+        foreach (var letter in GetCodePoints(text))
         {
-            var letter = textParts.Current;
-            if (KeyDefinitions.ContainsKey(letter.ToString()))
+            if (KeyDefinitions.ContainsKey(letter))
             {
-                await PressAsync(letter.ToString(), new PressOptions { Delay = delay })
-                    .ConfigureAwait(false);
+                await PressAsync(letter, new PressOptions { Delay = delay }).ConfigureAwait(false);
             }
             else
             {
@@ -122,7 +125,7 @@ public class CdpKeyboard : Keyboard
                     await Task.Delay(delay).ConfigureAwait(false);
                 }
 
-                await SendCharacterAsync(letter.ToString()).ConfigureAwait(false);
+                await SendCharacterAsync(letter).ConfigureAwait(false);
             }
         }
     }
@@ -177,6 +180,11 @@ public class CdpKeyboard : Keyboard
             Text = string.Empty,
             Location = 0,
         };
+
+        if (!KeyDefinitions.ContainsKey(keyString))
+        {
+            throw new KeyNotFoundException($"Unknown key: \"{keyString}\"");
+        }
 
         var definition = KeyDefinitions.Get(keyString);
 

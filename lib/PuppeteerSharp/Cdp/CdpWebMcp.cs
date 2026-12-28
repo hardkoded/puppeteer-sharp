@@ -27,7 +27,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Cdp.Messaging;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Helpers.Json;
 
 namespace PuppeteerSharp.Cdp;
@@ -45,16 +47,18 @@ namespace PuppeteerSharp.Cdp;
 public class CdpWebMcp
 {
     private readonly FrameManager _frameManager;
-    private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, WebMcpTool>> _tools =
-        new();
+    private readonly ILogger _logger;
+    private readonly ConcurrentDictionary<string, FrameTools> _tools = new();
     private readonly ConcurrentDictionary<string, WebMcpToolCall> _pendingCalls = new();
     private DisposableActionsStack _subscriptions = new();
     private CDPSession _client;
+    private long _order;
 
     internal CdpWebMcp(CDPSession client, FrameManager frameManager)
     {
         _client = client;
         _frameManager = frameManager;
+        _logger = client.Connection.LoggerFactory.CreateLogger<CdpWebMcp>();
         BindListeners();
     }
 
@@ -74,7 +78,12 @@ public class CdpWebMcp
     /// Gets all WebMCP tools registered on the page.
     /// </summary>
     /// <returns>Array of registered tools.</returns>
-    public WebMcpTool[] Tools() => _tools.Values.SelectMany(d => d.Values).ToArray();
+    public WebMcpTool[] Tools() =>
+        // Upstream keeps frames and tools in insertion order, which a ConcurrentDictionary does not.
+        _tools
+            .Values.OrderBy(frameTools => frameTools.Order)
+            .SelectMany(frameTools => frameTools.Values.OrderBy(tool => tool.Order))
+            .ToArray();
 
     internal async Task InitializeAsync()
     {
@@ -163,10 +172,7 @@ public class CdpWebMcp
             }
 
             var isNewFrame = !_tools.ContainsKey(tool.FrameId);
-            var frameTools = _tools.GetOrAdd(tool.FrameId, _ => new ConcurrentDictionary<
-                string,
-                WebMcpTool
-            >());
+            var frameTools = _tools.GetOrAdd(tool.FrameId, _ => new FrameTools(++_order));
             if (isNewFrame)
             {
                 ListenToContextCleared(frame as CdpFrame);
@@ -203,6 +209,10 @@ public class CdpWebMcp
                 Frame = frame,
                 Location = location,
                 WebMcp = this,
+                BackendNodeId = tool.BackendNodeId,
+                Order = frameTools.TryGetValue(tool.ToolId, out var replaced)
+                    ? replaced.Order
+                    : ++_order,
             };
 
             frameTools[tool.ToolId] = webMcpTool;
@@ -256,6 +266,7 @@ public class CdpWebMcp
 
         var call = new WebMcpToolCall(e.InvocationId, tool, e.Input ?? "{}");
         _pendingCalls[call.Id] = call;
+        tool.OnToolInvoked(call);
         ToolInvoked?.Invoke(this, call);
     }
 
@@ -302,17 +313,31 @@ public class CdpWebMcp
 
     private void OnContextCleared(string frameId)
     {
+        _pendingCalls.Clear();
+
         if (string.IsNullOrEmpty(frameId) || !_tools.TryGetValue(frameId, out var frameTools))
         {
             return;
         }
 
-        var tools = frameTools.Values.ToArray();
+        var tools = frameTools.Values.OrderBy(tool => tool.Order).ToArray();
         _tools.TryRemove(frameId, out _);
 
-        if (tools.Length > 0)
+        if (tools.Length == 0)
+        {
+            return;
+        }
+
+        try
         {
             ToolsRemoved?.Invoke(this, new WebMcpToolsRemovedEventArgs { Tools = tools });
+        }
+        catch (Exception ex)
+        {
+            // The world raises this while it replaces or clears a context. An exception from a
+            // listener must not interrupt the caller, which moves the frame's worlds to a new
+            // session or handles a protocol message.
+            _logger.ErrorWithException(ex, "A ToolsRemoved event handler threw an exception.");
         }
     }
 
@@ -416,5 +441,10 @@ public class CdpWebMcp
     {
         [JsonPropertyName("invocationId")]
         public string InvocationId { get; set; }
+    }
+
+    private sealed class FrameTools(long order) : ConcurrentDictionary<string, WebMcpTool>
+    {
+        public long Order { get; } = order;
     }
 }

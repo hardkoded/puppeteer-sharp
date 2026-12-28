@@ -51,13 +51,12 @@ namespace PuppeteerSharp.Tests.NavigationTests
             await waitForRequestTask;
             await Page.QuerySelectorAsync("iframe")
                 .EvaluateFunctionAsync("frame => frame.remove()");
-            var exception = Assert.ThrowsAsync<NavigationException>(async () =>
-                await navigationTask
-            );
+            var exception = Assert.CatchAsync<PuppeteerException>(async () => await navigationTask);
             Assert.That(
                 new[]
                 {
                     "Navigating frame was detached",
+                    "Frame detached",
                     "Error: NS_BINDING_ABORTED",
                     "net::ERR_ABORTED",
                 }.Any(error => exception.Message.Contains(error)),

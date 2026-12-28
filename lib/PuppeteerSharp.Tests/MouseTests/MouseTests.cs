@@ -224,6 +224,36 @@ namespace PuppeteerSharp.Tests.MouseTests
             Assert.That(boundingBoxAfter.Height, Is.EqualTo(230));
         }
 
+        [Test, PuppeteerTest("mouse.spec", "Mouse", "should not truncate the wheel deltas")]
+        public async Task ShouldNotTruncateTheWheelDeltas()
+        {
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                globalThis.deltas = new Promise(resolve => {
+                    window.addEventListener('wheel', event => {
+                        resolve([event.deltaX, event.deltaY]);
+                    }, { once: true });
+                });
+            }"
+            );
+
+            // Over WebDriver BiDi, Firefox accepts only integers. Upstream sends the fractions too.
+            if (!TestConstants.IsChrome)
+            {
+                var exception = Assert.CatchAsync(() => Page.Mouse.WheelAsync(5.3m, 10.7m));
+                Assert.That(exception.Message, Does.Contain("to be an Integer"));
+                return;
+            }
+
+            await Page.Mouse.WheelAsync(5.3m, 10.7m);
+
+            // Chrome stores the deltas as floats.
+            Assert.That(
+                await Page.EvaluateExpressionAsync<double[]>("deltas"),
+                Is.EqualTo(new[] { 5.3, 10.7 }).Within(0.001)
+            );
+        }
+
         [
             Test,
             PuppeteerTest(
@@ -554,6 +584,40 @@ namespace PuppeteerSharp.Tests.MouseTests
             Assert.That(
                 await Page.EvaluateExpressionAsync<int[]>("position"),
                 Is.EqualTo(new[] { 0, 100 })
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest("mouse.spec", "Mouse", "should not truncate the points of a stepped move")
+        ]
+        public async Task ShouldNotTruncateThePointsOfASteppedMove()
+        {
+            await Page.Mouse.MoveAsync(0, 0);
+            await Page.EvaluateFunctionAsync(
+                @"() => {
+                globalThis.points = [];
+                window.addEventListener('pointermove', event => {
+                    globalThis.points.push([event.clientX, event.clientY]);
+                });
+            }"
+            );
+            await Page.Mouse.MoveAsync(10, 7, new MoveOptions { Steps = 4 });
+
+            // Chrome reports the fractions in pointer events. Firefox rounds them.
+            var expected = TestConstants.IsChrome
+                ? new[]
+                {
+                    new[] { 2.5m, 1.75m },
+                    new[] { 5m, 3.5m },
+                    new[] { 7.5m, 5.25m },
+                    new[] { 10m, 7m },
+                }
+                : new[] { new[] { 3m, 2m }, new[] { 5m, 4m }, new[] { 8m, 5m }, new[] { 10m, 7m } };
+
+            Assert.That(
+                await Page.EvaluateExpressionAsync<decimal[][]>("points"),
+                Is.EqualTo(expected)
             );
         }
 

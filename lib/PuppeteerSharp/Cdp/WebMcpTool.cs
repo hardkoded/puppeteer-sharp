@@ -20,6 +20,7 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -30,6 +31,11 @@ namespace PuppeteerSharp.Cdp;
 /// </summary>
 public class WebMcpTool
 {
+    private IElementHandle _formElement;
+
+    /// <summary>Emitted when invocation starts.</summary>
+    public event EventHandler<WebMcpToolCall> ToolInvoked;
+
     /// <summary>Tool name.</summary>
     public string Name { get; init; }
 
@@ -54,6 +60,32 @@ public class WebMcpTool
     internal string Id { get; init; }
 
     internal CdpWebMcp WebMcp { get; init; }
+
+    internal int? BackendNodeId { get; init; }
+
+    internal long Order { get; init; }
+
+    /// <summary>
+    /// The corresponding element handle when the tool was registered via a form.
+    /// </summary>
+    /// <returns>A task resolving to the form element, or <c>null</c> when the tool was not registered via a form.</returns>
+    public async Task<IElementHandle> FormElementAsync()
+    {
+        if (_formElement is { Disposed: false })
+        {
+            return _formElement;
+        }
+
+        if (BackendNodeId is null or 0)
+        {
+            return null;
+        }
+
+        _formElement = await ((CdpFrame)Frame)
+            .MainWorld.AdoptBackendNodeAsync(BackendNodeId.Value)
+            .ConfigureAwait(false);
+        return _formElement;
+    }
 
     /// <summary>
     /// Executes the tool with the given input parameters.
@@ -125,4 +157,6 @@ public class WebMcpTool
             WebMcp.ToolResponded -= OnToolResponded;
         }
     }
+
+    internal void OnToolInvoked(WebMcpToolCall call) => ToolInvoked?.Invoke(this, call);
 }

@@ -55,6 +55,7 @@ public class BidiBrowser : Browser
     private bool _isClosed;
     private int _isCloseRequested;
     private bool _isDisconnectRequested;
+    private Action _pendingConsoleReplay;
 
     private BidiBrowser(
         Core.Browser browserCore,
@@ -80,16 +81,7 @@ public class BidiBrowser : Browser
     public override bool IsConnected => !BrowserCore.IsDisconnected;
 
     /// <inheritdoc />
-    public override string WebSocketEndpoint =>
-        _webSocketEndpoint
-        ?? Launcher?.EndPoint switch
-        {
-            null => null,
-
-            // There is no endpoint over a pipe.
-            "" => string.Empty,
-            var endPoint => endPoint + "/session",
-        };
+    public override string WebSocketEndpoint => _webSocketEndpoint;
 
     /// <inheritdoc />
     public override ITarget Target => _target;
@@ -313,9 +305,7 @@ public class BidiBrowser : Browser
         BrowserContextOptions options = null
     )
     {
-        var userContext = await BrowserCore
-            .CreateUserContextAsync(options?.DownloadBehavior)
-            .ConfigureAwait(false);
+        var userContext = await BrowserCore.CreateUserContextAsync(options).ConfigureAwait(false);
         return CreateBrowserContext(userContext);
     }
 
@@ -385,29 +375,6 @@ public class BidiBrowser : Browser
 
         await Driver.Browser.SetClientWindowStateAsync(parameters).ConfigureAwait(false);
     }
-
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "We return the session, the browser needs to dispose the session"
-    )]
-    internal static Task<BidiBrowser> CreateAsync(
-        BidiConnection driver,
-        LaunchOptions options,
-        ILoggerFactory loggerFactory,
-        LauncherBase launcher,
-        Func<Task> closeCallback = null,
-        CdpConnection cdpConnection = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
-
-    internal static Task<BidiBrowser> CreateAsync(
-        BidiConnection driver,
-        ConnectOptions options,
-        ILoggerFactory loggerFactory,
-        LauncherBase launcher,
-        Func<Task> closeCallback = null,
-        CdpConnection cdpConnection = null
-    ) => CreateAsync(driver, options, loggerFactory, launcher, closeCallback, null, cdpConnection);
 
     [SuppressMessage(
         "Reliability",
@@ -555,9 +522,7 @@ public class BidiBrowser : Browser
 
         if (replayEntries.Length > 0)
         {
-            // Replay at the first async task so the caller's continuation after
-            // ConnectAsync has a chance to add listeners.
-            _ = Task.Run(() =>
+            browser._pendingConsoleReplay = () =>
             {
                 if (!browser.IsConnected)
                 {
@@ -568,10 +533,23 @@ public class BidiBrowser : Browser
                 {
                     session.ReplayLogEntry(entry);
                 }
-            });
+            };
         }
 
         return browser;
+    }
+
+    /// <summary>
+    /// Replays the console entries collected while connecting. Call it once the caller of
+    /// launch or connect has the browser, so it had a chance to add listeners.
+    /// </summary>
+    internal void ReplayPendingConsoleEntries()
+    {
+        var replay = Interlocked.Exchange(ref _pendingConsoleReplay, null);
+        if (replay != null)
+        {
+            _ = Task.Run(replay);
+        }
     }
 
     internal override bool IsNetworkEnabled() => _networkEnabled;

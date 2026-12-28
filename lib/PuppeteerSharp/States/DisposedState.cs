@@ -11,10 +11,33 @@ namespace PuppeteerSharp.States
             TimeSpan timeout
         )
         {
+            while (!StateManager.TryEnter(launcher, fromState, this))
+            {
+                fromState = StateManager.CurrentState;
+                if (fromState == this)
+                {
+                    return Task.CompletedTask;
+                }
+            }
+
+            // The exited state has already cleaned up.
             if (fromState == StateManager.Exited)
             {
                 return Task.CompletedTask;
             }
+
+            // There is no process, so this cleans up as exiting an unstarted launcher does. That
+            // includes restoring the preferences of a Firefox profile.
+            if (fromState == StateManager.Initial)
+            {
+                launcher.OnExit();
+                return Task.CompletedTask;
+            }
+
+            // Fails a pending start.
+            launcher.StartCompletionSource.TrySetException(
+                new ObjectDisposedException(launcher.ToString())
+            );
 
             Kill(launcher);
 
@@ -43,11 +66,12 @@ namespace PuppeteerSharp.States
         public override Task StartAsync(LauncherBase p) =>
             throw new ObjectDisposedException(p.ToString());
 
+        // Disposing has already killed the process. A stop still waits for it to exit and for the
+        // cleanup, so the profile is free to use once the stop completes.
         public override Task ExitAsync(LauncherBase launcher, TimeSpan timeout) =>
-            throw new ObjectDisposedException(launcher.ToString());
+            launcher.CleanupCompletionSource.Task;
 
-        public override Task KillAsync(LauncherBase p) =>
-            throw new ObjectDisposedException(p.ToString());
+        public override Task KillAsync(LauncherBase p) => p.CleanupCompletionSource.Task;
 
         public override void Dispose(LauncherBase p)
         {

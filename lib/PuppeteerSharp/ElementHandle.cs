@@ -54,9 +54,10 @@ namespace PuppeteerSharp
                 throw new ArgumentNullException(nameof(options));
             }
 
-            options.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
+            var fileOptions = (ElementScreenshotOptions)options.Copy();
+            fileOptions.Type ??= ScreenshotOptions.GetScreenshotTypeFromFile(file);
 
-            var data = await ScreenshotDataAsync(options).ConfigureAwait(false);
+            var data = await ScreenshotDataAsync(fileOptions).ConfigureAwait(false);
 
             using var fs = AsyncFileHelper.CreateStream(file, FileMode.Create);
             await fs.WriteAsync(data, 0, data.Length).ConfigureAwait(false);
@@ -111,20 +112,17 @@ namespace PuppeteerSharp
                 }
 
                 var userClip = options.Clip;
-                var elementClip = await handle
-                    .NonEmptyVisibleBoundingBoxAsync()
-                    .ConfigureAwait(false);
                 var page = handle.Page;
 
+                // Only scroll the element into view if the user wants it.
                 if (options.ScrollIntoView)
                 {
                     await handle.ScrollIntoViewIfNeededAsync().ConfigureAwait(false);
-
-                    // We measure again just in case.
-                    elementClip = await handle
-                        .NonEmptyVisibleBoundingBoxAsync()
-                        .ConfigureAwait(false);
                 }
+
+                var elementClip = await handle
+                    .NonEmptyVisibleBoundingBoxAsync()
+                    .ConfigureAwait(false);
 
                 var points = await ((Frame)page.MainFrame)
                     .IsolatedRealm.EvaluateFunctionAsync<decimal[]>(
@@ -140,8 +138,8 @@ namespace PuppeteerSharp
                     )
                     .ConfigureAwait(false);
 
-                elementClip.X += decimal.Floor(points[0]);
-                elementClip.Y += decimal.Floor(points[1]);
+                elementClip.X += points[0];
+                elementClip.Y += points[1];
 
                 if (userClip != null)
                 {
@@ -151,9 +149,10 @@ namespace PuppeteerSharp
                     elementClip.Width = userClip.Width;
                 }
 
-                options.Clip = elementClip.ToClip();
+                var pageOptions = options.Copy();
+                pageOptions.Clip = elementClip.ToClip();
 
-                return await page.ScreenshotBase64Async(options).ConfigureAwait(false);
+                return await page.ScreenshotBase64Async(pageOptions).ConfigureAwait(false);
             });
 
         /// <inheritdoc/>

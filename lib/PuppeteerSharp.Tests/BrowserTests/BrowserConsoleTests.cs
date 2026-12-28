@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
@@ -109,8 +110,60 @@ namespace PuppeteerSharp.Tests.BrowserTests
 
                 Assert.That(replayed, Has.Length.EqualTo(1));
 
-                // ConsoleMessage.Page() and ConsoleMessage.Frame() do not exist in PuppeteerSharp yet,
-                // so the upstream assertions on them cannot be ported.
+                Assert.That(replayed[0].Page, Is.SameAs(remotePage));
+                Assert.That(replayed[0].Frame, Is.SameAs(remotePage.MainFrame));
+            }
+            finally
+            {
+                remoteBrowser.Disconnect();
+            }
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "Browser.on(\"console\")",
+                "should not replay console messages before connect returns"
+            )
+        ]
+        public async Task ShouldNotReplayConsoleMessagesBeforeConnectReturns()
+        {
+            // As the upstream test above, Firefox needs multiple session support and a pipe has no endpoint.
+            if (!TestConstants.IsChrome || string.IsNullOrEmpty(Browser.WebSocketEndpoint))
+            {
+                Assert.Ignore("Needs a second connection to the browser.");
+            }
+
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            await Page.EvaluateFunctionAsync("() => { console.log('logged-before-connect'); }");
+
+            var remoteBrowser = await Puppeteer.ConnectAsync(
+                new ConnectOptions
+                {
+                    BrowserWSEndpoint = Browser.WebSocketEndpoint,
+                    Protocol = ((Browser)Browser).Protocol,
+                }
+            );
+
+            try
+            {
+                // Holds the continuation, so a replay queued before ConnectAsync completed runs first.
+                Thread.Sleep(500);
+
+                var replayed = new TaskCompletionSource<ConsoleMessage>(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                remoteBrowser.Console += (_, e) =>
+                {
+                    if (e.Message.Text == "logged-before-connect")
+                    {
+                        replayed.TrySetResult(e.Message);
+                    }
+                };
+                await remoteBrowser.PagesAsync();
+
+                await replayed.Task;
             }
             finally
             {

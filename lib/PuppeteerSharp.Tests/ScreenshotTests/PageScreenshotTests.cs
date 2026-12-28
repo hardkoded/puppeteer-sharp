@@ -1,10 +1,13 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Media;
 using PuppeteerSharp.Nunit;
+using SixLabors.ImageSharp;
 
 namespace PuppeteerSharp.Tests.ScreenshotTests
 {
@@ -92,6 +95,37 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 ScreenshotHelper.PixelMatch("screenshot-clip-rect.png", screenshot),
                 Is.True
             );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "Screenshots Page.screenshot",
+                "should round halves of the clip as Math.round"
+            )
+        ]
+        public async Task ShouldRoundHalvesOfTheClipAsMathRound()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var screenshot = await page.ScreenshotDataAsync(
+                new ScreenshotOptions
+                {
+                    Clip = new Clip
+                    {
+                        X = -0.5m,
+                        Y = 0,
+                        Width = 10,
+                        Height = 10,
+                    },
+                }
+            );
+
+            // x rounds to -0, so the width is round(10 - 0.5 - 0).
+            using var image = Image.Load(screenshot);
+            Assert.That((image.Width, image.Height), Is.EqualTo((10, 10)));
         }
 
         [Test, PuppeteerTest("screenshot.spec", "Screenshots Cdp", "should use scale for clip")]
@@ -639,7 +673,14 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             Assert.That(screenshot, Is.Not.Empty);
         }
 
-        [Test, Ignore("previously not marked as a test")]
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should infer the screenshot type from the file name"
+            )
+        ]
         public void ShouldInferScreenshotTypeFromName()
         {
             Assert.That(
@@ -658,7 +699,213 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 ScreenshotOptions.GetScreenshotTypeFromFile("Test.png"),
                 Is.EqualTo(ScreenshotType.Png)
             );
+            Assert.That(
+                ScreenshotOptions.GetScreenshotTypeFromFile("Test.webp"),
+                Is.EqualTo(ScreenshotType.Webp)
+            );
+            Assert.That(
+                ScreenshotOptions.GetScreenshotTypeFromFile("Test.WEBP"),
+                Is.EqualTo(ScreenshotType.Webp)
+            );
             Assert.That(ScreenshotOptions.GetScreenshotTypeFromFile("Test.exe"), Is.Null);
+        }
+
+        [
+            Test,
+            PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should apply the quality to webp")
+        ]
+        public async Task ShouldApplyQualityToWebp()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+
+            var low = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Webp, Quality = 10 }
+            );
+            var high = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Webp, Quality = 90 }
+            );
+
+            Assert.That(high.Length, Is.GreaterThan(low.Length));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should reject quality for png screenshots"
+            )
+        ]
+        public async Task ShouldRejectQualityForPng()
+        {
+            await using var page = await Context.NewPageAsync();
+            var exception = Assert.ThrowsAsync<ArgumentException>(() =>
+                page.ScreenshotDataAsync(new ScreenshotOptions { Quality = 50 })
+            );
+
+            Assert.That(exception.Message, Is.EqualTo("png screenshots do not support 'quality'."));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should reject a clip without a positive size"
+            )
+        ]
+        [TestCase(0, 10, "'width' in 'clip' must be positive.")]
+        [TestCase(-10, 10, "'width' in 'clip' must be positive.")]
+        [TestCase(10, 0, "'height' in 'clip' must be positive.")]
+        [TestCase(10, -10, "'height' in 'clip' must be positive.")]
+        public async Task ShouldRejectAClipWithoutAPositiveSize(
+            int width,
+            int height,
+            string message
+        )
+        {
+            await using var page = await Context.NewPageAsync();
+            var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
+                page.ScreenshotDataAsync(
+                    new ScreenshotOptions
+                    {
+                        Clip = new Clip
+                        {
+                            X = 20,
+                            Y = 20,
+                            Width = width,
+                            Height = height,
+                        },
+                    }
+                )
+            );
+
+            Assert.That(exception.Message, Is.EqualTo(message));
+        }
+
+        [
+            Test,
+            PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should reject clip with fullPage")
+        ]
+        public async Task ShouldRejectClipWithFullPage()
+        {
+            await using var page = await Context.NewPageAsync();
+            var exception = Assert.ThrowsAsync<NotSupportedException>(() =>
+                page.ScreenshotDataAsync(
+                    new ScreenshotOptions
+                    {
+                        FullPage = true,
+                        Clip = new Clip { Width = 10, Height = 10 },
+                    }
+                )
+            );
+
+            Assert.That(
+                exception.Message,
+                Is.EqualTo("'clip' and 'fullPage' are mutually exclusive")
+            );
+        }
+
+        [Test, PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should not modify the options")]
+        public async Task ShouldNotModifyTheOptions()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var clip = new Clip
+            {
+                X = 10.4m,
+                Y = 10.4m,
+                Width = 20.4m,
+                Height = 20.4m,
+            };
+            var options = new ScreenshotOptions { Clip = clip };
+            var jpegFile = Path.Combine(BaseDirectory, "reused-options.jpg");
+            var pngFile = Path.Combine(BaseDirectory, "reused-options.png");
+
+            await page.ScreenshotAsync(jpegFile, options);
+            await page.ScreenshotAsync(pngFile, options);
+
+            var data = await File.ReadAllBytesAsync(pngFile);
+            Assert.That(Encoding.ASCII.GetString(data, 1, 3), Is.EqualTo("PNG"));
+            Assert.That(options.Type, Is.Null);
+            Assert.That(options.FromSurface, Is.Null);
+            Assert.That(options.CaptureBeyondViewport, Is.True);
+            Assert.That(options.Clip, Is.SameAs(clip));
+            Assert.That(clip.X, Is.EqualTo(10.4m));
+            Assert.That(clip.Width, Is.EqualTo(20.4m));
+        }
+
+        [Test, PuppeteerTest("screenshot.spec", "PuppeteerSharp", "should save a webp file")]
+        public async Task ShouldSaveWebpFile()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var file = Path.Combine(BaseDirectory, "screenshot.webp");
+
+            await page.ScreenshotAsync(file);
+
+            var data = await File.ReadAllBytesAsync(file);
+            Assert.That(Encoding.ASCII.GetString(data, 8, 4), Is.EqualTo("WEBP"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should not set a default quality for jpeg files"
+            )
+        ]
+        public async Task ShouldNotSetDefaultQualityForJpegFiles()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var file = Path.Combine(BaseDirectory, "screenshot.jpg");
+            var options = new ScreenshotOptions();
+
+            await page.ScreenshotAsync(file, options);
+
+            Assert.That(options.Quality, Is.Null);
+            var lowest = await page.ScreenshotDataAsync(
+                new ScreenshotOptions { Type = ScreenshotType.Jpeg, Quality = 0 }
+            );
+            Assert.That(new FileInfo(file).Length, Is.GreaterThan(lowest.Length));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should keep the full page viewport until burst mode is off"
+            )
+        ]
+        public async Task ShouldKeepTheFullPageViewportUntilBurstModeIsOff()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var options = new ScreenshotOptions
+            {
+                FullPage = true,
+                CaptureBeyondViewport = false,
+                BurstMode = true,
+            };
+
+            var first = await page.ScreenshotDataAsync(options);
+            var second = await page.ScreenshotDataAsync(options);
+            // A shot without FullPage must not make burst mode forget the original viewport.
+            await page.ScreenshotDataAsync(new ScreenshotOptions { BurstMode = true });
+            await page.SetBurstModeOffAsync();
+
+            Assert.That(GetPngHeight(first), Is.GreaterThan(500));
+            Assert.That(GetPngHeight(second), Is.EqualTo(GetPngHeight(first)));
+            Assert.That(page.Viewport.Height, Is.EqualTo(500));
+            Assert.That(
+                await page.EvaluateExpressionAsync<int>("window.innerHeight"),
+                Is.EqualTo(500)
+            );
         }
 
         [Test, Ignore("previously not marked as a test")]
@@ -680,5 +927,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 Is.True
             );
         }
+
+        // The height is the big-endian integer at byte 20 of the IHDR chunk.
+        private static int GetPngHeight(byte[] png) =>
+            BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
     }
 }

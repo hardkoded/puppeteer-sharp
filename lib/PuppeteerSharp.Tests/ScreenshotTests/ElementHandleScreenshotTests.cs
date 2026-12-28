@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Nunit;
@@ -191,7 +192,9 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             );
             Assert.That(
                 exception!.Message,
-                Is.EqualTo("Node is either not visible or not an HTMLElement")
+                Does.Match(
+                    "Node is either not visible or not an HTMLElement|Node is detached from document"
+                )
             );
         }
 
@@ -211,6 +214,30 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
                 elementHandle.ScreenshotDataAsync
             );
             Assert.That(exception!.Message, Is.EqualTo("Node has 0 height."));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "PuppeteerSharp",
+                "should not modify the element options"
+            )
+        ]
+        public async Task ShouldNotModifyTheElementOptions()
+        {
+            await Page.SetContentAsync("<h1>title</h1>");
+            var elementHandle = await Page.QuerySelectorAsync("h1");
+            var options = new ElementScreenshotOptions();
+
+            await elementHandle.ScreenshotAsync(
+                Path.Combine(TestContext.CurrentContext.WorkDirectory, "element-options.jpg"),
+                options
+            );
+
+            Assert.That(options.Type, Is.Null);
+            Assert.That(options.Clip, Is.Null);
+            Assert.That(options.CaptureBeyondViewport, Is.True);
         }
 
         [

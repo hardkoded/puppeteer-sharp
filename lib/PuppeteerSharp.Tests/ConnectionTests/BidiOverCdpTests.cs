@@ -146,6 +146,18 @@ public class BidiOverCdpTests
         Assert.That(CountDisconnectedListeners(cdpConnection), Is.Zero);
     }
 
+    [
+        Test,
+        PuppeteerTest("PuppeteerSharp", "connectBidiOverCdp", "adds the debug binding only to log")
+    ]
+    public async Task ShouldAddTheDebugBindingOnlyWhenMapperMessagesAreLogged()
+    {
+        using var cdpTransport = new TestCdpTransport();
+        using var transport = await CreateBidiOverCdpTransportAsync(cdpTransport);
+
+        Assert.That(cdpTransport.Bindings, Is.EqualTo(new[] { "sendBidiResponse" }));
+    }
+
     private static Task<Connection> CreateCdpConnectionAsync(TestCdpTransport cdpTransport) =>
         Connection.Create(
             "ws://127.0.0.1",
@@ -195,6 +207,8 @@ public class BidiOverCdpTests
 
         public ConcurrentQueue<string> SentMethods { get; } = new();
 
+        public ConcurrentQueue<string> Bindings { get; } = new();
+
         public void EmitBidiMessage(string message) =>
             Emit(
                 new
@@ -212,6 +226,11 @@ public class BidiOverCdpTests
             var id = root.GetProperty("id").GetInt32();
             var method = root.GetProperty("method").GetString();
             SentMethods.Enqueue(method);
+
+            if (method == "Runtime.addBinding")
+            {
+                Bindings.Enqueue(root.GetProperty("params").GetProperty("name").GetString());
+            }
 
             if (root.TryGetProperty("sessionId", out var sessionId))
             {

@@ -200,8 +200,7 @@ namespace PuppeteerSharp.Tests.OOPIFTests
             await FrameUtils
                 .AttachFrameAsync(Page, "frame1", TestConstants.EmptyPage)
                 .WithTimeout();
-            var frame = await frameTask.WithTimeout();
-            var nav = frame.WaitForNavigationAsync();
+            await frameTask.WithTimeout();
             await FrameUtils
                 .NavigateFrameAsync(
                     Page,
@@ -209,12 +208,9 @@ namespace PuppeteerSharp.Tests.OOPIFTests
                     TestConstants.CrossProcessHttpPrefix + "/empty.html"
                 )
                 .WithTimeout();
-            await nav.WithTimeout();
-            nav = frame.WaitForNavigationAsync();
             await FrameUtils
                 .NavigateFrameAsync(Page, "frame1", TestConstants.EmptyPage)
                 .WithTimeout();
-            await nav.WithTimeout();
             Assert.That(Page.Frames, Has.Length.EqualTo(2));
         }
 

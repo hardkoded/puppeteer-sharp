@@ -40,8 +40,8 @@ namespace PuppeteerSharp
         public int? Quality { get; set; }
 
         /// <summary>
-        /// When BurstMode is <c>true</c> the screenshot process will only execute all the screenshot setup actions (background and metrics overrides)
-        /// before the first screenshot call and it will ignore the reset actions after the screenshot is taken.
+        /// When BurstMode is <c>true</c> a full page screenshot with <see cref="CaptureBeyondViewport"/> set to <c>false</c>
+        /// expands the viewport before the first screenshot call only, and keeps it expanded for the next ones.
         /// <see cref="IPage.SetBurstModeOffAsync"/> needs to be called after the last screenshot is taken.
         /// </summary>
         /// <example><![CDATA[
@@ -77,8 +77,30 @@ namespace PuppeteerSharp
 
         internal static ScreenshotType? GetScreenshotTypeFromFile(string file)
         {
-            var extension = new FileInfo(file).Extension.Replace(".", string.Empty);
+            var extension = new FileInfo(file)
+                .Extension.Replace(".", string.Empty)
+                .ToLowerInvariant();
             return GetScreenshotType(extension);
+        }
+
+        // Upstream spreads the caller's options and clip into new objects before changing them.
+        internal ScreenshotOptions Copy()
+        {
+            var copy = (ScreenshotOptions)MemberwiseClone();
+
+            if (Clip != null)
+            {
+                copy.Clip = new Clip
+                {
+                    X = Clip.X,
+                    Y = Clip.Y,
+                    Width = Clip.Width,
+                    Height = Clip.Height,
+                    Scale = Clip.Scale,
+                };
+            }
+
+            return copy;
         }
 
         private static ScreenshotType? GetScreenshotType(string extension) =>
@@ -86,6 +108,7 @@ namespace PuppeteerSharp
             {
                 "jpe" or "jpeg" or "jpg" => ScreenshotType.Jpeg,
                 "png" => ScreenshotType.Png,
+                "webp" => ScreenshotType.Webp,
                 _ => null,
             };
     }

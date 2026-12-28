@@ -40,24 +40,18 @@ internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
         return _actionsQueue.Enqueue(async () =>
         {
             // As in upstream, each finger is its own input source.
-            var touchSource = new PointerSourceActions($"__puppeteer_finger_{++_lastTouchId}")
-            {
-                Parameters = new PointerParameters
-                {
-                    PointerType = WebDriverBiDi.Input.PointerType.Touch,
-                },
-            };
+            var bidiId = $"{InputId.Finger}_{++_lastTouchId}";
+            var touchSource = BidiTouchHandle.CreateSource(bidiId);
             // Width and height are 2 times the default touch radius.
             const ulong width = 1;
             const ulong height = 1;
             const double pressure = 0.5;
 
-            // Math.Floor(value + 0.5) rounds as upstream's Math.round does.
             touchSource.Actions.Add(
                 new PointerMoveAction
                 {
-                    X = (long)Math.Floor(x + 0.5m),
-                    Y = (long)Math.Floor(y + 0.5m),
+                    X = (double)MathHelper.RoundHalfUp(x),
+                    Y = (double)MathHelper.RoundHalfUp(y),
                 }
             );
             touchSource.Actions.Add(
@@ -72,12 +66,11 @@ internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
             await page
                 .BidiMainFrame.BrowsingContext.PerformActionsAsync([touchSource])
                 .ConfigureAwait(false);
-            touchSource.Actions.Clear();
 
             var handle = new BidiTouchHandle(
                 this,
                 page,
-                touchSource,
+                bidiId,
                 _actionsQueue,
                 width,
                 height,
