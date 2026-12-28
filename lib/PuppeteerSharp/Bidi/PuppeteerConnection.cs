@@ -90,10 +90,12 @@ internal class PuppeteerConnection : Connection
     {
         _transport.MessageReceived -= OnTransportMessageReceived;
         _transport.Closed -= OnTransportClosed;
-        _transport.StopReading();
-        _transport.Dispose();
+
+        // A custom transport might throw below, and the connection has to be closed anyway.
         _isActive = false;
         _receiving.TrySetResult(true);
+        _transport.StopReading();
+        _transport.Dispose();
         return Task.CompletedTask;
     }
 
@@ -123,10 +125,12 @@ internal class PuppeteerConnection : Connection
     {
         _transport.MessageReceived -= OnTransportMessageReceived;
         _transport.Closed -= OnTransportClosed;
-        _transport.StopReading();
-        _transport.Dispose();
+
+        // A custom transport might throw below, and the connection has to be closed anyway.
         _isActive = false;
         _receiving.TrySetResult(true);
+        _transport.StopReading();
+        _transport.Dispose();
         return default;
     }
 

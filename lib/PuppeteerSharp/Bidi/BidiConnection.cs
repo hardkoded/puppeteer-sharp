@@ -52,7 +52,8 @@ internal sealed class BidiConnection : BiDiDriver
 
     /// <summary>
     /// Occurs once, when the connection is closed by the remote end or the driver is stopped.
-    /// It is raised after all the messages received before closing have been dispatched.
+    /// It is raised after all the messages received before closing have been dispatched, unless
+    /// stopping the driver fails or times out first.
     /// </summary>
     public event EventHandler Closed
     {
