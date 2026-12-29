@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using PuppeteerSharp.Bidi.Core;
+using WebDriverBiDi.BrowsingContext;
 
 namespace PuppeteerSharp.Bidi;
 

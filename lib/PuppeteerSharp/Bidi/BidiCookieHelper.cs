@@ -80,9 +80,7 @@ internal static class BidiCookieHelper
         // Convert expiration
         if (cookie.Expires.HasValue && cookie.Expires.Value != -1)
         {
-            bidiCookie.Expires = DateTimeOffset
-                .FromUnixTimeSeconds((long)cookie.Expires.Value)
-                .DateTime;
+            bidiCookie.Expires = ConvertExpiresToUtcDateTime(cookie.Expires.Value);
         }
 
         // Add CDP-specific properties if needed
@@ -131,9 +129,7 @@ internal static class BidiCookieHelper
 
         if (cookie.Expires.HasValue && cookie.Expires.Value != -1)
         {
-            bidiCookie.Expires = DateTimeOffset
-                .FromUnixTimeSeconds((long)cookie.Expires.Value)
-                .DateTime;
+            bidiCookie.Expires = ConvertExpiresToUtcDateTime(cookie.Expires.Value);
         }
 
         if (cookie.SourceScheme.HasValue)
@@ -182,6 +178,13 @@ internal static class BidiCookieHelper
     {
         return TestUrlMatchCookieHostname(cookie, url) && TestUrlMatchCookiePath(cookie, url);
     }
+
+    /// <summary>
+    /// Converts an expiration in Unix seconds to a UTC <see cref="DateTime"/>.
+    /// WebDriverBiDi treats a <see cref="DateTime"/> of unspecified kind as local time.
+    /// </summary>
+    internal static DateTime ConvertExpiresToUtcDateTime(double expires) =>
+        DateTimeOffset.FromUnixTimeSeconds((long)expires).UtcDateTime;
 
     /// <summary>
     /// Checks if cookie domain matches URL hostname.

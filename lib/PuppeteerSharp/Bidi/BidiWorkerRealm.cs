@@ -118,7 +118,7 @@ internal class BidiWorkerRealm : BidiRealm
             return;
         }
 
-        if (args.Type != "console")
+        if (args is not WebDriverBiDi.Log.ConsoleEntryAddedEventArgs consoleEntry)
         {
             return;
         }
@@ -134,10 +134,11 @@ internal class BidiWorkerRealm : BidiRealm
             return;
         }
 
-        var handleArgs = args.Arguments?.Select(arg => (IJSHandle)CreateHandle(arg)).ToArray()
-            ?? [];
+        var handleArgs = consoleEntry
+            .Arguments.Select(arg => (IJSHandle)CreateHandle(arg))
+            .ToArray();
 
-        var consoleMessage = BidiUtil.GetConsoleMessage(args, handleArgs, worker: _worker);
+        var consoleMessage = BidiUtil.GetConsoleMessage(consoleEntry, handleArgs, worker: _worker);
         var consoleEventArgs = new ConsoleEventArgs(consoleMessage);
         _worker.OnConsole(consoleEventArgs);
         page.OnConsole(consoleEventArgs);

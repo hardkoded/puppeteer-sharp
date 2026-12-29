@@ -598,24 +598,28 @@ public class BidiHttpRequest : Request<BidiHttpResponse>
         {
             _authenticationHandled = true;
             _ = ContinueWithAuthSafeAsync(
-                ContinueWithAuthActionType.ProvideCredentials,
-                new AuthCredentials(credentials.Username, credentials.Password)
+                new ContinueWithAuthCredentialsCommandParameters(
+                    _request.Id,
+                    new AuthCredentials(credentials.Username, credentials.Password)
+                )
             );
         }
         else
         {
-            _ = ContinueWithAuthSafeAsync(ContinueWithAuthActionType.Cancel);
+            _ = ContinueWithAuthSafeAsync(
+                new ContinueWithAuthNoCredentialsCommandParameters(
+                    _request.Id,
+                    ContinueWithAuthNoCredentialsAction.Cancel
+                )
+            );
         }
     }
 
-    private async Task ContinueWithAuthSafeAsync(
-        ContinueWithAuthActionType action,
-        AuthCredentials credentials = null
-    )
+    private async Task ContinueWithAuthSafeAsync(ContinueWithAuthCommandParameters parameters)
     {
         try
         {
-            await _request.ContinueWithAuthAsync(action, credentials).ConfigureAwait(false);
+            await _request.ContinueWithAuthAsync(parameters).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

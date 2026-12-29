@@ -1,4 +1,3 @@
-#if NET8_0_OR_GREATER
 // * MIT License
 //  *
 //  * Copyright (c) Darío Kondratiuk
@@ -22,6 +21,7 @@
 //  * SOFTWARE.
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -130,6 +130,9 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(Header))]
 [JsonSerializable(typeof(HeapProfilerAddHeapSnapshotChunkResponse))]
 [JsonSerializable(typeof(HeapProfilerTakeHeapSnapshotRequest))]
+// The netstandard2.0 build of System.Text.Json reads the values of an enum through its array type,
+// which Native AOT only keeps when something refers to it.
+[JsonSerializable(typeof(HttpStatusCode[]))]
 [JsonSerializable(typeof(InputDispatchDragEventRequest))]
 [JsonSerializable(typeof(InputDispatchKeyEventRequest))]
 [JsonSerializable(typeof(InputDispatchMouseEventRequest))]
@@ -259,6 +262,7 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(TargetDetachedFromTargetResponse))]
 [JsonSerializable(typeof(TargetDetachFromTargetRequest))]
 [JsonSerializable(typeof(TargetDisposeBrowserContextRequest))]
+[JsonSerializable(typeof(TargetExposeDevToolsProtocolRequest))]
 [JsonSerializable(typeof(TargetSendMessageToTargetRequest))]
 [JsonSerializable(typeof(TargetSetAutoAttachRequest))]
 [JsonSerializable(typeof(TargetSetDiscoverTargetsRequest))]
@@ -312,4 +316,3 @@ namespace PuppeteerSharp.Helpers.Json;
 [JsonSerializable(typeof(UInt128))]
 #endif
 internal partial class SystemTextJsonSerializationContext : JsonSerializerContext { }
-#endif

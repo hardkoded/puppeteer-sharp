@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using PuppeteerSharp.Bidi.Core;
 using PuppeteerSharp.Helpers;
+using WebDriverBiDi.BrowsingContext;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -97,15 +98,15 @@ internal sealed class BidiScreenRecording : ScreenRecording
         }
 
         var frameRate = Options.FrameRate ?? Options.Fps;
-        StartScreencastVideoParameters video = null;
+        MediaTrackConstraints video = null;
 
         if (Options.MaxWidth != null || Options.MaxHeight != null || frameRate != null)
         {
-            video = new StartScreencastVideoParameters
+            video = new MediaTrackConstraints
             {
-                Width = Options.MaxWidth,
-                Height = Options.MaxHeight,
-                FrameRate = frameRate,
+                Width = checked((ulong?)Options.MaxWidth),
+                Height = checked((ulong?)Options.MaxHeight),
+                FrameRate = checked((ulong?)frameRate),
             };
         }
 
@@ -119,7 +120,7 @@ internal sealed class BidiScreenRecording : ScreenRecording
             )
             .ConfigureAwait(false);
 
-        _screencastId = result.Screencast;
+        _screencastId = result.ScreencastId;
         _path = result.Path;
     }
 

@@ -38,6 +38,10 @@ namespace PuppeteerSharp.Bidi;
 internal class PuppeteerConnection : Connection
 {
     private readonly IConnectionTransport _transport;
+    private readonly TaskCompletionSource<bool> _receiving = new(
+        TaskCreationOptions.RunContinuationsAsynchronously
+    );
+
     private bool _isActive;
 
     /// <summary>
@@ -86,9 +90,12 @@ internal class PuppeteerConnection : Connection
     {
         _transport.MessageReceived -= OnTransportMessageReceived;
         _transport.Closed -= OnTransportClosed;
+
+        // A custom transport might throw below, and the connection has to be closed anyway.
+        _isActive = false;
+        _receiving.TrySetResult(true);
         _transport.StopReading();
         _transport.Dispose();
-        _isActive = false;
         return Task.CompletedTask;
     }
 
@@ -107,9 +114,10 @@ internal class PuppeteerConnection : Connection
     /// <inheritdoc/>
     protected override Task ReceiveDataAsync()
     {
-        // Data reception is handled by the transport's MessageReceived event
-        // rather than a polling loop, so this is a no-op.
-        return Task.CompletedTask;
+        // Data reception is handled by the transport's MessageReceived event rather than a
+        // polling loop. The connection is active only until this task completes, so it lasts
+        // until the transport is closed or the connection is stopped.
+        return _receiving.Task;
     }
 
     /// <inheritdoc/>
@@ -117,9 +125,12 @@ internal class PuppeteerConnection : Connection
     {
         _transport.MessageReceived -= OnTransportMessageReceived;
         _transport.Closed -= OnTransportClosed;
+
+        // A custom transport might throw below, and the connection has to be closed anyway.
+        _isActive = false;
+        _receiving.TrySetResult(true);
         _transport.StopReading();
         _transport.Dispose();
-        _isActive = false;
         return default;
     }
 
@@ -154,12 +165,20 @@ internal class PuppeteerConnection : Connection
 
     private async Task ReportTransportClosedAsync()
     {
-        // Let the BiDi driver know that the connection is gone, so it fails the pending
-        // commands and closes once the messages already received are dispatched.
-        await NotifyRemoteDisconnectedObserversAsync().ConfigureAwait(false);
+        try
+        {
+            // Let the BiDi driver know that the connection is gone, so it fails the pending
+            // commands and closes once the messages already received are dispatched.
+            await NotifyRemoteDisconnectedObserversAsync().ConfigureAwait(false);
 
-        // The driver won't stop a connection it knows is lost, so release the transport here.
-        _transport.Dispose();
+            // The driver won't stop a connection it knows is lost, so release the transport here.
+            _transport.Dispose();
+        }
+        finally
+        {
+            // A custom transport might throw above, and the receive task has to complete anyway.
+            _receiving.TrySetResult(true);
+        }
     }
 }
 

@@ -187,7 +187,7 @@ internal class ExposableFunction : IAsyncDisposable
         {
             var addPreloadParams = new AddPreloadScriptCommandParameters(functionDeclaration);
             addPreloadParams.Arguments.Add(channelValue);
-            addPreloadParams.Contexts.Add(_frame.BrowsingContext.Id);
+            addPreloadParams.BrowsingContextIds.Add(_frame.BrowsingContext.Id);
 
             try
             {
@@ -218,8 +218,8 @@ internal class ExposableFunction : IAsyncDisposable
 
                 var callParams = new CallFunctionCommandParameters(
                     functionDeclaration,
-                    target,
-                    true
+                    true,
+                    target
                 );
                 callParams.Arguments.Add(channelValue);
                 await Connection.Script.CallFunctionAsync(callParams).ConfigureAwait(false);

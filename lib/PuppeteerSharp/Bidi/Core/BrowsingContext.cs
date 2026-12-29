@@ -254,11 +254,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
             BrowsingContextId = Id,
             Viewport =
                 options?.Viewport != null
-                    ? new Viewport()
-                    {
-                        Width = options.Viewport.Width,
-                        Height = options.Viewport.Height,
-                    }
+                    ? new Viewport(options.Viewport.Width, options.Viewport.Height)
                     : null,
             DevicePixelRatio = options?.DevicePixelRatio,
         };
@@ -315,7 +311,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         WebDriverBiDi.Network.AddInterceptCommandParameters options
     )
     {
-        options.Contexts.Add(Id);
+        options.BrowsingContextIds.Add(Id);
         var result = await Session.Driver.Network.AddInterceptAsync(options).ConfigureAwait(false);
         return result.InterceptId;
     }
@@ -324,19 +320,23 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         StartScreencastCommandParameters options
     )
     {
-        options.Context = Id;
-        return await Session.Driver.ExecuteCommandAsync(options).ConfigureAwait(false);
+        options.BrowsingContextId = Id;
+        return await Session
+            .Driver.BrowsingContext.StartScreencastAsync(options)
+            .ConfigureAwait(false);
     }
 
     internal async Task<StopScreencastCommandResult> StopScreencastAsync(string screencast) =>
         await Session
-            .Driver.ExecuteCommandAsync(new StopScreencastCommandParameters(screencast))
+            .Driver.BrowsingContext.StopScreencastAsync(
+                new StopScreencastCommandParameters(screencast)
+            )
             .ConfigureAwait(false);
 
     internal async Task SetUserAgentAsync(string userAgent)
     {
         var parameters = new SetUserAgentOverrideCommandParameters { UserAgent = userAgent };
-        parameters.Contexts.Add(Id);
+        parameters.BrowsingContextIds.Add(Id);
         await Session.Driver.Emulation.SetUserAgentOverrideAsync(parameters).ConfigureAwait(false);
     }
 
@@ -358,7 +358,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
             {
                 ClientHints = clientHints,
             };
-        parameters.Contexts.Add(Id);
+        parameters.BrowsingContextIds.Add(Id);
         await Session
             .Driver.UserAgentClientHints.SetClientHintsOverrideAsync(parameters)
             .ConfigureAwait(false);
@@ -370,7 +370,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         {
             NetworkConditions = enabled ? new NetworkConditionsOffline() : null,
         };
-        parameters.Contexts.Add(Id);
+        parameters.BrowsingContextIds.Add(Id);
         await Session.Driver.Emulation.SetNetworkConditionsAsync(parameters).ConfigureAwait(false);
     }
 
@@ -380,7 +380,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         {
             ScreenOrientation = screenOrientation,
         };
-        parameters.Contexts.Add(Id);
+        parameters.BrowsingContextIds.Add(Id);
         await Session
             .Driver.Emulation.SetScreenOrientationOverrideAsync(parameters)
             .ConfigureAwait(false);
@@ -426,7 +426,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
 
         Session.BrowsingContextContextCreated += (sender, args) =>
         {
-            if (args.Parent != Id)
+            if (args.ParentId != Id)
             {
                 return;
             }
@@ -436,7 +436,7 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
                 this,
                 args.BrowsingContextId,
                 args.Url,
-                args.OriginalOpener
+                args.OriginalOpenerId
             );
 
             lock (_childrenLock)

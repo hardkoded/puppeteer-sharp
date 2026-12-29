@@ -48,11 +48,10 @@ internal class BidiTouchscreen(BidiPage page) : Touchscreen, IDisposable
             const double pressure = 0.5;
 
             touchSource.Actions.Add(
-                new PointerMoveAction
-                {
-                    X = (double)MathHelper.RoundHalfUp(x),
-                    Y = (double)MathHelper.RoundHalfUp(y),
-                }
+                new PointerMoveAction(
+                    (double)MathHelper.RoundHalfUp(x),
+                    (double)MathHelper.RoundHalfUp(y)
+                )
             );
             touchSource.Actions.Add(
                 new PointerDownAction(0)

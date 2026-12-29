@@ -17,6 +17,7 @@ internal sealed class PerformWheelActionsCommandParameters
         Actions = [new WheelSourceActions { Actions = [action] }];
     }
 
+    [JsonIgnore]
     public override string MethodName => "input.performActions";
 
     [JsonPropertyName("context")]

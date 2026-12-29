@@ -23,10 +23,10 @@
 #if !CDP_ONLY
 
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using WebDriverBiDi;
+using WebDriverBiDi.Chromium.Cdp;
 using WebDriverBiDi.Protocol;
 using BidiTransport = WebDriverBiDi.Protocol.Transport;
 
@@ -37,8 +37,6 @@ namespace PuppeteerSharp.Bidi;
 /// </summary>
 internal sealed class BidiConnection : BiDiDriver
 {
-    private const string CdpEventPrefix = "goog:cdp.";
-
     private readonly ClosableTransport _transport;
 
     private BidiConnection(TimeSpan commandTimeout, ClosableTransport transport)
@@ -46,19 +44,29 @@ internal sealed class BidiConnection : BiDiDriver
     {
         _transport = transport;
 
-        // CDP events are not part of WebDriver BiDi, so the driver reports them as unknown messages.
-        OnUnknownMessageReceived.AddObserver(e => DispatchCdpEvent(e.Message));
+        // The driver's own context only knows the commands of WebDriverBiDi.NET.
+        RegisterTypeInfoResolver(BidiJsonSerializerContext.Default);
+
+        // The module registers its commands and events, which is only possible before the driver starts.
+        Cdp = new CdpModule(this);
+        Cdp.OnEventReceived.AddObserver(DispatchCdpEvent);
     }
 
     /// <summary>
     /// Occurs once, when the connection is closed by the remote end or the driver is stopped.
-    /// It is raised after all the messages received before closing have been dispatched.
+    /// It is raised after all the messages received before closing have been dispatched, unless
+    /// stopping the driver fails or times out first.
     /// </summary>
     public event EventHandler Closed
     {
         add => _transport.Closed += value;
         remove => _transport.Closed -= value;
     }
+
+    /// <summary>
+    /// Gets the module which sends CDP commands and receives CDP events over WebDriver BiDi.
+    /// </summary>
+    public CdpModule Cdp { get; }
 
     /// <summary>
     /// Gets a value indicating whether the connection is closed.
@@ -76,38 +84,33 @@ internal sealed class BidiConnection : BiDiDriver
         new(commandTimeout, new ClosableTransport(connection));
 #pragma warning restore CA2000
 
-    private static void DispatchCdpEvent(string message)
+    private static void DispatchCdpEvent(CdpEventReceivedEventArgs e)
     {
-        using var document = JsonDocument.Parse(message);
-        var root = document.RootElement;
-
         if (
-            !root.TryGetProperty("method", out var method)
-            || method.GetString()?.StartsWith(CdpEventPrefix, StringComparison.Ordinal) != true
-            || !root.TryGetProperty("params", out var parameters)
-            || !parameters.TryGetProperty("session", out var session)
-            || !parameters.TryGetProperty("event", out var cdpEvent)
-            || !BidiCdpSession.TryGetSession(session.GetString(), out var cdpSession)
+            e.SessionId is not null
+            && BidiCdpSession.TryGetSession(e.SessionId, out var cdpSession)
         )
         {
-            return;
+            cdpSession.Emit(e.CdpEventName, BidiCdpSession.ParseCdpJson(e.CdpParametersJson));
         }
-
-        cdpSession.Emit(
-            cdpEvent.GetString(),
-            parameters.TryGetProperty("params", out var eventParameters)
-                ? eventParameters.Clone()
-                : default
-        );
     }
 
-    private sealed class ClosableTransport(Connection connection) : BidiTransport(connection)
+    private sealed class ClosableTransport : BidiTransport
     {
-        private readonly TaskCompletionSource<bool> _drained = new(
+        private readonly TaskCompletionSource<bool> _closed = new(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        private int _closeReported;
         private volatile bool _isClosed;
+
+        public ClosableTransport(Connection connection)
+            : base(connection)
+        {
+            // Raised after the messages received before the loss have been dispatched,
+            // but not when the client stops the transport: DisconnectAsync covers that.
+            OnConnectionLost.AddObserver(_ => ReportClosed());
+        }
 
         public event EventHandler Closed;
 
@@ -127,24 +130,42 @@ internal sealed class BidiConnection : BiDiDriver
                 && await puppeteerConnection.ReportIfTransportClosedAsync().ConfigureAwait(false)
             )
             {
-                await _drained.Task.ConfigureAwait(false);
+                await _closed.Task.ConfigureAwait(false);
             }
         }
 
-        // This loop ends only after the incoming message queue is completed, which happens
-        // when the connection is lost or disconnected, and after the queue has been drained.
-        protected override async Task ReadIncomingMessagesAsync()
+        protected override async Task DisconnectAsync(
+            bool throwCollectedExceptions,
+            CancellationToken cancellationToken = default
+        )
         {
+            // A connection already lost is reported by OnConnectionLost, once its messages are dispatched.
+            var stopping = State == TransportState.Connected;
+
             try
             {
-                await base.ReadIncomingMessagesAsync().ConfigureAwait(false);
+                await base.DisconnectAsync(throwCollectedExceptions, cancellationToken)
+                    .ConfigureAwait(false);
             }
             finally
             {
-                _isClosed = true;
-                _drained.TrySetResult(true);
-                Closed?.Invoke(this, EventArgs.Empty);
+                if (stopping && State != TransportState.Connected)
+                {
+                    ReportClosed();
+                }
             }
+        }
+
+        private void ReportClosed()
+        {
+            if (Interlocked.Exchange(ref _closeReported, 1) != 0)
+            {
+                return;
+            }
+
+            _isClosed = true;
+            _closed.TrySetResult(true);
+            Closed?.Invoke(this, EventArgs.Empty);
         }
     }
 }

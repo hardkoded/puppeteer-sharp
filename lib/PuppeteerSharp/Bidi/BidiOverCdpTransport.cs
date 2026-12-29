@@ -30,6 +30,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Helpers.Json;
 using PuppeteerSharp.Transport;
@@ -115,7 +116,10 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             await _mapperSession
                 .SendAsync(
                     "Runtime.evaluate",
-                    new { expression = $"onBidiMessage({JsonHelper.Serialize(messageString)})" }
+                    new RuntimeEvaluateRequest
+                    {
+                        Expression = $"onBidiMessage({JsonHelper.Serialize(messageString)})",
+                    }
                 )
                 .ConfigureAwait(false);
         }
@@ -191,7 +195,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             var createTargetResponse = await cdpConnection
                 .SendAsync<JsonElement>(
                     "Target.createTarget",
-                    new { url = "about:blank", background = true }
+                    new TargetCreateTargetRequest { Url = "about:blank", Background = true }
                 )
                 .ConfigureAwait(false);
 
@@ -201,7 +205,7 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             var attachResponse = await cdpConnection
                 .SendAsync<JsonElement>(
                     "Target.attachToTarget",
-                    new { targetId = mapperTargetId, flatten = true }
+                    new TargetAttachToTargetRequest { TargetId = mapperTargetId, Flatten = true }
                 )
                 .ConfigureAwait(false);
 
@@ -219,18 +223,21 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             await cdpConnection
                 .SendAsync(
                     "Target.exposeDevToolsProtocol",
-                    new
+                    new TargetExposeDevToolsProtocolRequest
                     {
-                        bindingName = "cdp",
-                        targetId = mapperTargetId,
-                        inheritPermissions = true,
+                        BindingName = "cdp",
+                        TargetId = mapperTargetId,
+                        InheritPermissions = true,
                     }
                 )
                 .ConfigureAwait(false);
 
             // 6. Add binding for BiDi responses
             await mapperSession
-                .SendAsync("Runtime.addBinding", new { name = "sendBidiResponse" })
+                .SendAsync(
+                    "Runtime.addBinding",
+                    new RuntimeAddBindingRequest { Name = "sendBidiResponse" }
+                )
                 .ConfigureAwait(false);
 
             // 7. Add binding for debug messages, only when they are logged. Upstream gives the
@@ -239,24 +246,30 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             if (logger.IsEnabled(LogLevel.Trace))
             {
                 await mapperSession
-                    .SendAsync("Runtime.addBinding", new { name = "sendDebugMessage" })
+                    .SendAsync(
+                        "Runtime.addBinding",
+                        new RuntimeAddBindingRequest { Name = "sendDebugMessage" }
+                    )
                     .ConfigureAwait(false);
             }
 
             // 8. Inject the mapper JavaScript
             var mapperSource = MapperTabSource.Value;
             await mapperSession
-                .SendAsync("Runtime.evaluate", new { expression = mapperSource })
+                .SendAsync(
+                    "Runtime.evaluate",
+                    new RuntimeEvaluateRequest { Expression = mapperSource }
+                )
                 .ConfigureAwait(false);
 
             // 9. Start the mapper instance
             await mapperSession
                 .SendAsync(
                     "Runtime.evaluate",
-                    new
+                    new RuntimeEvaluateRequest
                     {
-                        expression = $"window.runMapperInstance('{mapperTargetId}')",
-                        awaitPromise = true,
+                        Expression = $"window.runMapperInstance('{mapperTargetId}')",
+                        AwaitPromise = true,
                     }
                 )
                 .ConfigureAwait(false);
@@ -289,7 +302,10 @@ internal sealed class BidiOverCdpTransport : IConnectionTransport
             if (!cdpConnection.IsClosed)
             {
                 await cdpConnection
-                    .SendAsync("Target.closeTarget", new { targetId })
+                    .SendAsync(
+                        "Target.closeTarget",
+                        new TargetCloseTargetRequest { TargetId = targetId }
+                    )
                     .WithTimeout(5_000)
                     .ConfigureAwait(false);
             }

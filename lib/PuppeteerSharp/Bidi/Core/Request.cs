@@ -185,20 +185,8 @@ internal class Request : IDisposable
         await Session.Driver.Network.ProvideResponseAsync(commandParams).ConfigureAwait(false);
     }
 
-    internal async Task ContinueWithAuthAsync(
-        ContinueWithAuthActionType action,
-        AuthCredentials credentials = null
-    )
-    {
-        var commandParams = new ContinueWithAuthCommandParameters(Id) { Action = action };
-
-        if (action == ContinueWithAuthActionType.ProvideCredentials && credentials != null)
-        {
-            commandParams.Credentials = credentials;
-        }
-
-        await Session.Driver.Network.ContinueWithAuthAsync(commandParams).ConfigureAwait(false);
-    }
+    internal async Task ContinueWithAuthAsync(ContinueWithAuthCommandParameters parameters) =>
+        await Session.Driver.Network.ContinueWithAuthAsync(parameters).ConfigureAwait(false);
 
     internal async Task<byte[]> GetRequestContentAsync()
     {
@@ -228,7 +216,7 @@ internal class Request : IDisposable
 
     private async Task<byte[]> GetRequestContentInternalAsync()
     {
-        var commandParams = new GetDataCommandParameters(Id, DataType.Request);
+        var commandParams = new GetDataCommandParameters(DataType.Request, Id);
 
         var result = await Session.Driver.Network.GetDataAsync(commandParams).ConfigureAwait(false);
         return result.Bytes.ValueAsByteArray;
@@ -238,7 +226,7 @@ internal class Request : IDisposable
     {
         try
         {
-            var commandParams = new GetDataCommandParameters(Id, DataType.Response);
+            var commandParams = new GetDataCommandParameters(DataType.Response, Id);
 
             var result = await Session
                 .Driver.Network.GetDataAsync(commandParams)

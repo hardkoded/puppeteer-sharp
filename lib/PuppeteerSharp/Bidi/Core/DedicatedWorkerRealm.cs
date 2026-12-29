@@ -109,7 +109,7 @@ internal class DedicatedWorkerRealm : Realm, IDedicatedWorkerOwnerRealm
 
         var dedicatedWorkerInfo = args.As<DedicatedWorkerRealmInfo>();
 
-        if (!dedicatedWorkerInfo.Owners.Contains(Id))
+        if (!dedicatedWorkerInfo.OwnerIds.Contains(Id))
         {
             return;
         }

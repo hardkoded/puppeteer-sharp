@@ -9,7 +9,7 @@ namespace PuppeteerSharp.Bidi;
 internal static class BidiUtil
 {
     public static ConsoleMessage GetConsoleMessage(
-        WebDriverBiDi.Log.EntryAddedEventArgs entry,
+        WebDriverBiDi.Log.ConsoleEntryAddedEventArgs entry,
         IList<IJSHandle> args,
         IFrame frame = null,
         WebWorker worker = null

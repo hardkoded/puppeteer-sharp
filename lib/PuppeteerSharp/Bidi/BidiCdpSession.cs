@@ -30,9 +30,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using PuppeteerSharp.Bidi.Core;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers.Json;
 using WebDriverBiDi;
+using WebDriverBiDi.Chromium.Cdp;
 
 namespace PuppeteerSharp.Bidi;
 
@@ -126,7 +127,10 @@ public class BidiCdpSession : CDPSession
         {
             var sessionId = await GetSessionIdAsync().ConfigureAwait(false);
             await Frame
-                .Client.SendAsync("Target.detachFromTarget", new { sessionId })
+                .Client.SendAsync(
+                    "Target.detachFromTarget",
+                    new TargetDetachFromTargetRequest { SessionId = sessionId }
+                )
                 .ConfigureAwait(false);
         }
         finally
@@ -144,6 +148,13 @@ public class BidiCdpSession : CDPSession
 
     internal static bool TryGetSession(string sessionId, out BidiCdpSession session) =>
         _sessions.TryGetValue(sessionId, out session);
+
+    /// <summary>
+    /// Parses JSON sent or received as CDP. The default depth limit of 64 is too low for a full DOM
+    /// tree, so this uses the limit of the BiDi transport.
+    /// </summary>
+    internal static JsonElement ParseCdpJson(ReadOnlyMemory<byte> json) =>
+        JsonElement.Parse(json.Span, new JsonDocumentOptions { MaxDepth = 512 });
 
     internal void OnClose()
     {
@@ -182,13 +193,13 @@ public class BidiCdpSession : CDPSession
     private async Task<string> RequestSessionIdAsync()
     {
         var result = await Frame
-            .BidiPage.BidiBrowser.Driver.ExecuteCommandAsync(
-                new GoogCdpGetSessionParameters(Frame.Id)
+            .BidiPage.BidiBrowser.Driver.Cdp.GetSessionAsync(
+                new GetSessionCommandParameters(Frame.Id)
             )
             .ConfigureAwait(false);
         lock (_sessionIdLock)
         {
-            Volatile.Write(ref _sessionId, result.Session);
+            Volatile.Write(ref _sessionId, result.SessionId);
 
             // The session can be closed, or its frame detached, while the request is pending.
             if (_detached || Frame.Detached)
@@ -197,11 +208,11 @@ public class BidiCdpSession : CDPSession
             }
             else
             {
-                _sessions[result.Session] = this;
+                _sessions[result.SessionId] = this;
             }
         }
 
-        return result.Session;
+        return result.SessionId;
     }
 
     private async Task<JsonElement?> SendCommandAsync(
@@ -213,20 +224,23 @@ public class BidiCdpSession : CDPSession
         try
         {
             var sessionId = await GetSessionIdAsync().ConfigureAwait(false);
-            JsonElement? parameters = null;
+            var parameters = new SendCommandCommandParameters(method) { SessionId = sessionId };
             if (args != null)
             {
-                using var document = JsonDocument.Parse(JsonHelper.SerializeToUtf8Bytes(args));
-                parameters = document.RootElement.Clone();
+                var json = ParseCdpJson(JsonHelper.SerializeToUtf8Bytes(args));
+                foreach (var property in json.EnumerateObject())
+                {
+                    parameters.CdpParameters[property.Name] = property.Value;
+                }
             }
 
             var result = await Frame
-                .BidiPage.BidiBrowser.Driver.ExecuteCommandAsync(
-                    new GoogCdpSendCommandParameters(method, parameters, sessionId),
+                .BidiPage.BidiBrowser.Driver.Cdp.SendCommandAsync(
+                    parameters,
                     options?.Timeout > 0 ? TimeSpan.FromMilliseconds(options.Timeout) : null
                 )
                 .ConfigureAwait(false);
-            return result.Result;
+            return ParseCdpJson(result.ResultJson);
         }
         catch (WebDriverBiDiException ex)
         {
