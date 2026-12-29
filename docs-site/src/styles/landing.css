@@ -167,6 +167,7 @@ a {
     align-items: center;
     gap: 0.7rem;
     color: var(--ps-text);
+    white-space: nowrap;
     font-weight: 680;
     letter-spacing: -0.02em;
     text-decoration: none;
@@ -801,7 +802,8 @@ code {
     .hero-grid,
     .steps-layout,
     .band-grid {
-        grid-template-columns: 1fr;
+        /* minmax(0, ...) lets a column shrink below the width of its longest content. */
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .band-grid {
@@ -821,6 +823,11 @@ code {
     .section {
         padding: 3.75rem 0;
     }
+
+    /* Drop the browser's side margin on <figure>, so the card lines up with the text. */
+    .code-card {
+        margin-inline: 0;
+    }
 }
 
 @media (max-width: 720px) {
@@ -834,10 +841,31 @@ code {
         padding: 0.75rem 0;
     }
 
-    .nav-links {
-        flex: 1 0 100%;
+    /* Two rows: the brand and "Get started", then the links. */
+    .nav-start {
+        display: contents;
+    }
+
+    .nav-cta {
+        order: 1;
+        padding-inline: 0.85rem;
+        font-size: 0.9rem;
+    }
+
+    .nav-inner::after {
+        content: "";
+        order: 2;
+        flex-basis: 100%;
+        margin-top: -0.75rem;
+    }
+
+    .nav-docs {
         order: 3;
-        margin-left: 0;
+    }
+
+    .nav-links {
+        order: 4;
+        margin-left: auto;
     }
 
     h1 {
@@ -845,7 +873,7 @@ code {
     }
 
     .features {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .install {
