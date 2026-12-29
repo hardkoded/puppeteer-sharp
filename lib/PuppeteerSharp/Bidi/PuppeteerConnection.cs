@@ -165,13 +165,20 @@ internal class PuppeteerConnection : Connection
 
     private async Task ReportTransportClosedAsync()
     {
-        // Let the BiDi driver know that the connection is gone, so it fails the pending
-        // commands and closes once the messages already received are dispatched.
-        await NotifyRemoteDisconnectedObserversAsync().ConfigureAwait(false);
+        try
+        {
+            // Let the BiDi driver know that the connection is gone, so it fails the pending
+            // commands and closes once the messages already received are dispatched.
+            await NotifyRemoteDisconnectedObserversAsync().ConfigureAwait(false);
 
-        // The driver won't stop a connection it knows is lost, so release the transport here.
-        _transport.Dispose();
-        _receiving.TrySetResult(true);
+            // The driver won't stop a connection it knows is lost, so release the transport here.
+            _transport.Dispose();
+        }
+        finally
+        {
+            // A custom transport might throw above, and the receive task has to complete anyway.
+            _receiving.TrySetResult(true);
+        }
     }
 }
 
