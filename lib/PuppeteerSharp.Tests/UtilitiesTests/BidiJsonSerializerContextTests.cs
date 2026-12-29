@@ -14,21 +14,6 @@ namespace PuppeteerSharp.Tests.UtilitiesTests;
 
 public class BidiJsonSerializerContextTests
 {
-    // What the driver uses when reflection-based serialization is disabled, as in Native AOT.
-    private static JsonSerializerOptions CreateAotOptions() =>
-        new()
-        {
-            TypeInfoResolver = JsonTypeInfoResolver.Combine(
-                WebDriverBiDiJsonSerializerContext.Default,
-                BidiJsonSerializerContext.Default
-            ),
-        };
-
-    private static string GetBidiSourceDirectory([CallerFilePath] string testPath = null) =>
-        Path.GetFullPath(
-            Path.Combine(Path.GetDirectoryName(testPath), "..", "..", "PuppeteerSharp", "Bidi")
-        );
-
     [Test]
     public void AllCustomCommandsShouldBeRegistered()
     {
@@ -77,6 +62,21 @@ public class BidiJsonSerializerContextTests
                 + "Native AOT. Use a type registered in SystemTextJsonSerializationContext instead."
         );
     }
+
+    // What the driver uses when reflection-based serialization is disabled, as in Native AOT.
+    private static JsonSerializerOptions CreateAotOptions() =>
+        new()
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                WebDriverBiDiJsonSerializerContext.Default,
+                BidiJsonSerializerContext.Default
+            ),
+        };
+
+    private static string GetBidiSourceDirectory([CallerFilePath] string testPath = null) =>
+        Path.GetFullPath(
+            Path.Combine(Path.GetDirectoryName(testPath), "..", "..", "PuppeteerSharp", "Bidi")
+        );
 
     private static Type GetResultType(Type commandType)
     {
