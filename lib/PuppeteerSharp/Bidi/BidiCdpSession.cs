@@ -31,6 +31,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using PuppeteerSharp.Bidi.Core;
+using PuppeteerSharp.Cdp.Messaging;
 using PuppeteerSharp.Helpers.Json;
 using WebDriverBiDi;
 
@@ -126,7 +127,10 @@ public class BidiCdpSession : CDPSession
         {
             var sessionId = await GetSessionIdAsync().ConfigureAwait(false);
             await Frame
-                .Client.SendAsync("Target.detachFromTarget", new { sessionId })
+                .Client.SendAsync(
+                    "Target.detachFromTarget",
+                    new TargetDetachFromTargetRequest { SessionId = sessionId }
+                )
                 .ConfigureAwait(false);
         }
         finally

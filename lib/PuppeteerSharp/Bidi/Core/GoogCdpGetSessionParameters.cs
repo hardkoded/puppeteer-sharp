@@ -12,6 +12,7 @@ internal sealed class GoogCdpGetSessionParameters : CommandParameters<GoogCdpGet
         Context = context;
     }
 
+    [JsonIgnore]
     public override string MethodName => "goog:cdp.getSession";
 
     [JsonPropertyName("context")]

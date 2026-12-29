@@ -51,7 +51,7 @@
     <PackageReference Include="ReactiveExtensionsSharp" Version="0.3.0" />
     <PackageReference
       Include="WebDriverBiDi"
-      Version="0.0.70"
+      Version="0.0.71"
       Condition=" !$(DefineConstants.Contains('CDP_ONLY')) "
     />
   </ItemGroup>

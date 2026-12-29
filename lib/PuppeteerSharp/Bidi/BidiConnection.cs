@@ -46,6 +46,9 @@ internal sealed class BidiConnection : BiDiDriver
     {
         _transport = transport;
 
+        // The driver's own context only knows the commands of WebDriverBiDi.NET.
+        RegisterTypeInfoResolver(BidiJsonSerializerContext.Default);
+
         // CDP events are not part of WebDriver BiDi, so the driver reports them as unknown messages.
         OnUnknownMessageReceived.AddObserver(e => DispatchCdpEvent(e.Message));
     }

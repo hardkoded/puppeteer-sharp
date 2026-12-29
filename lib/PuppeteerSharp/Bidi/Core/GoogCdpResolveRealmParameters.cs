@@ -12,6 +12,7 @@ internal sealed class GoogCdpResolveRealmParameters : CommandParameters<GoogCdpR
         Realm = realm;
     }
 
+    [JsonIgnore]
     public override string MethodName => "goog:cdp.resolveRealm";
 
     [JsonPropertyName("realm")]

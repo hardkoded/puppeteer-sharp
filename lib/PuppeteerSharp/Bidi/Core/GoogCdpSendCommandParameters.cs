@@ -15,6 +15,7 @@ internal sealed class GoogCdpSendCommandParameters : CommandParameters<GoogCdpSe
         Session = session;
     }
 
+    [JsonIgnore]
     public override string MethodName => "goog:cdp.sendCommand";
 
     [JsonPropertyName("method")]

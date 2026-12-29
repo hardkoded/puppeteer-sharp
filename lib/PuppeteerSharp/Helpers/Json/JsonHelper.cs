@@ -11,7 +11,6 @@ namespace PuppeteerSharp.Helpers.Json
 #pragma warning disable IL2026 // The reflection resolver is only used when JsonSerializer.IsReflectionEnabledByDefault is true, which trimmed apps turn off.
         public static readonly Lazy<JsonSerializerOptions> DefaultJsonSerializerSettings = new(() =>
         {
-#if NET8_0_OR_GREATER
             IJsonTypeInfoResolver context;
 
             if (JsonSerializer.IsReflectionEnabledByDefault)
@@ -29,15 +28,12 @@ namespace PuppeteerSharp.Helpers.Json
             {
                 context = SystemTextJsonSerializationContext.Default;
             }
-#endif
 
             return new()
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                 DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-#if NET8_0_OR_GREATER
                 TypeInfoResolver = context,
-#endif
                 Converters = { new HttpMethodConverter(), new JSHandleConverter() },
             };
         });
@@ -99,7 +95,7 @@ namespace PuppeteerSharp.Helpers.Json
         }
 
         /// <summary>
-        /// Deserializes a string. On .NET 8+ it uses the options' <see cref="JsonTypeInfo"/>, so it is trim safe.
+        /// Deserializes a string. It uses the options' <see cref="JsonTypeInfo"/>, so it is trim safe.
         /// </summary>
         /// <typeparam name="T">Type to deserialize to.</typeparam>
         /// <param name="json">JSON text.</param>
@@ -108,11 +104,7 @@ namespace PuppeteerSharp.Helpers.Json
         public static T Deserialize<T>(string json, JsonSerializerOptions options = null)
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.Deserialize(json, GetTypeInfo<T>(options));
-#else
-            return JsonSerializer.Deserialize<T>(json, options);
-#endif
         }
 
         /// <summary>
@@ -128,11 +120,7 @@ namespace PuppeteerSharp.Helpers.Json
         )
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.Deserialize(utf8Json, GetTypeInfo<T>(options));
-#else
-            return JsonSerializer.Deserialize<T>(utf8Json, options);
-#endif
         }
 
         /// <summary>
@@ -145,11 +133,7 @@ namespace PuppeteerSharp.Helpers.Json
         public static T Deserialize<T>(JsonElement element, JsonSerializerOptions options = null)
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.Deserialize(element, GetTypeInfo<T>(options));
-#else
-            return JsonSerializer.Deserialize<T>(element, options);
-#endif
         }
 
         /// <summary>
@@ -166,11 +150,7 @@ namespace PuppeteerSharp.Helpers.Json
         )
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.Deserialize(element, GetTypeInfo(options, type));
-#else
-            return JsonSerializer.Deserialize(element, type, options);
-#endif
         }
 
         /// <summary>
@@ -186,11 +166,7 @@ namespace PuppeteerSharp.Helpers.Json
             JsonSerializerOptions options
         )
         {
-#if NET8_0_OR_GREATER
             return JsonSerializer.Deserialize(ref reader, GetTypeInfo(options, type));
-#else
-            return JsonSerializer.Deserialize(ref reader, type, options);
-#endif
         }
 
         /// <summary>
@@ -203,11 +179,7 @@ namespace PuppeteerSharp.Helpers.Json
         public static string Serialize<T>(T value, JsonSerializerOptions options = null)
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.Serialize(value, GetTypeInfo<T>(options));
-#else
-            return JsonSerializer.Serialize(value, options);
-#endif
         }
 
         /// <summary>
@@ -220,11 +192,7 @@ namespace PuppeteerSharp.Helpers.Json
         public static byte[] SerializeToUtf8Bytes<T>(T value, JsonSerializerOptions options = null)
         {
             options ??= DefaultJsonSerializerSettings.Value;
-#if NET8_0_OR_GREATER
             return JsonSerializer.SerializeToUtf8Bytes(value, GetTypeInfo<T>(options));
-#else
-            return JsonSerializer.SerializeToUtf8Bytes(value, options);
-#endif
         }
 
         /// <summary>
@@ -240,14 +208,9 @@ namespace PuppeteerSharp.Helpers.Json
             JsonSerializerOptions options
         )
         {
-#if NET8_0_OR_GREATER
             JsonSerializer.Serialize(writer, value, GetTypeInfo<T>(options));
-#else
-            JsonSerializer.Serialize(writer, value, options);
-#endif
         }
 
-#if NET8_0_OR_GREATER
         // The declared type is used, even for object. The serializer dispatches to the runtime
         // type itself and falls back to the nearest registered ancestor when it has no exact metadata.
         private static System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> GetTypeInfo<T>(
@@ -275,6 +238,5 @@ namespace PuppeteerSharp.Helpers.Json
             return options.GetTypeInfo(type);
         }
 #pragma warning restore IL2026, IL3050
-#endif
     }
 }

@@ -320,13 +320,17 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
         StartScreencastCommandParameters options
     )
     {
-        options.Context = Id;
-        return await Session.Driver.ExecuteCommandAsync(options).ConfigureAwait(false);
+        options.BrowsingContextId = Id;
+        return await Session
+            .Driver.BrowsingContext.StartScreencastAsync(options)
+            .ConfigureAwait(false);
     }
 
     internal async Task<StopScreencastCommandResult> StopScreencastAsync(string screencast) =>
         await Session
-            .Driver.ExecuteCommandAsync(new StopScreencastCommandParameters(screencast))
+            .Driver.BrowsingContext.StopScreencastAsync(
+                new StopScreencastCommandParameters(screencast)
+            )
             .ConfigureAwait(false);
 
     internal async Task SetUserAgentAsync(string userAgent)
