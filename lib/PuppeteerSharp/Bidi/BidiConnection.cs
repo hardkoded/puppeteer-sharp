@@ -23,10 +23,10 @@
 #if !CDP_ONLY
 
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using WebDriverBiDi;
+using WebDriverBiDi.Chromium.Cdp;
 using WebDriverBiDi.Protocol;
 using BidiTransport = WebDriverBiDi.Protocol.Transport;
 
@@ -37,8 +37,6 @@ namespace PuppeteerSharp.Bidi;
 /// </summary>
 internal sealed class BidiConnection : BiDiDriver
 {
-    private const string CdpEventPrefix = "goog:cdp.";
-
     private readonly ClosableTransport _transport;
 
     private BidiConnection(TimeSpan commandTimeout, ClosableTransport transport)
@@ -49,8 +47,9 @@ internal sealed class BidiConnection : BiDiDriver
         // The driver's own context only knows the commands of WebDriverBiDi.NET.
         RegisterTypeInfoResolver(BidiJsonSerializerContext.Default);
 
-        // CDP events are not part of WebDriver BiDi, so the driver reports them as unknown messages.
-        OnUnknownMessageReceived.AddObserver(e => DispatchCdpEvent(e.Message));
+        // The module registers its commands and events, which is only possible before the driver starts.
+        Cdp = new CdpModule(this);
+        Cdp.OnEventReceived.AddObserver(DispatchCdpEvent);
     }
 
     /// <summary>
@@ -63,6 +62,11 @@ internal sealed class BidiConnection : BiDiDriver
         add => _transport.Closed += value;
         remove => _transport.Closed -= value;
     }
+
+    /// <summary>
+    /// Gets the module which sends CDP commands and receives CDP events over WebDriver BiDi.
+    /// </summary>
+    public CdpModule Cdp { get; }
 
     /// <summary>
     /// Gets a value indicating whether the connection is closed.
@@ -80,29 +84,15 @@ internal sealed class BidiConnection : BiDiDriver
         new(commandTimeout, new ClosableTransport(connection));
 #pragma warning restore CA2000
 
-    private static void DispatchCdpEvent(string message)
+    private static void DispatchCdpEvent(CdpEventReceivedEventArgs e)
     {
-        using var document = JsonDocument.Parse(message);
-        var root = document.RootElement;
-
         if (
-            !root.TryGetProperty("method", out var method)
-            || method.GetString()?.StartsWith(CdpEventPrefix, StringComparison.Ordinal) != true
-            || !root.TryGetProperty("params", out var parameters)
-            || !parameters.TryGetProperty("session", out var session)
-            || !parameters.TryGetProperty("event", out var cdpEvent)
-            || !BidiCdpSession.TryGetSession(session.GetString(), out var cdpSession)
+            e.SessionId is not null
+            && BidiCdpSession.TryGetSession(e.SessionId, out var cdpSession)
         )
         {
-            return;
+            cdpSession.Emit(e.CdpEventName, BidiCdpSession.ParseCdpJson(e.CdpParametersJson));
         }
-
-        cdpSession.Emit(
-            cdpEvent.GetString(),
-            parameters.TryGetProperty("params", out var eventParameters)
-                ? eventParameters.Clone()
-                : default
-        );
     }
 
     private sealed class ClosableTransport : BidiTransport

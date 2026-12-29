@@ -7,7 +7,6 @@ using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using PuppeteerSharp.Bidi;
-using PuppeteerSharp.Bidi.Core;
 using WebDriverBiDi;
 using WebDriverBiDi.JsonConverters;
 
@@ -54,39 +53,12 @@ public class BidiJsonSerializerContextTests
     }
 
     [Test]
-    public void ShouldSerializeOnlyTheCommandParameters()
-    {
-        using var parameters = JsonDocument.Parse("{\"depth\":1}");
-        var command = new GoogCdpSendCommandParameters(
-            "DOM.getDocument",
-            parameters.RootElement,
-            "session-1"
-        );
-
-        var json = JsonSerializer.Serialize(
-            command,
-            CreateAotOptions().GetTypeInfo(typeof(GoogCdpSendCommandParameters))
-        );
-
+    public void ShouldDescribeTheCdpArguments() =>
         Assert.That(
-            json,
-            Is.EqualTo(
-                "{\"method\":\"DOM.getDocument\",\"params\":{\"depth\":1},\"session\":\"session-1\"}"
-            )
+            BidiJsonSerializerContext.Default.GetTypeInfo(typeof(JsonElement)),
+            Is.Not.Null,
+            "BidiCdpSession sends each CDP argument as a JsonElement."
         );
-    }
-
-    [Test]
-    public void ShouldDeserializeTheCommandResult()
-    {
-        var result = (GoogCdpSendCommandResult)
-            JsonSerializer.Deserialize(
-                "{\"result\":{\"nodeId\":7}}",
-                CreateAotOptions().GetTypeInfo(typeof(GoogCdpSendCommandResult))
-            );
-
-        Assert.That(result.Result.GetProperty("nodeId").GetInt32(), Is.EqualTo(7));
-    }
 
     [Test]
     public void BidiCodeShouldNotSendAnonymousTypes()

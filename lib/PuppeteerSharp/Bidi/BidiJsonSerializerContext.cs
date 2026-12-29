@@ -22,6 +22,7 @@
 
 #if !CDP_ONLY
 
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using PuppeteerSharp.Bidi.Core;
 
@@ -33,13 +34,9 @@ namespace PuppeteerSharp.Bidi;
 /// </summary>
 /// <remarks>
 /// Register the parameters and the result of each new command. The driver knows the response envelope.
+/// <see cref="JsonElement"/> is the type of the CDP arguments, which <see cref="BidiCdpSession"/> sends.
 /// </remarks>
-[JsonSerializable(typeof(GoogCdpGetSessionParameters))]
-[JsonSerializable(typeof(GoogCdpGetSessionResult))]
-[JsonSerializable(typeof(GoogCdpResolveRealmParameters))]
-[JsonSerializable(typeof(GoogCdpResolveRealmResult))]
-[JsonSerializable(typeof(GoogCdpSendCommandParameters))]
-[JsonSerializable(typeof(GoogCdpSendCommandResult))]
+[JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(PerformWheelActionsCommandParameters))]
 internal partial class BidiJsonSerializerContext : JsonSerializerContext { }
 

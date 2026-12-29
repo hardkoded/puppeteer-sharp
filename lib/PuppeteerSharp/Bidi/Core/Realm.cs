@@ -25,6 +25,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using WebDriverBiDi.Chromium.Cdp;
 using WebDriverBiDi.Script;
 
 namespace PuppeteerSharp.Bidi.Core;
@@ -130,7 +131,7 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
             }
 
             var result = await Session
-                .Driver.ExecuteCommandAsync(new GoogCdpResolveRealmParameters(realmId))
+                .Driver.Cdp.ResolveRealmAsync(new ResolveRealmCommandParameters(realmId))
                 .ConfigureAwait(false);
 
             lock (_executionContextIdLock)
@@ -138,8 +139,9 @@ internal abstract class Realm(BrowsingContext context, string id, string origin)
                 // A navigation can replace the realm while the request is pending.
                 if (realmId == Id)
                 {
-                    _executionContextId = result.ExecutionContextId;
-                    return result.ExecutionContextId;
+                    var executionContextId = checked((int)result.ExecutionContextId);
+                    _executionContextId = executionContextId;
+                    return executionContextId;
                 }
             }
         }

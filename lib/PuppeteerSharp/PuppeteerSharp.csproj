@@ -51,7 +51,12 @@
     <PackageReference Include="ReactiveExtensionsSharp" Version="0.3.0" />
     <PackageReference
       Include="WebDriverBiDi"
-      Version="0.0.71"
+      Version="0.0.72"
+      Condition=" !$(DefineConstants.Contains('CDP_ONLY')) "
+    />
+    <PackageReference
+      Include="WebDriverBiDi.Chromium"
+      Version="0.0.72"
       Condition=" !$(DefineConstants.Contains('CDP_ONLY')) "
     />
   </ItemGroup>

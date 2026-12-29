@@ -113,7 +113,7 @@ public class BidiBrowser : Browser
 
     internal ILoggerFactory LoggerFactory { get; set; }
 
-    internal BiDiDriver Driver => BrowserCore.Session.Driver;
+    internal BidiConnection Driver => BrowserCore.Session.Driver;
 
     internal Core.Browser BrowserCore { get; }
 
