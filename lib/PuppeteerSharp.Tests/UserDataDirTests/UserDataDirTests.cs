@@ -93,12 +93,12 @@ namespace PuppeteerSharp.Tests.UserDataDirTests
             options.Args = [.. options.Args ?? [], "--remote-debugging-address=127.0.0.1"];
 
             var launcher = new Launcher(TestConstants.LoggerFactory);
-            var exception = Assert.ThrowsAsync<ProcessException>(async () =>
+            var exception = Assert.ThrowsAsync<ProcessTimeoutException>(async () =>
             {
                 await using var browser = await LaunchAsync(launcher, options);
             });
 
-            // A launch timeout is a ProcessException here, where upstream has a TimeoutError.
+            // A launch timeout is a ProcessTimeoutException here, where upstream has a TimeoutError.
             Assert.That(exception.Message, Does.StartWith("Timed out after 3000 ms"));
         }
 
