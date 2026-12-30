@@ -826,21 +826,26 @@ namespace PuppeteerSharp.Cdp
 
         private async Task OnRequestPausedAsync(CDPSession client, FetchRequestPausedResponse e)
         {
-            if (!_userRequestInterceptionEnabled && _protocolRequestInterceptionEnabled)
+            if (!_userRequestInterceptionEnabled)
             {
-                try
+                if (_protocolRequestInterceptionEnabled)
                 {
-                    await client
-                        .SendAsync(
-                            "Fetch.continueRequest",
-                            new FetchContinueRequestRequest { RequestId = e.RequestId }
-                        )
-                        .ConfigureAwait(false);
+                    _ = ContinueRequestAsync();
                 }
-                catch (PuppeteerException ex)
+
+                if (!string.IsNullOrEmpty(e.NetworkId))
                 {
-                    _logger.ErrorMessage(ex.ToString());
+                    var bufferedRequest = _networkEventManager.GetStoredRequestWillBeSent(
+                        e.NetworkId
+                    );
+                    if (bufferedRequest != null)
+                    {
+                        await OnRequestAsync(bufferedRequest.Client, bufferedRequest.Event, null)
+                            .ConfigureAwait(false);
+                    }
                 }
+
+                return;
             }
 
             if (string.IsNullOrEmpty(e.NetworkId))
@@ -890,6 +895,23 @@ namespace PuppeteerSharp.Cdp
                     client
                 )
                 .ConfigureAwait(false);
+
+            async Task ContinueRequestAsync()
+            {
+                try
+                {
+                    await client
+                        .SendAsync(
+                            "Fetch.continueRequest",
+                            new FetchContinueRequestRequest { RequestId = e.RequestId }
+                        )
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.ErrorMessage(ex.ToString());
+                }
+            }
         }
 
         private async void OnRequestWithoutNetworkInstrumentationAsync(
