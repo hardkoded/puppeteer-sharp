@@ -357,13 +357,16 @@ namespace PuppeteerSharp.Tests.CDPSessionTests
                 (AsyncDictionaryHelper<string, CdpCDPSession>)sessionsField!.GetValue(connection);
             sessions!.AddItem("fake-session-id", fakeSession);
 
-            var exception = Assert.ThrowsAsync<MessageException>(() =>
+            var exception = Assert.ThrowsAsync<TargetClosedException>(() =>
                 fakeSession.SendAsync(
                     "Runtime.evaluate",
                     new RuntimeEvaluateRequest { Expression = "1 + 1" }
                 )
             );
-            Assert.That(exception!.Message, Does.Contain("Session with given id not found"));
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo("Protocol error (Runtime.evaluate): Session with given id not found.")
+            );
         }
     }
 }
