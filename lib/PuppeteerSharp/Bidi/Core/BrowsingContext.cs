@@ -40,6 +40,8 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
     private readonly ConcurrentDictionary<string, BrowsingContext> _children = new();
     private readonly List<string> _childrenOrder = new();
     private readonly object _childrenLock = new();
+    private readonly Dictionary<string, Request> _navigationRequests = new();
+    private readonly Queue<string> _navigationRequestIds = new();
     private string _reason;
     private Navigation _navigation;
     private bool _clientHintsAreSet;
@@ -171,11 +173,25 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
 
         IsClosed = true;
 
+        lock (_navigationRequests)
+        {
+            _navigationRequests.Clear();
+            _navigationRequestIds.Clear();
+        }
+
         _reason ??= "Browser was disconnected, probably because the session ended.";
         OnClosed(_reason);
         foreach (var context in _children.Values)
         {
             context.Dispose("Parent browsing context was disposed");
+        }
+    }
+
+    public Request GetNavigationRequest(string navigationId)
+    {
+        lock (_navigationRequests)
+        {
+            return _navigationRequests.TryGetValue(navigationId, out var request) ? request : null;
         }
     }
 
@@ -496,14 +512,20 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
                 return;
             }
 
-            // Dispose old navigation if exists - a new navigation has started
-            _navigation?.Dispose();
+            // Note: we should not update Url at this point since the context
+            // has not finished navigating to args.Url yet.
 
-            _navigation = Core.Navigation.From(this);
+            // If the navigation hasn't finished, then this is nested navigation. The
+            // current navigation will handle this.
+            if (_navigation is { IsDisposed: false })
+            {
+                return;
+            }
 
+            _navigation = Core.Navigation.From(this, args.NavigationId);
+
+            // A navigation that fails or is aborted does not commit, so it keeps the URL.
             _navigation.Fragment += UpdateUrlFromEvent;
-            _navigation.Aborted += UpdateUrlFromEvent;
-            _navigation.Failed += UpdateUrlFromEvent;
 
             OnNavigation(new BrowserContextNavigationEventArgs(_navigation));
         };
@@ -545,6 +567,11 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
             }
 
             var request = Core.Request.From(this, args);
+            if (request.Navigation != null)
+            {
+                AddNavigationRequest(request);
+            }
+
             Request?.Invoke(this, new RequestEventArgs(request));
         };
 
@@ -578,6 +605,26 @@ internal class BrowsingContext : IDisposable, IScreencastBrowsingContext
 
             OnFileDialogOpened(args);
         };
+    }
+
+    // Keeps the latest navigation requests, for a navigation which starts, or
+    // commits, before it sees its request.
+    private void AddNavigationRequest(Request request)
+    {
+        lock (_navigationRequests)
+        {
+            if (!_navigationRequests.ContainsKey(request.Navigation))
+            {
+                _navigationRequestIds.Enqueue(request.Navigation);
+            }
+
+            _navigationRequests[request.Navigation] = request;
+
+            if (_navigationRequests.Count > 20)
+            {
+                _navigationRequests.Remove(_navigationRequestIds.Dequeue());
+            }
+        }
     }
 
     private void OnNavigation(BrowserContextNavigationEventArgs args) =>

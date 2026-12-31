@@ -32,12 +32,17 @@ internal class Navigation
 {
     private readonly BrowsingContext _browsingContext;
     private readonly HashSet<string> _committedNavigations = [];
+    private readonly List<Action> _disposables = [];
     private Navigation _navigation;
+    private Request _request;
 
-    private Navigation(BrowsingContext browsingContext)
+    private Navigation(BrowsingContext browsingContext, string id)
     {
         _browsingContext = browsingContext;
+        Id = id;
     }
+
+    public event EventHandler Committed;
 
     public event EventHandler<NavigationEventArgs> Failed;
 
@@ -49,7 +54,15 @@ internal class Navigation
 
     public string Id { get; private set; }
 
-    public Request Request { get; private set; }
+    public Request Request
+    {
+        get
+        {
+            var request = _request
+                ?? (Id != null ? _browsingContext.GetNavigationRequest(Id) : null);
+            return request?.LastRedirect ?? request;
+        }
+    }
 
     public Session Session => _browsingContext.UserContext.Browser.Session;
 
@@ -59,60 +72,129 @@ internal class Navigation
     // We might receive a fragment before the BidiFrame sets up the listener.
     public bool FragmentReceived { get; set; }
 
-    public static Navigation From(BrowsingContext context)
+    internal Navigation NestedNavigation => _navigation;
+
+    public static Navigation From(BrowsingContext context, string id = null)
     {
-        var navigation = new Navigation(context);
+        var navigation = new Navigation(context, id);
         navigation.Initialize();
         return navigation;
     }
 
     public void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         IsDisposed = true;
+
+        foreach (var disposable in _disposables)
+        {
+            disposable();
+        }
+
+        _disposables.Clear();
     }
 
     protected virtual void OnFailed(NavigationEventArgs e) => Failed?.Invoke(this, e);
 
     private void Initialize()
     {
-        _browsingContext.Closed += (sender, args) =>
+        if (Id != null && _browsingContext.GetNavigationRequest(Id) is { } navigationRequest)
+        {
+            SetRequest(navigationRequest);
+        }
+
+        void OnContextClosed(object sender, ClosedEventArgs args)
         {
             OnFailed(new NavigationEventArgs(_browsingContext.Url));
-        };
+            Dispose();
+        }
 
-        _browsingContext.Request += (sender, args) =>
+        void OnContextRequest(object sender, RequestEventArgs args)
         {
+            // If a request with a navigation ID comes in, then the navigation ID is
+            // for this navigation.
             if (args.Request.Navigation == null || !Matches(args.Request.Navigation))
             {
                 return;
             }
 
-            Request = args.Request;
-            OnRequestCreated(Request);
-            Request.Redirect += (sender, args) => Request = args.Request;
-        };
+            SetRequest(args.Request);
+        }
 
-        Session.BrowsingContextNavigationStarted += (sender, args) =>
+        _browsingContext.Closed += OnContextClosed;
+        _browsingContext.Request += OnContextRequest;
+        _disposables.Add(() => _browsingContext.Closed -= OnContextClosed);
+        _disposables.Add(() => _browsingContext.Request -= OnContextRequest);
+
+        var session = Session;
+        session.BrowsingContextNavigationStarted += OnSessionNavigationStarted;
+        session.BrowsingContextDomContentLoaded += OnSessionPageLoaded;
+        session.BrowsingContextLoad += OnSessionPageLoaded;
+        session.BrowsingContextNavigationCommitted += OnSessionNavigationCommitted;
+        session.BrowsingContextFragmentNavigated += OnSessionFragmentNavigated;
+        session.BrowsingContextNavigationFailed += OnSessionNavigationFailed;
+        session.BrowsingContextNavigationAborted += OnSessionNavigationAborted;
+
+        _disposables.Add(() =>
         {
-            if (args.BrowsingContextId != _browsingContext.Id || _navigation != null)
-            {
-                return;
-            }
-
-            _navigation = Navigation.From(_browsingContext);
-        };
-
-        Session.BrowsingContextDomContentLoaded += OnSessionPageLoaded;
-        Session.BrowsingContextLoad += OnSessionPageLoaded;
-        Session.BrowsingContextNavigationCommitted += OnSessionNavigationCommitted;
-
-        Session.BrowsingContextFragmentNavigated += (sender, args) =>
-            HandleNavigation(args, () => OnFragment(new NavigationEventArgs(args.Url)));
-        Session.BrowsingContextNavigationFailed += (sender, args) =>
-            HandleNavigation(args, () => OnFailed(new NavigationEventArgs(args.Url)));
-        Session.BrowsingContextNavigationAborted += (sender, args) =>
-            HandleNavigation(args, () => OnAborted(new NavigationEventArgs(args.Url)));
+            session.BrowsingContextNavigationStarted -= OnSessionNavigationStarted;
+            session.BrowsingContextDomContentLoaded -= OnSessionPageLoaded;
+            session.BrowsingContextLoad -= OnSessionPageLoaded;
+            session.BrowsingContextNavigationCommitted -= OnSessionNavigationCommitted;
+            session.BrowsingContextFragmentNavigated -= OnSessionFragmentNavigated;
+            session.BrowsingContextNavigationFailed -= OnSessionNavigationFailed;
+            session.BrowsingContextNavigationAborted -= OnSessionNavigationAborted;
+        });
     }
+
+    private void SetRequest(Request request)
+    {
+        _request = request.LastRedirect ?? request;
+        OnRequestCreated(_request);
+    }
+
+    private void OnSessionNavigationStarted(
+        object sender,
+        WebDriverBiDi.BrowsingContext.NavigationEventArgs args
+    )
+    {
+        if (args.BrowsingContextId != _browsingContext.Id || _navigation is { IsDisposed: false })
+        {
+            return;
+        }
+
+        var nested = From(_browsingContext, args.NavigationId);
+        _navigation = nested;
+
+        void OnNestedCommitted(object source, EventArgs e)
+        {
+            nested.Committed -= OnNestedCommitted;
+            OnCommitted();
+            Dispose();
+        }
+
+        nested.Committed += OnNestedCommitted;
+        _disposables.Add(() => nested.Committed -= OnNestedCommitted);
+    }
+
+    private void OnSessionFragmentNavigated(
+        object sender,
+        WebDriverBiDi.BrowsingContext.NavigationEventArgs args
+    ) => HandleNavigation(args, () => OnFragment(new NavigationEventArgs(args.Url)));
+
+    private void OnSessionNavigationFailed(
+        object sender,
+        WebDriverBiDi.BrowsingContext.NavigationEventArgs args
+    ) => HandleNavigation(args, () => OnFailed(new NavigationEventArgs(args.Url)));
+
+    private void OnSessionNavigationAborted(
+        object sender,
+        WebDriverBiDi.BrowsingContext.NavigationEventArgs args
+    ) => HandleNavigation(args, () => OnAborted(new NavigationEventArgs(args.Url)));
 
     private void HandleNavigation(
         WebDriverBiDi.BrowsingContext.NavigationEventArgs args,
@@ -142,6 +224,8 @@ internal class Navigation
 
     private void OnAborted(NavigationEventArgs args) => Aborted?.Invoke(this, args);
 
+    private void OnCommitted() => Committed?.Invoke(this, EventArgs.Empty);
+
     private void OnSessionNavigationCommitted(
         object sender,
         WebDriverBiDi.BrowsingContext.NavigationEventArgs e
@@ -164,6 +248,7 @@ internal class Navigation
             return;
         }
 
+        OnCommitted();
         Dispose();
     }
 
