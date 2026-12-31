@@ -328,9 +328,10 @@ public class BidiFrame : Frame
 
         // Caller cancellation must reach the inner waits (so their handlers are released), but it must not
         // go through timeoutCts, which is reported as a timeout. Mirrors upstream raceWith(timeout, fromAbortSignal).
+        var userCancellationToken = options?.CancellationToken ?? default;
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
             timeoutToken,
-            options?.CancellationToken ?? CancellationToken.None
+            userCancellationToken
         );
         var waitToken = linkedCts.Token;
 
@@ -651,19 +652,22 @@ public class BidiFrame : Frame
             var waitForResponseTask = waitForResponse();
 
             // Handle user-provided cancellation token if provided
-            var tasksToRace = new List<Task> { waitForResponseTask, frameDetachedTcs.Task };
+            var userCancellationTcs = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
 
-            if (options?.CancellationToken.HasValue == true)
+            // Disposed when the wait settles, so nothing stays registered on the caller's token.
+            // A default token never invokes the callback.
+            using var userCancellationRegistration = userCancellationToken.Register(() =>
+                userCancellationTcs.TrySetCanceled(userCancellationToken)
+            );
+
+            var tasksToRace = new List<Task>
             {
-                var userCancellationToken = options.CancellationToken.Value;
-                var userCancellationTcs = new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously
-                );
-                userCancellationToken.Register(() =>
-                    userCancellationTcs.TrySetCanceled(userCancellationToken)
-                );
-                tasksToRace.Add(userCancellationTcs.Task);
-            }
+                waitForResponseTask,
+                frameDetachedTcs.Task,
+                userCancellationTcs.Task,
+            };
 
             await Task.WhenAny(tasksToRace).ConfigureAwait(false);
 
@@ -675,6 +679,15 @@ public class BidiFrame : Frame
 
             var result = await waitForResponseTask.ConfigureAwait(false);
             return result;
+        }
+        catch (OperationCanceledException ex)
+            when (userCancellationToken.IsCancellationRequested
+                && ex.CancellationToken != userCancellationToken
+            )
+        {
+            // The inner waits see the linked token. Report the caller's token, as upstream
+            // rejects with the caller's signal.reason.
+            throw TaskHelper.CreateTaskCanceledException(userCancellationToken);
         }
         finally
         {

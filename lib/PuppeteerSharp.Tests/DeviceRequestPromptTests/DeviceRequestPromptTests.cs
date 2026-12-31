@@ -71,4 +71,26 @@ public class DeviceRequestPromptTests : PuppeteerPageBaseTest
             )
         );
     }
+
+    [
+        Test,
+        PuppeteerTest(
+            "device-request-prompt.spec",
+            "device request prompt",
+            "removes the abort listener once the wait settles"
+        )
+    ]
+    public async Task RemovesTheAbortListenerOnceTheWaitSettles()
+    {
+        await Page.GoToAsync($"{TestConstants.HttpsPrefix}/empty.html");
+
+        using var cts = new CancellationTokenSource();
+        Assert.ThrowsAsync<TimeoutException>(() =>
+            Page.WaitForDevicePromptAsync(
+                new WaitForOptions { CancellationToken = cts.Token, Timeout = 10 }
+            )
+        );
+
+        Assert.That(cts.GetAbortListenerCount(), Is.Zero);
+    }
 }

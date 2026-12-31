@@ -231,7 +231,8 @@ namespace PuppeteerSharp
             {
                 // TaskCanceledException, not the plain OperationCanceledException the timeout/cancellation
                 // race defaults to: existing callers (and tests) rely on the exact pre-ReactiveExtensionsSharp cancellation type.
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 

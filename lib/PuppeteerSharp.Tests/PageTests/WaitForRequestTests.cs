@@ -141,5 +141,29 @@ namespace PuppeteerSharp.Tests.PageTests
             cts.Cancel();
             Assert.CatchAsync<OperationCanceledException>(() => task);
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.waitForRequest",
+                "should preserve the original abort reason cause"
+            )
+        ]
+        public void ShouldPreserveTheOriginalAbortReasonCause()
+        {
+            // A CancellationToken has no reason. What tells the caller why the wait was aborted
+            // is the token of the exception.
+            var cancellationToken = new CancellationToken(true);
+
+            var exception = Assert.CatchAsync<OperationCanceledException>(() =>
+                Page.WaitForRequestAsync(
+                    TestConstants.ServerUrl + "/abortme",
+                    new WaitForOptions { CancellationToken = cancellationToken }
+                )
+            );
+
+            Assert.That(exception.CancellationToken, Is.EqualTo(cancellationToken));
+        }
     }
 }

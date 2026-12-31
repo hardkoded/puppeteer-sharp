@@ -1073,7 +1073,8 @@ namespace PuppeteerSharp
             }
             catch (OperationCanceledException)
             {
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1108,7 +1109,8 @@ namespace PuppeteerSharp
             }
             catch (OperationCanceledException)
             {
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1157,7 +1159,8 @@ namespace PuppeteerSharp
             }
             catch (OperationCanceledException)
             {
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1198,7 +1201,8 @@ namespace PuppeteerSharp
             }
             catch (OperationCanceledException)
             {
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 

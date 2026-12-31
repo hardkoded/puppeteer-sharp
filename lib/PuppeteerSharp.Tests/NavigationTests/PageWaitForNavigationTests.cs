@@ -241,5 +241,25 @@ namespace PuppeteerSharp.Tests.NavigationTests
                 Page.WaitForNavigationAsync(new NavigationOptions { CancellationToken = cts.Token })
             );
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "puppeteer-sharp",
+                "Page.WaitForNavigationAsync",
+                "should remove the abort listener once the wait settles"
+            )
+        ]
+        public async Task ShouldRemoveTheAbortListenerOnceTheWaitSettles()
+        {
+            using var cts = new CancellationTokenSource();
+            var navigationTask = Page.WaitForNavigationAsync(
+                new NavigationOptions { CancellationToken = cts.Token }
+            );
+
+            await Task.WhenAll(navigationTask, Page.GoToAsync(TestConstants.EmptyPage));
+
+            Assert.That(cts.GetAbortListenerCount(), Is.Zero);
+        }
     }
 }
