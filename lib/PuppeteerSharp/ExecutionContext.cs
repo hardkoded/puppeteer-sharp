@@ -204,21 +204,17 @@ namespace PuppeteerSharp
                 return exceptionDetails.Exception.Description ?? exceptionDetails.Exception.Value;
             }
 
-            var message = exceptionDetails.Text;
-            if (exceptionDetails.StackTrace != null)
-            {
-                foreach (var callframe in exceptionDetails.StackTrace.CallFrames)
+            var stackLines = EvaluationStackHelper.GetEvaluationStackLines(
+                exceptionDetails.StackTrace?.CallFrames.Select(frame => new ConsoleMessageLocation
                 {
-                    var location =
-                        $"{callframe.Url}:{callframe.LineNumber}:{callframe.ColumnNumber}";
-                    var functionName = string.IsNullOrEmpty(callframe.FunctionName)
-                        ? "<anonymous>"
-                        : callframe.FunctionName;
-                    message += $"\n at ${functionName} (${location})";
-                }
-            }
+                    URL = frame.Url,
+                    LineNumber = frame.LineNumber,
+                    ColumnNumber = frame.ColumnNumber,
+                    FunctionName = frame.FunctionName,
+                })
+            );
 
-            return message;
+            return string.Join("\n", new[] { exceptionDetails.Text }.Concat(stackLines));
         }
 
         private void OnSessionDisconnected(object sender, EventArgs e)

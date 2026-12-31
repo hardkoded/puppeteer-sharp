@@ -30,6 +30,8 @@ CSharpier owns formatting. Run `dotnet csharpier format .` from the repo root be
 
 When porting upstream TypeScript/Puppeteer changes to PuppeteerSharp (.NET), translate API naming conventions: camelCase → PascalCase, Promise<T> → Task<T>, interfaces prefixed with I, events use C# event patterns. Use `ReloadOptions`-style single parameter objects rather than creating redundant overloads.
 
+Upstream's `error.stack` of an evaluation error is the `Message` of `EvaluationFailedException`: keep the JavaScript frames in it. Upstream's `error.message` of a `pageerror` is `PageErrorEventArgs.Message`: it has no frames, which are in `StackTrace`. There is no `PuppeteerURL`, so evaluation frames do not name the .NET call site.
+
 ## External Sources:
 These external sources are referenced or used as inspiration in the codebase. Feel free to explore them for deeper understanding.
 You are allowed to run git commands to update these repositories locally.

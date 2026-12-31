@@ -47,7 +47,7 @@ namespace PuppeteerSharp
         }
 
         /// <summary>
-        /// Error Message.
+        /// Error Message. The stack frames are not part of it: see <see cref="StackTrace"/>.
         /// </summary>
         /// <value>The message.</value>
         public string Message { get; set; }

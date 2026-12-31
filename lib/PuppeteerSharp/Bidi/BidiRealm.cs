@@ -280,6 +280,21 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
             _ => null,
         };
 
+    private static string GetExceptionMessage(ExceptionDetails details)
+    {
+        // As upstream, only a thrown error has a stack.
+        if (details.Exception.Type != RemoteValueType.Error)
+        {
+            return details.Text;
+        }
+
+        var stackLines = EvaluationStackHelper.GetEvaluationStackLines(
+            BidiRemoteException.GetStackTrace(details.StackTrace)
+        );
+
+        return string.Join("\n", new[] { details.Text }.Concat(stackLines));
+    }
+
     private IJSHandle CreateHandleAsync(EvaluateResultSuccess evaluateResult)
     {
         var result = evaluateResult.Result;
@@ -394,9 +409,8 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
 
         if (result.ResultType == EvaluateResultType.Exception)
         {
-            // TODO: Improve text details
             throw new EvaluationFailedException(
-                ((EvaluateResultException)result).ExceptionDetails.Text
+                GetExceptionMessage(((EvaluateResultException)result).ExceptionDetails)
             );
         }
 
