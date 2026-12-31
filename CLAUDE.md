@@ -113,6 +113,8 @@ The library uses a base class pattern with protocol-specific implementations:
 
 ### Building and Running Tests
 
+The test projects only compile `net10.0`. Before you push a library change, also run `dotnet build lib/PuppeteerSharp/PuppeteerSharp.csproj`, which compiles `netstandard2.0` too.
+
 When running tests, always build first and then use the `--no-build` flag to avoid rebuilding during test execution. This provides faster and more reliable test runs:
 Always be explicit with the browser and protocol you want to test using ENV variables BROWSER=FIREFOX|CHROME and PROTOCOL=bidi|cdp
 

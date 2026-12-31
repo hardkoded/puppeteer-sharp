@@ -1071,10 +1071,10 @@ namespace PuppeteerSharp
             {
                 throw new TimeoutException($"Timeout of {timeout} ms exceeded");
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
                 // With the caller's token, as upstream rejects with the caller's signal.reason.
-                throw new TaskCanceledException("A task was canceled.", ex, cancellationToken);
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1107,10 +1107,10 @@ namespace PuppeteerSharp
             {
                 throw new TimeoutException($"Timeout of {timeout} ms exceeded");
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
                 // With the caller's token, as upstream rejects with the caller's signal.reason.
-                throw new TaskCanceledException("A task was canceled.", ex, cancellationToken);
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1157,10 +1157,10 @@ namespace PuppeteerSharp
             {
                 throw new TimeoutException($"Timeout of {timeout} ms exceeded");
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
                 // With the caller's token, as upstream rejects with the caller's signal.reason.
-                throw new TaskCanceledException("A task was canceled.", ex, cancellationToken);
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 
@@ -1199,10 +1199,10 @@ namespace PuppeteerSharp
             {
                 throw new TimeoutException($"Timeout of {timeout} ms exceeded");
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
                 // With the caller's token, as upstream rejects with the caller's signal.reason.
-                throw new TaskCanceledException("A task was canceled.", ex, cancellationToken);
+                throw TaskHelper.CreateTaskCanceledException(cancellationToken);
             }
         }
 

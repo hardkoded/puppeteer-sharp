@@ -256,6 +256,14 @@ namespace PuppeteerSharp.Helpers
             }
         }
 
+        // netstandard2.0 has no TaskCanceledException constructor that takes a token.
+        internal static TaskCanceledException CreateTaskCanceledException(
+            CancellationToken cancellationToken
+        ) =>
+            cancellationToken.IsCancellationRequested
+                ? new TaskCanceledException(Task.FromCanceled(cancellationToken))
+                : new TaskCanceledException();
+
         private static async Task<bool> TimeoutTask(Task task, TimeSpan timeout)
         {
             if (timeout <= TimeSpan.Zero)

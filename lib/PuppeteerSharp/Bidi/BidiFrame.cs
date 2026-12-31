@@ -687,7 +687,7 @@ public class BidiFrame : Frame
         {
             // The inner waits see the linked token. Report the caller's token, as upstream
             // rejects with the caller's signal.reason.
-            throw new TaskCanceledException("A task was canceled.", ex, userCancellationToken);
+            throw TaskHelper.CreateTaskCanceledException(userCancellationToken);
         }
         finally
         {
