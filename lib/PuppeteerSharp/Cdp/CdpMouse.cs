@@ -59,7 +59,7 @@ public class CdpMouse : Mouse
         var position = _state.Position;
         var fromX = position.X;
         var fromY = position.Y;
-        var steps = options.Steps;
+        var steps = Math.Max(1, options.Steps);
 
         for (var i = 1; i <= steps; i++)
         {
