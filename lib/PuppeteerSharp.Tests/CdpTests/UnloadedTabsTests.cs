@@ -636,7 +636,8 @@ public class UnloadedTabsTests
             await h.FlushAsync();
             await (await h.WaitForTargetAsync("page-main")).PageAsync().WithTimeout(TestTimeout);
             cts.Cancel();
-            Assert.CatchAsync<OperationCanceledException>(() => loadTask);
+            var exception = Assert.CatchAsync<OperationCanceledException>(() => loadTask);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
         }
 
         {

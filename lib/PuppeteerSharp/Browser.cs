@@ -227,11 +227,12 @@ namespace PuppeteerSharp
             {
                 throw new TimeoutException($"Timeout of {timeout} ms exceeded");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
                 // TaskCanceledException, not the plain OperationCanceledException the timeout/cancellation
                 // race defaults to: existing callers (and tests) rely on the exact pre-ReactiveExtensionsSharp cancellation type.
-                throw new TaskCanceledException();
+                // With the caller's token, as upstream rejects with the caller's signal.reason.
+                throw new TaskCanceledException("A task was canceled.", ex, cancellationToken);
             }
         }
 

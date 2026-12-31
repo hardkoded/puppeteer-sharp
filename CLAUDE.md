@@ -30,6 +30,11 @@ CSharpier owns formatting. Run `dotnet csharpier format .` from the repo root be
 
 When porting upstream TypeScript/Puppeteer changes to PuppeteerSharp (.NET), translate API naming conventions: camelCase → PascalCase, Promise<T> → Task<T>, interfaces prefixed with I, events use C# event patterns. Use `ReloadOptions`-style single parameter objects rather than creating redundant overloads.
 
+### AbortSignal maps to CancellationToken
+
+- Upstream removes its `abort` listener when a wait settles. Here, dispose the `CancellationTokenRegistration` of every `CancellationToken.Register` (`using var`). Tests check it with `GetAbortListenerCount()` in `PuppeteerSharp.Tests/AbortListenerExtensions.cs`, upstream's `getEventListeners(signal, 'abort')`.
+- A `CancellationToken` has no reason and no cause, so upstream changes to `signal.reason` (for example puppeteer#16046) do not port as written. What matches "rejects with the caller's reason" is that the `OperationCanceledException` carries the caller's token, not a linked or empty one.
+
 ## External Sources:
 These external sources are referenced or used as inspiration in the codebase. Feel free to explore them for deeper understanding.
 You are allowed to run git commands to update these repositories locally.
