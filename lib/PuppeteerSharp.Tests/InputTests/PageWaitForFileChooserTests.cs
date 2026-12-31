@@ -326,5 +326,25 @@ namespace PuppeteerSharp.Tests.InputTests
                 client.MessageReceived -= OnFileChooserOpened;
             }
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "input.spec",
+                "input tests Page.waitForFileChooser",
+                "should remove the abort listener once the wait settles"
+            )
+        ]
+        public void ShouldRemoveTheAbortListenerOnceTheWaitSettles()
+        {
+            using var cts = new CancellationTokenSource();
+            Assert.ThrowsAsync<TimeoutException>(() =>
+                Page.WaitForFileChooserAsync(
+                    new WaitForOptions { CancellationToken = cts.Token, Timeout = 1 }
+                )
+            );
+
+            Assert.That(cts.GetAbortListenerCount(), Is.Zero);
+        }
     }
 }

@@ -62,7 +62,8 @@ namespace PuppeteerSharp.Tests.TargetTests
             );
 
             cts.Cancel();
-            Assert.ThrowsAsync<TaskCanceledException>(async () => await task);
+            var exception = Assert.ThrowsAsync<TaskCanceledException>(async () => await task);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
         }
 
         [Test, PuppeteerTest("target.spec", "Target", "should be able to use async waitForTarget")]

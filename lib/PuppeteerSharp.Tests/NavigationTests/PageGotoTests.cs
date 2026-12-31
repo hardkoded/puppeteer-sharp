@@ -1051,5 +1051,30 @@ namespace PuppeteerSharp.Tests.NavigationTests
             cts.Cancel();
             Assert.CatchAsync<OperationCanceledException>(() => navigation);
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "navigation.spec",
+                "navigation Page.goto",
+                "should preserve the original abort reason cause"
+            )
+        ]
+        public async Task ShouldPreserveTheOriginalAbortReasonCause()
+        {
+            Server.SetRoute("/empty.html", _ => Task.Delay(Timeout.Infinite));
+            using var cts = new CancellationTokenSource();
+            var requestTask = Server.WaitForRequest("/empty.html");
+            var navigationTask = Page.GoToAsync(
+                TestConstants.EmptyPage,
+                new NavigationOptions { CancellationToken = cts.Token }
+            );
+
+            await requestTask;
+            cts.Cancel();
+
+            var exception = Assert.CatchAsync<OperationCanceledException>(() => navigationTask);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
+        }
     }
 }
