@@ -222,7 +222,8 @@ public class NavigationTests
         public async Task<Request> EmitRequestAsync(string navigationId, int redirectCount = 0)
         {
             Request request = null;
-            void OnRequest(object sender, Bidi.Core.RequestEventArgs args) => request = args.Request;
+            void OnRequest(object sender, Bidi.Core.RequestEventArgs args) =>
+                request = args.Request;
 
             BrowsingContext.Request += OnRequest;
             await EmitEventAsync(
