@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -1734,6 +1735,95 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
         Test,
         PuppeteerTest(
             "NetworkManager.test.ts",
+            "NetworkManager worker requests",
+            "should reject pending response bodies once no session remains"
+        )
+    ]
+    public async Task ShouldRejectPendingResponseBodiesOnceNoSessionRemains()
+    {
+        using var loggerFactory = new LoggerFactory();
+        var (manager, pageSession, workerSession, oopif, failed, content) = await SetupBodiesAsync(
+            loggerFactory
+        );
+        var body = content(pageSession, "page-req-1", ResourceType.Fetch);
+        var navigationBody = content(oopif, "nav-1", ResourceType.Document);
+        pageSession.Emit(
+            "Network.requestWillBeSent",
+            WorkerRequestWillBeSent("http://localhost/hang")
+        );
+
+        oopif.Disconnect();
+        workerSession.Disconnect();
+        pageSession.Disconnect();
+
+        var exception = Assert.ThrowsAsync<BufferException>(() => body);
+        Assert.That(exception.InnerException, Is.InstanceOf<TargetClosedException>());
+        exception = Assert.ThrowsAsync<BufferException>(() => navigationBody);
+        Assert.That(exception.InnerException, Is.InstanceOf<TargetClosedException>());
+        Assert.That(failed, Is.Empty);
+        Assert.That(manager.NumRequestsInProgress, Is.EqualTo(1));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager worker requests",
+            "should reject pending response bodies when the worker connection closes"
+        )
+    ]
+    public async Task ShouldRejectPendingResponseBodiesWhenTheWorkerConnectionCloses()
+    {
+        using var loggerFactory = new LoggerFactory();
+        var (_, _, workerSession, _, _, content) = await SetupBodiesAsync(loggerFactory);
+        var body = content(workerSession, "worker-req-1", ResourceType.Fetch);
+
+        workerSession.Connection = Connection.CreateFromTransport(
+            Substitute.For<IConnectionTransport>(),
+            new ConnectOptions(),
+            loggerFactory
+        );
+        workerSession.Connection.IsClosed = true;
+        workerSession.Disconnect();
+
+        var exception = Assert.ThrowsAsync<BufferException>(() => body);
+        Assert.That(exception.InnerException, Is.InstanceOf<TargetClosedException>());
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager worker requests",
+            "should only reject OOPIF bodies that cannot finish on another session"
+        )
+    ]
+    public async Task ShouldOnlyRejectOopifBodiesThatCannotFinishOnAnotherSession()
+    {
+        using var loggerFactory = new LoggerFactory();
+        var (_, pageSession, _, oopif, _, content) = await SetupBodiesAsync(loggerFactory);
+        var pageBody = content(pageSession, "page-req-1", ResourceType.Fetch);
+        var body = content(oopif, "oopif-req-1", ResourceType.Fetch);
+        var navigationBody = content(oopif, "nav-1", ResourceType.Document);
+
+        oopif.Disconnect();
+
+        var exception = Assert.ThrowsAsync<BufferException>(() => body);
+        Assert.That(exception.InnerException, Is.InstanceOf<TargetClosedException>());
+        Assert.That(pageBody.IsCompleted, Is.False);
+        Assert.That(navigationBody.IsCompleted, Is.False);
+
+        pageSession.Emit(
+            "Network.loadingFinished",
+            new LoadingFinishedEventResponse { RequestId = "nav-1" }
+        );
+        Assert.That(await navigationBody, Is.EqualTo(Encoding.UTF8.GetBytes("body")));
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
             "NetworkManager",
             "should emit requestfailed when Network.loadingFailed arrives before Fetch.requestPaused (github.com/puppeteer/puppeteer/issues/15575)"
         )
@@ -2174,6 +2264,46 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
         return (manager, pageSession, workerSession, requests, failed);
     }
 
+    private static async Task<(
+        NetworkManager Manager,
+        RecordingCdpSession PageSession,
+        RecordingCdpSession WorkerSession,
+        RecordingCdpSession Oopif,
+        List<IRequest> Failed,
+        Func<RecordingCdpSession, string, ResourceType, Task<byte[]>> Content
+    )> SetupBodiesAsync(ILoggerFactory loggerFactory)
+    {
+        var (manager, pageSession, workerSession, requests, failed) =
+            await SetupWorkerNetworkManagerAsync(loggerFactory, false);
+        var oopif = new RecordingCdpSession();
+        await manager.AddClientAsync(oopif);
+
+        Task<byte[]> Content(RecordingCdpSession session, string id, ResourceType type)
+        {
+            var e = WorkerRequestWillBeSent($"http://localhost/{id}");
+            e.RequestId = id;
+            e.LoaderId = id;
+            e.Type = type;
+            session.Emit("Network.requestWillBeSent", e);
+            session.Emit(
+                "Network.responseReceived",
+                new ResponseReceivedResponse
+                {
+                    RequestId = id,
+                    Response = new ResponsePayload
+                    {
+                        Status = HttpStatusCode.OK,
+                        Headers = new Dictionary<string, string>(),
+                    },
+                    HasExtraInfo = false,
+                }
+            );
+            return requests[requests.Count - 1].Response.BufferAsync().AsTask();
+        }
+
+        return (manager, pageSession, workerSession, oopif, failed, Content);
+    }
+
     private static async Task WaitForAsync(Func<bool> condition)
     {
         for (var i = 0; i < 100 && !condition(); i++)
@@ -2431,9 +2561,11 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
 
     private sealed class RecordingCdpSession : CDPSession
     {
+        private bool _detached;
+
         public List<(string Method, object Args)> Sent { get; } = [];
 
-        public override bool Detached => false;
+        public override bool Detached => _detached;
 
         internal override CDPSession ParentSession => null;
 
@@ -2449,7 +2581,19 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
                 Sent.Add((method, args));
             }
 
-            return Task.FromResult<JsonElement?>(null);
+            if (_detached)
+            {
+                throw new TargetClosedException(
+                    $"Protocol error ({method}): Session closed.",
+                    "Target closed"
+                );
+            }
+
+            return Task.FromResult<JsonElement?>(
+                method == "Network.getResponseBody"
+                    ? JsonSerializer.SerializeToElement(new { body = "body" })
+                    : null
+            );
         }
 
         public override Task DetachAsync() => Task.CompletedTask;
@@ -2457,6 +2601,12 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
         public override void Close(string closeReason) { }
 
         public void RaiseDisconnected() => OnDisconnected();
+
+        public void Disconnect()
+        {
+            _detached = true;
+            OnDisconnected();
+        }
 
         public void Emit(string messageId, object data) =>
             OnMessageReceived(
