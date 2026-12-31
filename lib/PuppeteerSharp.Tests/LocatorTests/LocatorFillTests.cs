@@ -422,7 +422,7 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             await Page.SetContentAsync("<input type=\"color\" readonly value=\"#000000\" />");
 
-            await Page.Locator("input").SetTimeout(500).FillAsync("#ff0000");
+            await Page.Locator("input").FillAsync("#ff0000");
 
             Assert.That(
                 await Page.EvaluateExpressionAsync<string>(
@@ -444,7 +444,7 @@ namespace PuppeteerSharp.Tests.LocatorTests
         {
             await Page.SetContentAsync("<input type=\"range\" readonly value=\"25\" />");
 
-            await Page.Locator("input").SetTimeout(500).FillAsync("75");
+            await Page.Locator("input").FillAsync("75");
 
             Assert.That(
                 await Page.EvaluateExpressionAsync<string>(

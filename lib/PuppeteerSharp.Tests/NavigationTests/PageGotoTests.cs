@@ -153,6 +153,75 @@ namespace PuppeteerSharp.Tests.NavigationTests
             PuppeteerTest(
                 "navigation.spec",
                 "navigation Page.goto",
+                "should keep the URL when server returns 204"
+            )
+        ]
+        public async Task ShouldKeepTheURLWhenServerReturns204()
+        {
+            Server.SetRoute("/204.html", context =>
+            {
+                context.Response.StatusCode = 204;
+                return Task.CompletedTask;
+            });
+            await Page.GoToAsync(TestConstants.EmptyPage);
+            var error = Assert.ThrowsAsync<NavigationException>(() =>
+                Page.GoToAsync(TestConstants.ServerUrl + "/204.html")
+            );
+            if (TestConstants.IsChrome)
+            {
+                Assert.That(error.Message, Does.Contain("net::ERR_ABORTED"));
+            }
+            else
+            {
+                Assert.That(error.Message, Does.Contain("NS_BINDING_ABORTED"));
+            }
+
+            Assert.That(Page.Url, Is.EqualTo(TestConstants.EmptyPage));
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>("() => location.href"),
+                Is.EqualTo(TestConstants.EmptyPage)
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "navigation.spec",
+                "navigation Page.goto",
+                "should keep the URL when a beforeunload dialog is dismissed"
+            )
+        ]
+        public async Task ShouldKeepTheURLWhenABeforeunloadDialogIsDismissed()
+        {
+            await Page.GoToAsync(TestConstants.ServerUrl + "/beforeunload.html");
+            await Page.ClickAsync("body");
+
+            var dialogTask = new TaskCompletionSource<Dialog>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            Page.Dialog += (_, e) => dialogTask.TrySetResult(e.Dialog);
+
+            await Task.WhenAll(
+                dialogTask.Task,
+                Page.EvaluateFunctionAsync(
+                    "url => { setTimeout(() => { location.href = url; }, 0); }",
+                    TestConstants.EmptyPage
+                )
+            );
+            await dialogTask.Task.Result.Dismiss();
+
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>("() => location.href"),
+                Is.EqualTo(TestConstants.ServerUrl + "/beforeunload.html")
+            );
+            Assert.That(Page.Url, Is.EqualTo(TestConstants.ServerUrl + "/beforeunload.html"));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "navigation.spec",
+                "navigation Page.goto",
                 "should navigate to empty page with domcontentloaded"
             )
         ]

@@ -4019,9 +4019,9 @@
       "webDriverBiDi"
     ],
     "expectations": [
-      "SKIP"
+      "FAIL"
     ],
-    "comment": "Failed previously and currently times out"
+    "comment": "With WebDriver BiDi in Chrome, the Frame is detached when an OOPIF moves back to the parent process, so its URL does not update."
   },
   {
     "testIdPattern": "[oopif.spec] OOPIF should load oopif iframes with subresources and request interception",

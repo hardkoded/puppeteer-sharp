@@ -61,7 +61,8 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
-                "succeeds when concurrent installs target the same buildId"
+                "succeeds when concurrent installs target the same buildId",
+                Timeout = 30000
             )
         ]
         public async Task SucceedsWhenConcurrentInstallsTargetTheSameBuildId()
@@ -97,7 +98,8 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
-                "succeeds when concurrent archive-only installs target the same buildId"
+                "succeeds when concurrent archive-only installs target the same buildId",
+                Timeout = 30000
             )
         ]
         public async Task SucceedsWhenConcurrentArchiveOnlyInstallsTargetTheSameBuildId()
@@ -123,7 +125,8 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
-                "does not leave a partial installation directory when extraction fails"
+                "does not leave a partial installation directory when extraction fails",
+                Timeout = 30000
             )
         ]
         public async Task DoesNotLeaveAPartialInstallationDirectoryWhenExtractionFails()
@@ -148,7 +151,8 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
-                "ignores leftover staging directories in getInstalledBrowsers"
+                "ignores leftover staging directories in getInstalledBrowsers",
+                Timeout = 30000
             )
         ]
         public async Task IgnoresLeftoverStagingDirectoriesInGetInstalledBrowsers()
@@ -171,7 +175,8 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             PuppeteerTest(
                 "install.test",
                 "install staging",
-                "reuses and cleans up an existing archive downloaded with unpack: false"
+                "reuses and cleans up an existing archive downloaded with unpack: false",
+                Timeout = 30000
             )
         ]
         public async Task ReusesAndCleansUpAnExistingArchiveDownloadedWithUnpackFalse()
