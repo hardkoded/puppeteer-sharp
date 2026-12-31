@@ -531,7 +531,23 @@ public class BidiFrame : Frame
                         void OnRequestCreated(object sender, Core.RequestEventArgs args) =>
                             requestCreatedTcs.TrySetResult(true);
 
+                        // A committed navigation no longer sees requests, but its context does.
+                        void OnContextRequest(object sender, Core.RequestEventArgs args)
+                        {
+                            if (navigation.Request != null)
+                            {
+                                requestCreatedTcs.TrySetResult(true);
+                            }
+                        }
+
                         navigation.RequestCreated += OnRequestCreated;
+                        BrowsingContext.Request += OnContextRequest;
+
+                        // The request can arrive before the subscriptions.
+                        if (navigation.Request != null)
+                        {
+                            requestCreatedTcs.TrySetResult(true);
+                        }
 
                         // Wait up to 1 second for request to be created
                         // If it doesn't happen, it means this is a cached/history navigation
@@ -541,6 +557,7 @@ public class BidiFrame : Frame
                             .ConfigureAwait(false);
 
                         navigation.RequestCreated -= OnRequestCreated;
+                        BrowsingContext.Request -= OnContextRequest;
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
