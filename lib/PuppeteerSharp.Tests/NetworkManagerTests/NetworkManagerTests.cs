@@ -1742,9 +1742,8 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
     public async Task ShouldRejectPendingResponseBodiesOnceNoSessionRemains()
     {
         using var loggerFactory = new LoggerFactory();
-        var (manager, pageSession, workerSession, oopif, failed, content) = await SetupBodiesAsync(
-            loggerFactory
-        );
+        var (manager, pageSession, workerSession, oopif, _, failed, content) =
+            await SetupBodiesAsync(loggerFactory);
         var body = content(pageSession, "page-req-1", ResourceType.Fetch);
         var navigationBody = content(oopif, "nav-1", ResourceType.Document);
         pageSession.Emit(
@@ -1775,7 +1774,7 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
     public async Task ShouldRejectPendingResponseBodiesWhenTheWorkerConnectionCloses()
     {
         using var loggerFactory = new LoggerFactory();
-        var (_, _, workerSession, _, _, content) = await SetupBodiesAsync(loggerFactory);
+        var (_, _, workerSession, _, _, _, content) = await SetupBodiesAsync(loggerFactory);
         var body = content(workerSession, "worker-req-1", ResourceType.Fetch);
 
         workerSession.Connection = Connection.CreateFromTransport(
@@ -1801,7 +1800,9 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
     public async Task ShouldOnlyRejectOopifBodiesThatCannotFinishOnAnotherSession()
     {
         using var loggerFactory = new LoggerFactory();
-        var (_, pageSession, _, oopif, _, content) = await SetupBodiesAsync(loggerFactory);
+        var (_, pageSession, _, oopif, requests, _, content) = await SetupBodiesAsync(
+            loggerFactory
+        );
         var pageBody = content(pageSession, "page-req-1", ResourceType.Fetch);
         var body = content(oopif, "oopif-req-1", ResourceType.Fetch);
         var navigationBody = content(oopif, "nav-1", ResourceType.Document);
@@ -1810,8 +1811,9 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
 
         var exception = Assert.ThrowsAsync<BufferException>(() => body);
         Assert.That(exception.InnerException, Is.InstanceOf<TargetClosedException>());
-        Assert.That(pageBody.IsCompleted, Is.False);
-        Assert.That(navigationBody.IsCompleted, Is.False);
+        // The body task completes asynchronously, so check whether the body was settled.
+        Assert.That(IsBodySettled(requests[0]), Is.False);
+        Assert.That(IsBodySettled(requests[2]), Is.False);
 
         pageSession.Emit(
             "Network.loadingFinished",
@@ -2269,6 +2271,7 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
         RecordingCdpSession PageSession,
         RecordingCdpSession WorkerSession,
         RecordingCdpSession Oopif,
+        List<IRequest> Requests,
         List<IRequest> Failed,
         Func<RecordingCdpSession, string, ResourceType, Task<byte[]>> Content
     )> SetupBodiesAsync(ILoggerFactory loggerFactory)
@@ -2301,8 +2304,11 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
             return requests[requests.Count - 1].Response.BufferAsync().AsTask();
         }
 
-        return (manager, pageSession, workerSession, oopif, failed, Content);
+        return (manager, pageSession, workerSession, oopif, requests, failed, Content);
     }
+
+    private static bool IsBodySettled(IRequest request) =>
+        ((CdpHttpResponse)request.Response).BodyLoadedTaskWrapper.Task.IsCompleted;
 
     private static async Task WaitForAsync(Func<bool> condition)
     {
