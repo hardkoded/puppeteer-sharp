@@ -121,6 +121,18 @@ namespace PuppeteerSharp.Cdp
 
             subscriptions.Dispose();
 
+            // Settle pending response bodies of the session, as it no longer receives
+            // loadingFinished or loadingFailed for them. A navigation can still finish
+            // on another session (e.g. an OOP iframe navigating back to its parent's
+            // process), unless no session remains.
+            foreach (var request in _networkEventManager.Requests())
+            {
+                if (_clients.IsEmpty || (request.Client == client && !request.IsNavigationRequest))
+                {
+                    request.Response?.BodyLoadedTaskWrapper.TrySetResult(true);
+                }
+            }
+
             // Only worker sessions (dedicated workers tracked by the page, and
             // service/shared workers with their own manager) leave requests pending
             // when their session goes away. The worker is still known here: the

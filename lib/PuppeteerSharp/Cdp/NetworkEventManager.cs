@@ -185,6 +185,8 @@ namespace PuppeteerSharp.Cdp
             return result;
         }
 
+        internal ICollection<CdpHttpRequest> Requests() => _httpRequestsMap.Values;
+
         internal CdpHttpRequest GetRequest(string networkRequestId)
         {
             _httpRequestsMap.TryGetValue(networkRequestId, out var result);
