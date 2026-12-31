@@ -415,7 +415,7 @@ namespace PuppeteerSharp.QueryHandlers
                     or >= '\u0080';
 
         private static bool IsCommentStart(string selector, int i, int end) =>
-            selector[i] == '/' && i + 1 < end && selector[i + 1] == '*';
+            i + 1 < end && selector[i] == '/' && selector[i + 1] == '*';
 
         private static bool IsCombinatorStart(string selector, int i, int end)
         {

@@ -722,6 +722,15 @@ namespace PuppeteerSharp.Tests.PSelectorParserTests
             }
         }
 
+        // Not in upstream: JavaScript reads past the end of a string without an error, C# throws.
+        [Test]
+        public void ParsesASelectorThatEndsWithAComment()
+        {
+            ExpectParsed("div >>> span/*x*/", [A(A("div"), ">>>", A("span"))]);
+            ExpectPureCss("div:hover/*x*/", "div:hover", hasPseudoClasses: true);
+            ExpectPureCss("div/*a*//*b*/", "div");
+        }
+
         private static object[] A() => [];
 
         // The first item is apart, so that C# does not take a single nested array as the whole list.
