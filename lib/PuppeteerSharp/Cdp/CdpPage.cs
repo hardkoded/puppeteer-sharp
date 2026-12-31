@@ -1638,28 +1638,14 @@ public class CdpPage : Page
         return result;
     }
 
-    private string GetExceptionMessage(EvaluateExceptionResponseDetails exceptionDetails)
-    {
-        if (exceptionDetails.Exception != null)
-        {
-            return exceptionDetails.Exception.Description;
-        }
-
-        var message = exceptionDetails.Text;
-        if (exceptionDetails.StackTrace == null)
-        {
-            return message;
-        }
-
-        foreach (var callFrame in exceptionDetails.StackTrace.CallFrames)
-        {
-            var location = $"{callFrame.Url}:{callFrame.LineNumber}:{callFrame.ColumnNumber}";
-            var functionName = callFrame.FunctionName ?? "<anonymous>";
-            message += $"\n at {functionName} ({location})";
-        }
-
-        return message;
-    }
+    // The description is the message followed by the stack, if any. The stack goes in
+    // PageErrorEventArgs.StackTrace.
+    private string GetExceptionMessage(EvaluateExceptionResponseDetails exceptionDetails) =>
+        exceptionDetails.Exception == null
+            ? exceptionDetails.Text
+            : exceptionDetails.Exception.Description?.Split(["\n    at "], StringSplitOptions.None)[
+                0
+            ];
 
     private void OnTargetCrashed()
     {

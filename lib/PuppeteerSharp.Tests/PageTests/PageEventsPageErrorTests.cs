@@ -76,6 +76,7 @@ namespace PuppeteerSharp.Tests.PageTests
             );
 
             var error = await errorTask.Task;
+            Assert.That(error.Message, Is.EqualTo("Error: Fancy error!"));
             Assert.That(error.StackTrace, Is.Not.Empty);
             Assert.That(error.StackTrace[0].URL, Does.EndWith("/error.html"));
             Assert.That(error.StackTrace[0].FunctionName, Is.EqualTo("c"));

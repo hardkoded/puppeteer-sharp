@@ -30,6 +30,8 @@ CSharpier owns formatting. Run `dotnet csharpier format .` from the repo root be
 
 When porting upstream TypeScript/Puppeteer changes to PuppeteerSharp (.NET), translate API naming conventions: camelCase → PascalCase, Promise<T> → Task<T>, interfaces prefixed with I, events use C# event patterns. Use `ReloadOptions`-style single parameter objects rather than creating redundant overloads.
 
+Upstream's `error.stack` of an evaluation error is the `Message` of `EvaluationFailedException`: keep the JavaScript frames in it. Upstream's `error.message` of a `pageerror` is `PageErrorEventArgs.Message`: it has no frames, which are in `StackTrace`. There is no `PuppeteerURL`, so evaluation frames do not name the .NET call site.
+
 ### AbortSignal maps to CancellationToken
 
 - Upstream removes its `abort` listener when a wait settles. Here, dispose the `CancellationTokenRegistration` of every `CancellationToken.Register` (`using var`). Tests check it with `GetAbortListenerCount()` in `PuppeteerSharp.Tests/AbortListenerExtensions.cs`, upstream's `getEventListeners(signal, 'abort')`.

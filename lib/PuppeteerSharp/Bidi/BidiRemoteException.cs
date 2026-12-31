@@ -49,26 +49,11 @@ internal static class BidiRemoteException
     /// <returns>The page error event args.</returns>
     internal static PageErrorEventArgs CreatePageError(string text, StackTrace stackTrace)
     {
-        var stackLines = new List<string>();
-        if (stackTrace?.CallFrames != null)
-        {
-            foreach (var frame in stackTrace.CallFrames)
-            {
-                stackLines.Add(
-                    $"    at {(string.IsNullOrEmpty(frame.FunctionName) ? "<anonymous>" : frame.FunctionName)} ({frame.Url}:{frame.LineNumber + 1}:{frame.ColumnNumber + 1})"
-                );
-                if (stackLines.Count >= 10)
-                {
-                    break;
-                }
-            }
-        }
-
-        var fullStack = string.Join("\n", new[] { text ?? string.Empty }.Concat(stackLines));
-        return new PageErrorEventArgs(fullStack, fullStack, GetStackTrace(stackTrace));
+        var message = text ?? string.Empty;
+        return new PageErrorEventArgs(message, message, GetStackTrace(stackTrace));
     }
 
-    private static IReadOnlyList<ConsoleMessageLocation> GetStackTrace(StackTrace stackTrace) =>
+    internal static IReadOnlyList<ConsoleMessageLocation> GetStackTrace(StackTrace stackTrace) =>
         stackTrace
             ?.CallFrames?.Select(callFrame => new ConsoleMessageLocation
             {
