@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.Input;
@@ -667,6 +668,35 @@ namespace PuppeteerSharp.Tests.MouseTests
 
             await Page.Mouse.DownAsync();
             await Page.Mouse.DownAsync();
+        }
+
+        [
+            Test,
+            PuppeteerTest("mouse.spec", "Mouse", "should move once when steps is zero or negative")
+        ]
+        public async Task ShouldMoveOnceWhenStepsIsZeroOrNegative()
+        {
+            await AddMouseDataListenersAsync(Page, true);
+
+            await Page.Mouse.MoveAsync(100, 100);
+            await Page.Mouse.MoveAsync(200, 300, new MoveOptions { Steps = 0 });
+            await Page.Mouse.MoveAsync(300, 200, new MoveOptions { Steps = -1 });
+            await Page.Mouse.DownAsync();
+            var events = await Page.EvaluateExpressionAsync<ClickData[]>("window.clicks");
+            await Page.Mouse.UpAsync();
+
+            Assert.That(
+                events.Select(e => (e.Type, e.ClientX, e.ClientY)),
+                Is.EqualTo(
+                    new[]
+                    {
+                        ("mousemove", 100, 100),
+                        ("mousemove", 200, 300),
+                        ("mousemove", 300, 200),
+                        ("mousedown", 300, 200),
+                    }
+                )
+            );
         }
 
         [Test, PuppeteerTest("mouse.spec", "Mouse", "should not throw if clicking in parallel")]
