@@ -151,9 +151,8 @@ namespace PuppeteerSharp.QueryHandlers
 
             try
             {
-                var (jsonSelector, isPureCSS, hasPseudoClasses, hasAria) = PSelectorParser.Parse(
-                    selector
-                );
+                var (jsonSelector, isPureCSS, hasPseudoClasses, hasAria) =
+                    PSelectorParser.ParsePSelectors(selector);
 
                 if (isPureCSS)
                 {

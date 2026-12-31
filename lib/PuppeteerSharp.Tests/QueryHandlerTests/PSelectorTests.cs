@@ -227,6 +227,8 @@ namespace PuppeteerSharp.Tests.QueryHandlerTests
             await Page.SetContentAsync(markup);
 
             Assert.That(await Ids("::-p-text(Order confirmed)"), Is.Empty);
+            Assert.That(await Ids("::-p-text(Order\n    confirmed)"), Is.EqualTo(new[] { "a" }));
+            Assert.That(await Ids("::-p-text(No such\ntext)"), Is.Empty);
             Assert.That(
                 await Ids("::-p-text-normalized(Order confirmed)"),
                 Is.EqualTo(new[] { "a" })
