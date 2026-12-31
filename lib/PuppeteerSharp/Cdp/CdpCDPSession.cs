@@ -41,7 +41,6 @@ public class CdpCDPSession : CDPSession
     private readonly object _closeLock = new();
     private readonly string _parentSessionId;
     private readonly TargetType _targetType;
-    private int _lastId;
 
     internal CdpCDPSession(
         Connection connection,
@@ -119,7 +118,8 @@ public class CdpCDPSession : CDPSession
             );
         }
 
-        var id = GetMessageId();
+        // Ids are unique across the connection, so a reply without a sessionId can only match its sender.
+        var id = Connection.GetMessageId();
         var message = Connection.GetMessage(id, method, args, Id);
 
         MessageTask callback = null;
@@ -159,11 +159,25 @@ public class CdpCDPSession : CDPSession
             }
         }
 
-        return waitForCallback
-            ? await callback
+        if (!waitForCallback)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await callback
                 .TaskWrapper.Task.WithTimeout(options?.Timeout ?? Connection.ProtocolTimeout)
-                .ConfigureAwait(false)
-            : null;
+                .ConfigureAwait(false);
+        }
+        catch (MessageException ex) when (ex.Message.Contains("Session with given id not found"))
+        {
+            Close("Session with given id not found");
+            throw new TargetClosedException(
+                $"Protocol error ({method}): Session with given id not found.",
+                ex
+            );
+        }
     }
 
     /// <inheritdoc />
@@ -210,8 +224,6 @@ public class CdpCDPSession : CDPSession
 
         return result;
     }
-
-    internal int GetMessageId() => Interlocked.Increment(ref _lastId);
 
     internal IEnumerable<MessageTask> GetPendingMessages() => _callbacks.Values;
 
