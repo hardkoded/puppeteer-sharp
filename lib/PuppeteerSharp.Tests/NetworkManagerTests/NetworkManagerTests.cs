@@ -19,6 +19,9 @@ namespace PuppeteerSharp.Tests.NetworkManagerTests;
 
 public class NetworkManagerTests : PuppeteerPageBaseTest
 {
+    private const string PausedUrl = "http://localhost:8907/empty.html";
+    private const string PausedRequestId = "interception-job-1.0";
+    private const string PausedNetworkId = "network-request-1";
     private const string FontUrl = "https://example.com/fonts/font.woff2";
     private const string RestartNetworkId = "3C6E9E2A5D1B4F3F5E8C0B1A2D3E4F50";
     private const string RestartFrameId = "84AC261A351B86932B775B76D1DD79F8";
@@ -1933,6 +1936,208 @@ public class NetworkManagerTests : PuppeteerPageBaseTest
         Assert.That(responses.Select(r => (int)r.Status), Is.EqualTo(new[] { 301, 307, 200 }));
         Assert.That(requests[2].RedirectChain, Is.EqualTo(new[] { requests[0], requests[1] }));
     }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager Fetch.requestPaused without user request interception",
+            "should continue paused requests when credentials are configured"
+        )
+    ]
+    public async Task ShouldContinuePausedRequestsWhenCredentialsAreConfigured()
+    {
+        var client = new RecordingCdpSession();
+
+        using var loggerFactory = new LoggerFactory();
+        var manager = CreateNetworkManager(loggerFactory);
+
+        await manager.AddClientAsync(client);
+        await manager.AuthenticateAsync(new Credentials { Username = "user", Password = "pass" });
+        client.Sent.Clear();
+
+        var requests = new List<IRequest>();
+        manager.Request += (_, e) => requests.Add(e.Request);
+
+        client.Emit("Network.requestWillBeSent", PausedRequestWillBeSent());
+        client.Emit("Fetch.requestPaused", PausedRequestPaused());
+
+        Assert.That(requests, Has.Count.EqualTo(1));
+        Assert.That(requests[0].Url, Is.EqualTo(PausedUrl));
+        Assert.That(
+            client
+                .Sent.Where(c => c.Method == "Fetch.continueRequest")
+                .Select(c => ((FetchContinueRequestRequest)c.Args).RequestId),
+            Is.EqualTo(new[] { PausedRequestId })
+        );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager Fetch.requestPaused without user request interception",
+            "should not continue paused requests enabled outside Puppeteer"
+        )
+    ]
+    public async Task ShouldNotContinuePausedRequestsEnabledOutsidePuppeteer()
+    {
+        var client = new RecordingCdpSession();
+
+        using var loggerFactory = new LoggerFactory();
+        var manager = CreateNetworkManager(loggerFactory);
+
+        await manager.AddClientAsync(client);
+        client.Sent.Clear();
+
+        var requests = new List<IRequest>();
+        manager.Request += (_, e) => requests.Add(e.Request);
+
+        client.Emit("Network.requestWillBeSent", PausedRequestWillBeSent());
+        client.Emit("Fetch.requestPaused", PausedRequestPaused());
+
+        Assert.That(requests, Has.Count.EqualTo(1));
+        Assert.That(
+            client
+                .Sent.Where(c => c.Method == "Fetch.continueRequest")
+                .Select(c => ((FetchContinueRequestRequest)c.Args).RequestId),
+            Is.Empty
+        );
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager Fetch.requestPaused without user request interception",
+            "should emit the buffered request when interception is disabled while it is in flight"
+        )
+    ]
+    public async Task ShouldEmitTheBufferedRequestWhenInterceptionIsDisabledWhileItIsInFlight()
+    {
+        var client = new RecordingCdpSession();
+
+        using var loggerFactory = new LoggerFactory();
+        var manager = CreateNetworkManager(loggerFactory);
+
+        await manager.AddClientAsync(client);
+        await manager.SetRequestInterceptionAsync(true);
+
+        var requests = new List<IRequest>();
+        manager.Request += (_, e) => requests.Add(e.Request);
+        var responses = new List<IResponse>();
+        manager.Response += (_, e) => responses.Add(e.Response);
+        var finished = new List<IRequest>();
+        manager.RequestFinished += (_, e) => finished.Add(e.Request);
+
+        client.Emit("Network.requestWillBeSent", PausedRequestWillBeSent());
+        Assert.That(requests, Is.Empty);
+
+        await manager.SetRequestInterceptionAsync(false);
+        client.Sent.Clear();
+
+        client.Emit("Fetch.requestPaused", PausedRequestPaused());
+        Assert.That(requests, Has.Count.EqualTo(1));
+        Assert.That(requests[0].Url, Is.EqualTo(PausedUrl));
+        Assert.That(manager.NumRequestsInProgress, Is.EqualTo(1));
+        Assert.That(
+            client
+                .Sent.Where(c => c.Method == "Fetch.continueRequest")
+                .Select(c => ((FetchContinueRequestRequest)c.Args).RequestId),
+            Is.Empty
+        );
+
+        client.Emit(
+            "Network.responseReceived",
+            new ResponseReceivedResponse
+            {
+                RequestId = PausedNetworkId,
+                Response = new ResponsePayload
+                {
+                    Url = PausedUrl,
+                    Status = HttpStatusCode.OK,
+                    StatusText = "OK",
+                    Headers = new Dictionary<string, string>(),
+                },
+            }
+        );
+        client.Emit(
+            "Network.loadingFinished",
+            new LoadingFinishedEventResponse { RequestId = PausedNetworkId }
+        );
+
+        Assert.That(responses, Has.Count.EqualTo(1));
+        Assert.That(finished, Has.Count.EqualTo(1));
+        Assert.That(manager.NumRequestsInProgress, Is.Zero);
+    }
+
+    [
+        Test,
+        PuppeteerTest(
+            "NetworkManager.test.ts",
+            "NetworkManager Fetch.requestPaused without user request interception",
+            "should continue and emit the buffered request when authentication stays on"
+        )
+    ]
+    public async Task ShouldContinueAndEmitTheBufferedRequestWhenAuthenticationStaysOn()
+    {
+        var client = new RecordingCdpSession();
+
+        using var loggerFactory = new LoggerFactory();
+        var manager = CreateNetworkManager(loggerFactory);
+
+        await manager.AddClientAsync(client);
+        await manager.AuthenticateAsync(new Credentials { Username = "user", Password = "pass" });
+        await manager.SetRequestInterceptionAsync(true);
+
+        var requests = new List<IRequest>();
+        manager.Request += (_, e) => requests.Add(e.Request);
+
+        client.Emit("Network.requestWillBeSent", PausedRequestWillBeSent());
+        await manager.SetRequestInterceptionAsync(false);
+        client.Sent.Clear();
+
+        client.Emit("Fetch.requestPaused", PausedRequestPaused());
+
+        Assert.That(requests, Has.Count.EqualTo(1));
+        Assert.That(requests[0].Url, Is.EqualTo(PausedUrl));
+        Assert.That(
+            client.Sent.Select(c => (c.Method, ((FetchContinueRequestRequest)c.Args).RequestId)),
+            Is.EqualTo(new[] { ("Fetch.continueRequest", PausedRequestId) })
+        );
+    }
+
+    private static RequestWillBeSentResponse PausedRequestWillBeSent() =>
+        new()
+        {
+            RequestId = PausedNetworkId,
+            LoaderId = "loader-1",
+            Request = new Request
+            {
+                Url = PausedUrl,
+                Method = HttpMethod.Get,
+                Headers = new Dictionary<string, string>(),
+            },
+            Initiator = new Initiator { Type = InitiatorType.Other },
+            RedirectHasExtraInfo = false,
+            Type = ResourceType.Document,
+            FrameId = "frame-1",
+        };
+
+    private static FetchRequestPausedResponse PausedRequestPaused() =>
+        new()
+        {
+            RequestId = PausedRequestId,
+            Request = new Request
+            {
+                Url = PausedUrl,
+                Method = HttpMethod.Get,
+                Headers = new Dictionary<string, string>(),
+            },
+            FrameId = "frame-1",
+            ResourceType = ResourceType.Document,
+            NetworkId = PausedNetworkId,
+        };
 
     private static async Task<(
         NetworkManager Manager,
