@@ -254,6 +254,34 @@ namespace PuppeteerSharp.Tests.WaitTaskTests
             PuppeteerTest(
                 "waittask.spec",
                 "waittask specs Frame.waitForFunction",
+                "should poll on mutation of a text node"
+            )
+        ]
+        public async Task ShouldPollOnMutationOfATextNode()
+        {
+            await Page.SetContentAsync("<div>pending</div>");
+            var startedPolling = _pollerInterceptor?.WaitForStartPollingAsync();
+            var watchdog = Page.WaitForFunctionAsync(
+                "() => document.querySelector('div').textContent === 'done'",
+                new WaitForFunctionOptions { Polling = WaitForFunctionPollingOption.Mutation }
+            );
+            if (startedPolling != null)
+            {
+                await startedPolling;
+            }
+
+            Assert.That(await Task.WhenAny(watchdog, Task.Delay(40)), Is.Not.SameAs(watchdog));
+            await Page.EvaluateFunctionAsync(
+                "() => { document.querySelector('div').firstChild.nodeValue = 'done'; }"
+            );
+            await watchdog;
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "waittask.spec",
+                "waittask specs Frame.waitForFunction",
                 "should poll on raf"
             )
         ]
