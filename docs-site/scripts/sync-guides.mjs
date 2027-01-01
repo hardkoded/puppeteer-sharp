@@ -21,6 +21,7 @@ const groups = [
             ["ChromeExtension.md", "How to test a Chrome Extension"],
             ["Page.WaitForFunctionAsync.md", "How to wait for a javascript expression to be true"],
             ["Page.Request.md", "How to log network requests"],
+            ["Files.md", "How to upload files"],
             ["DownloadFetcher.Download.md", "How to download an specific browser"],
             ["AOT.md", "Using PuppeteerSharp with AOT compilation"],
         ],

@@ -43,6 +43,10 @@
         "slug": "docs/Page.Request"
       },
       {
+        "label": "How to upload files",
+        "slug": "docs/Files"
+      },
+      {
         "label": "How to download an specific browser",
         "slug": "docs/DownloadFetcher.Download"
       },
