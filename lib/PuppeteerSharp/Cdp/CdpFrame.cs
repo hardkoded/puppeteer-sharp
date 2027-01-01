@@ -77,6 +77,13 @@ public class CdpFrame : Frame
 
     internal override Accessibility Accessibility { get; }
 
+    /// <summary>
+    /// Gets the registrable domain of the frame's URL, for example, <c>example.co.uk</c> for
+    /// <c>https://www.example.co.uk</c>. Empty if there is none, for example, for
+    /// <c>localhost</c> and IP addresses.
+    /// </summary>
+    internal string RegistrableDomain { get; private set; } = string.Empty;
+
     internal CdpPage CdpPage => Page as CdpPage;
 
     internal ConcurrentDictionary<string, IsolatedWorld> ExtensionWorlds { get; } = new();
@@ -397,6 +404,12 @@ public class CdpFrame : Frame
                     )
             )
             .ConfigureAwait(false);
+    }
+
+    internal override void Navigated(FramePayload framePayload)
+    {
+        base.Navigated(framePayload);
+        RegistrableDomain = framePayload.DomainAndRegistry ?? string.Empty;
     }
 
     internal void UpdateClient(CDPSession client)
