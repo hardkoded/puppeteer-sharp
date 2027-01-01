@@ -608,7 +608,7 @@ namespace PuppeteerSharp
             LifecycleEvent?.Invoke(this, EventArgs.Empty);
         }
 
-        internal void Navigated(FramePayload framePayload)
+        internal virtual void Navigated(FramePayload framePayload)
         {
             Name = framePayload.Name ?? string.Empty;
             Url = framePayload.Url + framePayload.UrlFragment;

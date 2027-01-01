@@ -304,6 +304,7 @@ public class CdpPage : Page
         }
 
         var pageURL = Url;
+        var pageDomain = ((CdpFrame)MainFrame).RegistrableDomain;
         foreach (var cookie in cookies)
         {
             if (
@@ -321,7 +322,11 @@ public class CdpPage : Page
             if (pageURL.StartsWith("http", StringComparison.Ordinal) && cookie.PartitionKey == null)
             {
                 var url = new Uri(pageURL);
-                var topLevelSite = $"{url.Scheme}://{url.Host}";
+
+                // Delete also cookies from the page's partition. Its key is a site, so
+                // it does not include subdomains.
+                var host = string.IsNullOrEmpty(pageDomain) ? url.Host : pageDomain;
+                var topLevelSite = $"{url.Scheme}://{host}";
 
                 await PrimaryTargetClient
                     .SendAsync(

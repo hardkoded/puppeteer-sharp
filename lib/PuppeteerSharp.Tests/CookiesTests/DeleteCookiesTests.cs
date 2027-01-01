@@ -294,5 +294,52 @@ namespace PuppeteerSharp.Tests.CookiesTests
             await Page.DeleteCookieAsync(new CookieParam { Name = "partitionCookie" });
             Assert.That(await Page.GetCookiesAsync(), Is.Empty);
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "cookies.spec",
+                "Cookie specs Page.deleteCookie",
+                "should delete cookie from the page partition on a subdomain"
+            )
+        ]
+        public async Task ShouldDeleteCookieFromThePagePartitionOnASubdomain()
+        {
+            await Page.SetRequestInterceptionAsync(true);
+            Page.Request += async (_, e) =>
+            {
+                await e.Request.RespondAsync(
+                    new ResponseData
+                    {
+                        Status = System.Net.HttpStatusCode.OK,
+                        ContentType = "text/html",
+                        Body = "<!DOCTYPE html>",
+                    }
+                );
+            };
+            foreach (
+                var (url, site) in new[]
+                {
+                    ("https://www.example.com/", "https://example.com"),
+                    ("https://a.b.example.co.uk/", "https://example.co.uk"),
+                }
+            )
+            {
+                await Page.GoToAsync(url);
+                await Page.SetCookieAsync(
+                    new CookieParam
+                    {
+                        Url = url,
+                        Name = "partitionCookie",
+                        Value = "partition",
+                        Secure = true,
+                        PartitionKey = new CookiePartitionKey { SourceOrigin = site },
+                    }
+                );
+                Assert.That(await Page.GetCookiesAsync(), Has.Exactly(1).Items);
+                await Page.DeleteCookieAsync(new CookieParam { Name = "partitionCookie" });
+                Assert.That(await Page.GetCookiesAsync(), Is.Empty);
+            }
+        }
     }
 }

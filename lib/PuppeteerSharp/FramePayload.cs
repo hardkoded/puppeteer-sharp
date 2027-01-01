@@ -13,5 +13,7 @@ namespace PuppeteerSharp
         public string Url { get; set; }
 
         public string UrlFragment { get; set; }
+
+        public string DomainAndRegistry { get; set; }
     }
 }
