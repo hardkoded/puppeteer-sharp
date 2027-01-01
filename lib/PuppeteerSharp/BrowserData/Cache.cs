@@ -204,15 +204,11 @@ namespace PuppeteerSharp.BrowserData
                             return null;
                         }
 
-                        var platformEnum = EnumHelper.Parse<Platform>(
-                            result.Value.Platform,
-                            ignoreCase: true
-                        );
                         return new InstalledBrowser(
                             this,
                             browserEnum,
                             result.Value.BuildId,
-                            platformEnum
+                            result.Value.Platform
                         );
                     })
                     .Where(item => item != null);
@@ -312,17 +308,25 @@ namespace PuppeteerSharp.BrowserData
                 _ => throw new NotSupportedException(),
             };
 
-        private (string Platform, string BuildId)? ParseFolderPath(DirectoryInfo directory)
+        private static (Platform Platform, string BuildId)? ParseFolderPath(DirectoryInfo directory)
         {
             var name = directory.Name;
-            var splits = name.Split('-');
-
-            if (splits.Length != 2)
+            foreach (var platform in EnumHelper.GetValues<Platform>())
             {
-                return null;
+                var prefix = $"{platform}-";
+                if (
+                    platform == Platform.Unknown
+                    || !name.StartsWith(prefix, StringComparison.Ordinal)
+                )
+                {
+                    continue;
+                }
+
+                var buildId = name.Substring(prefix.Length);
+                return buildId.Length == 0 ? null : (platform, buildId);
             }
 
-            return (splits[0], splits[1]);
+            return null;
         }
 
         private sealed class VersionComparer(SupportedBrowser browser) : IComparer<string>

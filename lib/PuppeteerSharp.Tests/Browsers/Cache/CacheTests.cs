@@ -82,6 +82,30 @@ namespace PuppeteerSharp.Tests.Browsers.Cache
         }
 
         [Test]
+        public void ListsTheFullBuildIdWhenItContainsHyphens()
+        {
+            const string buildId = "123.0.0-beta-2";
+            var dir = _cache.GetInstallationDir(SupportedBrowser.Chrome, Platform.Linux, buildId);
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(
+                Path.Combine(_cache.GetBrowserRoot(SupportedBrowser.Chrome), ".install-tmp-ab12cd")
+            );
+
+            var installed = _cache.GetInstalledBrowsers().ToList();
+            Assert.That(installed, Has.Count.EqualTo(1));
+            Assert.That(installed[0].BuildId, Is.EqualTo(buildId));
+            Assert.That(installed[0].Platform, Is.EqualTo(Platform.Linux));
+            Assert.That(
+                _cache.GetInstallationDir(
+                    installed[0].Browser,
+                    installed[0].Platform,
+                    installed[0].BuildId
+                ),
+                Is.EqualTo(dir)
+            );
+        }
+
+        [Test]
         public void ResolvesLatest()
         {
             _cache.WriteMetadata(
