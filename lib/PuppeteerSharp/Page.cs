@@ -354,14 +354,21 @@ namespace PuppeteerSharp
             );
 
         /// <inheritdoc/>
-        public Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
-            MainFrame.EvaluateExpressionHandleAsync(script);
+        public Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return MainFrame.EvaluateExpressionHandleAsync(script);
+        }
 
         /// <inheritdoc/>
         public Task<IJSHandle> EvaluateFunctionHandleAsync(
             string pageFunction,
             params object[] args
-        ) => MainFrame.EvaluateFunctionHandleAsync(pageFunction, args);
+        )
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
+            return MainFrame.EvaluateFunctionHandleAsync(pageFunction, args);
+        }
 
         /// <inheritdoc/>
         public abstract Task<NewDocumentScriptEvaluation> EvaluateFunctionOnNewDocumentAsync(
@@ -952,20 +959,32 @@ namespace PuppeteerSharp
             MainFrame.TypeAsync(selector, text, options);
 
         /// <inheritdoc/>
-        public Task EvaluateExpressionAsync(string script) =>
-            MainFrame.EvaluateExpressionAsync(script);
+        public Task EvaluateExpressionAsync(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return MainFrame.EvaluateExpressionAsync(script);
+        }
 
         /// <inheritdoc/>
-        public Task<T> EvaluateExpressionAsync<T>(string script) =>
-            MainFrame.EvaluateExpressionAsync<T>(script);
+        public Task<T> EvaluateExpressionAsync<T>(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return MainFrame.EvaluateExpressionAsync<T>(script);
+        }
 
         /// <inheritdoc/>
-        public Task EvaluateFunctionAsync(string script, params object[] args) =>
-            MainFrame.EvaluateFunctionAsync(script, args);
+        public Task EvaluateFunctionAsync(string script, params object[] args)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return MainFrame.EvaluateFunctionAsync(script, args);
+        }
 
         /// <inheritdoc/>
-        public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args) =>
-            MainFrame.EvaluateFunctionAsync<T>(script, args);
+        public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return MainFrame.EvaluateFunctionAsync<T>(script, args);
+        }
 
         /// <inheritdoc/>
         public abstract Task SetUserAgentAsync(

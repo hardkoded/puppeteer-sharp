@@ -156,6 +156,7 @@ public class CdpWebWorker : WebWorker
     /// <inheritdoc/>
     public override async Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
     {
+        using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
         await _workerScriptLoaded.Task.ConfigureAwait(false);
         return await base.EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
     }
@@ -163,6 +164,7 @@ public class CdpWebWorker : WebWorker
     /// <inheritdoc/>
     public override async Task EvaluateFunctionAsync(string script, params object[] args)
     {
+        using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
         await _workerScriptLoaded.Task.ConfigureAwait(false);
         await base.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
     }
@@ -170,6 +172,7 @@ public class CdpWebWorker : WebWorker
     /// <inheritdoc/>
     public override async Task<T> EvaluateExpressionAsync<T>(string script)
     {
+        using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
         await _workerScriptLoaded.Task.ConfigureAwait(false);
         return await base.EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
     }
@@ -177,6 +180,7 @@ public class CdpWebWorker : WebWorker
     /// <inheritdoc/>
     public override async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
     {
+        using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
         await _workerScriptLoaded.Task.ConfigureAwait(false);
         return await base.EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
     }

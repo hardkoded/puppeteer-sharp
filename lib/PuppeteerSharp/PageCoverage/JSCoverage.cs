@@ -248,6 +248,7 @@ namespace PuppeteerSharp.PageCoverage
         {
             if (
                 scriptParseResponse.Url == ExecutionContext.EvaluationScriptUrl
+                || PuppeteerUrl.IsPuppeteerUrl(scriptParseResponse.Url)
                 || (string.IsNullOrEmpty(scriptParseResponse.Url) && !_reportAnonymousScripts)
             )
             {

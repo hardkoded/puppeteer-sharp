@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -22,6 +23,23 @@ namespace PuppeteerSharp.Tests.StackTraceTests
             });
 
             Assert.That(exception.Message, Does.Contain("Test"));
+
+            Assert.That(
+                ParseStackTrace(GetStack(exception))
+                    .Split(["\n    at "], StringSplitOptions.None)
+                    .Take(2),
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Error: Test",
+                        CallSiteFrame(
+                            "EvaluateFunctionAsync",
+                            "EvaluateFunctionAsync",
+                            "ShouldWork"
+                        ),
+                    }
+                )
+            );
         }
 
         [Test, PuppeteerTest("stacktrace.spec", "Stack trace", "should work with handles")]
@@ -37,6 +55,23 @@ namespace PuppeteerSharp.Tests.StackTraceTests
             });
 
             Assert.That(exception.Message, Does.Contain("Test"));
+
+            Assert.That(
+                ParseStackTrace(GetStack(exception))
+                    .Split(["\n    at "], StringSplitOptions.None)
+                    .Take(2),
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Error: Test",
+                        CallSiteFrame(
+                            "EvaluateFunctionHandleAsync",
+                            "EvaluateFunctionHandleAsync",
+                            "ShouldWorkWithHandles"
+                        ),
+                    }
+                )
+            );
         }
 
         [
@@ -67,6 +102,28 @@ namespace PuppeteerSharp.Tests.StackTraceTests
             });
 
             Assert.That(exception.Message, Does.Contain("Test"));
+
+            Assert.That(
+                ParseStackTrace(GetStack(exception))
+                    .Split(["\n    at "], StringSplitOptions.None)
+                    .Take(3),
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Error: Test",
+                        CallSiteFrame(
+                            "EvaluateFunctionHandleAsync",
+                            "EvaluateFunctionHandleAsync",
+                            "ShouldWorkWithContiguousEvaluation"
+                        ),
+                        CallSiteFrame(
+                            "EvaluateFunctionAsync",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithContiguousEvaluation"
+                        ),
+                    }
+                )
+            );
         }
 
         [
@@ -101,6 +158,43 @@ namespace PuppeteerSharp.Tests.StackTraceTests
             });
 
             Assert.That(exception.Message, Does.Contain("Test"));
+
+            Assert.That(
+                ParseStackTrace(GetStack(exception))
+                    .Split(["\n    at "], StringSplitOptions.None)
+                    .Take(6),
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Error: Test",
+                        CallSiteFrame(
+                            "a",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithNestedFunctionCalls"
+                        ),
+                        CallSiteFrame(
+                            "b",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithNestedFunctionCalls"
+                        ),
+                        CallSiteFrame(
+                            "c",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithNestedFunctionCalls"
+                        ),
+                        CallSiteFrame(
+                            "d",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithNestedFunctionCalls"
+                        ),
+                        CallSiteFrame(
+                            "EvaluateFunctionAsync",
+                            "EvaluateFunctionAsync",
+                            "ShouldWorkWithNestedFunctionCalls"
+                        ),
+                    }
+                )
+            );
         }
 
         [
@@ -212,12 +306,17 @@ namespace PuppeteerSharp.Tests.StackTraceTests
                 );
             });
 
-            var lines = Regex
-                .Replace(GetStack(exception), @"error\.html:\d+:\d+", "error.html:<line>:<col>")
+            var lines = ParseStackTrace(
+                    Regex.Replace(
+                        GetStack(exception),
+                        @"error\.html:\d+:\d+",
+                        "error.html:<line>:<col>"
+                    )
+                )
                 .Split(["\n    at "], StringSplitOptions.None);
 
             Assert.That(
-                lines.Take(4),
+                lines.Take(5),
                 Is.EqualTo(
                     new[]
                     {
@@ -225,13 +324,13 @@ namespace PuppeteerSharp.Tests.StackTraceTests
                         $"c ({TestConstants.ServerUrl}/error.html:<line>:<col>)",
                         $"b ({TestConstants.ServerUrl}/error.html:<line>:<col>)",
                         $"a ({TestConstants.ServerUrl}/error.html:<line>:<col>)",
+                        CallSiteFrame(
+                            "EvaluateFunctionAsync",
+                            "EvaluateFunctionAsync",
+                            "ShouldListFunctionsOfThePageInCallOrder"
+                        ),
                     }
                 )
-            );
-            // The evaluation script frame. Its URL does not name the call site, as upstream's does.
-            Assert.That(
-                lines[4],
-                Does.Contain(ExecutionContext.EvaluationScriptUrl).Or.Contain("pptr:internal")
             );
         }
 
@@ -259,7 +358,7 @@ namespace PuppeteerSharp.Tests.StackTraceTests
         ]
         public void ShouldWorkWithALongNodeJsStack()
         {
-            // .NET callers add no lines to the message, however deep the call is.
+            // The frames of the .NET callers add no lines to the message, however deep the call is.
             Task EvaluateAsync(int depth) =>
                 depth > 0
                     ? EvaluateAsync(depth - 1)
@@ -280,14 +379,25 @@ namespace PuppeteerSharp.Tests.StackTraceTests
             Assert.That(
                 GetStack(exception)
                     .Split(["\n    at "], StringSplitOptions.None)
-                    .Take(3)
+                    .Take(4)
                     .Select(line => line.Split([" ("], StringSplitOptions.None)[0]),
-                Is.EqualTo(new[] { "Error: Test", "a", "b" })
+                Is.EqualTo(new[] { "Error: Test", "a", "b", "EvaluateFunctionAsync" })
             );
         }
 
         // The counterpart of upstream's error.stack. Only CDP adds a prefix to the message.
         private static string GetStack(EvaluationFailedException exception) =>
             exception.Message.Replace("Evaluation failed: ", string.Empty);
+
+        private static string ParseStackTrace(string stack, [CallerFilePath] string filename = null)
+        {
+            stack = stack.Replace(filename, "<filename>");
+            stack = Regex.Replace(stack, @"<filename>:(\d+):(\d+)", "<filename>:<line>:<col>");
+            return Regex.Replace(stack, @"<anonymous>:(\d+):(\d+)", "<anonymous>:<line>:<col>");
+        }
+
+        // A frame of a script passed to the api method by the test method.
+        private static string CallSiteFrame(string functionName, string api, string test) =>
+            $"{functionName} ({api} at {typeof(StackTraceTests).FullName}.{test} (<filename>:<line>:<col>), <anonymous>:<line>:<col>)";
     }
 }

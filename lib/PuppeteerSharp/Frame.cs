@@ -97,6 +97,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task EvaluateExpressionAsync(string script)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             ThrowIfDetached();
             await MainRealm.EvaluateExpressionAsync(script).ConfigureAwait(false);
         }
@@ -104,6 +105,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<T> EvaluateExpressionAsync<T>(string script)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             ThrowIfDetached();
             return await MainRealm.EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
         }
@@ -111,6 +113,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task EvaluateFunctionAsync(string script, params object[] args)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             ThrowIfDetached();
             await MainRealm.EvaluateFunctionAsync(script, args).ConfigureAwait(false);
         }
@@ -118,6 +121,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             ThrowIfDetached();
             return await MainRealm.EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
         }
@@ -125,6 +129,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             ThrowIfDetached();
             return await MainRealm.EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
         }
@@ -135,6 +140,7 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(function);
             ThrowIfDetached();
             return await MainRealm
                 .EvaluateFunctionHandleAsync(function, args)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp;
 using PuppeteerSharp.Cdp.Messaging;
+using PuppeteerSharp.Helpers;
 
 namespace PuppeteerSharp
 {
@@ -41,6 +42,8 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
+
             if (elementHandleTask == null)
             {
                 throw new ArgumentNullException(nameof(elementHandleTask));
@@ -72,6 +75,8 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
+
             if (elementHandle == null)
             {
                 throw new SelectorException("Error: failed to find element matching selector");
@@ -111,6 +116,8 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
+
             if (arrayHandleTask == null)
             {
                 throw new ArgumentNullException(nameof(arrayHandleTask));
@@ -135,6 +142,8 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
+
             if (arrayHandle == null)
             {
                 throw new ArgumentNullException(nameof(arrayHandle));

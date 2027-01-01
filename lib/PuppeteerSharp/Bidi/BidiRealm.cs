@@ -315,7 +315,9 @@ internal class BidiRealm(Core.Realm realm, TimeoutSettings timeoutSettings, ILog
     )
     {
         ThrowIfDetached();
-        var sourceUrlComment = ExecutionUtils.GetSourceUrlComment();
+        var sourceUrlComment = ExecutionUtils.GetSourceUrlComment(
+            PuppeteerUrl.GetSourcePuppeteerUrlIfAvailable(script)?.ToString()
+        );
         var resultOwnership = returnByValue ? ResultOwnership.None : ResultOwnership.Root;
 
         var serializationOptions = new SerializationOptions();

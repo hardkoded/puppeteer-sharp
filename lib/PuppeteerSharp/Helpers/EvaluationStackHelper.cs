@@ -20,11 +20,23 @@ internal static class EvaluationStackHelper
             .Take(StackTraceLimit)
             .Select(frame =>
             {
+                // The protocols report 0-based positions.
+                var position = $"{frame.LineNumber + 1}:{frame.ColumnNumber + 1}";
+
+                if (PuppeteerUrl.IsPuppeteerUrl(frame.URL) && frame.URL != PuppeteerUrl.InternalUrl)
+                {
+                    var url = PuppeteerUrl.Parse(frame.URL);
+                    var name = string.IsNullOrEmpty(frame.FunctionName)
+                        ? url.FunctionName
+                        : frame.FunctionName;
+
+                    return $"    at {name} ({url.FunctionName} at {url.SiteString}, <anonymous>:{position})";
+                }
+
                 var functionName = string.IsNullOrEmpty(frame.FunctionName)
                     ? "<anonymous>"
                     : frame.FunctionName;
 
-                // The protocols report 0-based positions.
-                return $"    at {functionName} ({frame.URL}:{frame.LineNumber + 1}:{frame.ColumnNumber + 1})";
+                return $"    at {functionName} ({frame.URL}:{position})";
             });
 }

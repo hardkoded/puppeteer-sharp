@@ -20,12 +20,12 @@
 //  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //  * SOFTWARE.
 
+using PuppeteerSharp.Helpers;
+
 namespace PuppeteerSharp;
 
 internal class ExecutionUtils
 {
-    public const string InternalUrl = "pptr:internal";
-
     public static string GetSourceUrlComment(string url = null) =>
-        $"//# sourceURL={url ?? InternalUrl}";
+        $"//# sourceURL={url ?? PuppeteerUrl.InternalUrl}";
 }

@@ -35,7 +35,9 @@ CSharpier owns formatting. Run `dotnet csharpier format .` from the repo root be
 
 When porting upstream TypeScript/Puppeteer changes to PuppeteerSharp (.NET), translate API naming conventions: camelCase → PascalCase, Promise<T> → Task<T>, interfaces prefixed with I, events use C# event patterns. Use `ReloadOptions`-style single parameter objects rather than creating redundant overloads.
 
-Upstream's `error.stack` of an evaluation error is the `Message` of `EvaluationFailedException`: keep the JavaScript frames in it. Upstream's `error.message` of a `pageerror` is `PageErrorEventArgs.Message`: it has no frames, which are in `StackTrace`. There is no `PuppeteerURL`, so evaluation frames do not name the .NET call site.
+Upstream's `error.stack` of an evaluation error is the `Message` of `EvaluationFailedException`: keep the JavaScript frames in it. Upstream's `error.message` of a `pageerror` is `PageErrorEventArgs.Message`: it has no frames, which are in `StackTrace`.
+
+Upstream's `PuppeteerURL` is `Helpers/PuppeteerUrl.cs`. Upstream attaches the call site to the function object; here a script is a string, so every public evaluation method calls `PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script)` before its first `await`, while the caller is still on the stack. A new public evaluation method does the same, and its name must contain `Evaluate`. Upstream's `evaluate` in a frame is the .NET method name, such as `EvaluateFunctionAsync`. A changed `ExecutionContext.EvaluationScriptUrl` turns the call sites off.
 
 ### AbortSignal maps to CancellationToken
 
