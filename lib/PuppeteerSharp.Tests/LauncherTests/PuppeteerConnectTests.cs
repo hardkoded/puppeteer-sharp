@@ -244,6 +244,34 @@ namespace PuppeteerSharp.Tests.LauncherTests
         [
             Test,
             PuppeteerTest(
+                "BrowserConnector.test",
+                "BrowserConnector _connectToBrowser",
+                "closes only its own transport when initialization fails"
+            )
+        ]
+        public void ShouldCloseOnlyItsOwnTransportWhenInitializationFails()
+        {
+            var error = new InvalidOperationException("Failed to send the first command");
+            using var transport = new FailingSendTransport(error);
+
+            var exception = Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.ConnectAsync(
+                    new ConnectOptions
+                    {
+                        BrowserWSEndpoint = "ws://localhost:1234",
+                        TransportFactory = (_, _, _) =>
+                            Task.FromResult<IConnectionTransport>(transport),
+                    },
+                    TestConstants.LoggerFactory
+                )
+            );
+            Assert.That(exception.InnerException, Is.SameAs(error));
+            Assert.That(transport.DisposeCount, Is.EqualTo(1));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
                 "BrowserConnector.test.ts",
                 "BrowserConnector getWSEndpoint via browserURL",
                 "rewrites browser URLs to the version endpoint"
@@ -512,6 +540,31 @@ namespace PuppeteerSharp.Tests.LauncherTests
             {
                 Assert.That(customTransportCreated, Is.True);
             }
+        }
+
+        private sealed class FailingSendTransport(Exception error) : IConnectionTransport
+        {
+            public event EventHandler<TransportClosedEventArgs> Closed
+            {
+                add { }
+                remove { }
+            }
+
+            public event EventHandler<MessageReceivedEventArgs> MessageReceived
+            {
+                add { }
+                remove { }
+            }
+
+            public int DisposeCount { get; private set; }
+
+            public bool IsClosed => false;
+
+            public void StopReading() { }
+
+            public Task SendAsync(byte[] message) => throw error;
+
+            public void Dispose() => DisposeCount++;
         }
     }
 }
