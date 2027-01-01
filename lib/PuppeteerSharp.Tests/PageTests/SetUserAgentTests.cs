@@ -200,6 +200,39 @@ namespace PuppeteerSharp.Tests.PageTests
             Assert.That(await requestTask, Is.EqualTo("MockBrowser"));
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "page.spec",
+                "Page Page.setUserAgent",
+                "should not modify the provided userAgentMetadata"
+            )
+        ]
+        public async Task ShouldNotModifyTheProvidedUserAgentMetadata()
+        {
+            var userAgentMetadata = new UserAgentMetadata
+            {
+                Architecture = "Mock1",
+                Mobile = false,
+                Model = "Mockbook",
+                Platform = "MockOS",
+                PlatformVersion = "3.1",
+            };
+            await Page.SetUserAgentAsync(
+                new SetUserAgentOptions
+                {
+                    UserAgentMetadata = userAgentMetadata,
+                    Platform = "MockPlatform",
+                }
+            );
+
+            Assert.That(userAgentMetadata.Platform, Is.EqualTo("MockOS"));
+            Assert.That(
+                await Page.EvaluateFunctionAsync<string>("() => navigator.platform"),
+                Is.EqualTo("MockPlatform")
+            );
+        }
+
         [Test, PuppeteerTest("page.spec", "Page Page.setUserAgent", "should restore original")]
         public async Task ShouldRestoreOriginal()
         {
