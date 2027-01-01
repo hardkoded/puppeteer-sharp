@@ -36,12 +36,12 @@ Clip data.
 
 
 ```csharp
-public int Scale { get; set; }
+public decimal Scale { get; set; }
 ```
 
 
 Scale of the webpage rendering. Defaults to 1.
 
-**Value:** [int](https://learn.microsoft.com/dotnet/api/system.int32) — The scale.
+**Value:** [decimal](https://learn.microsoft.com/dotnet/api/system.decimal) — The scale.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/Media/Clip.cs#L13)
