@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using PuppeteerSharp.Helpers;
 
 namespace PuppeteerSharp
 {
@@ -124,8 +125,11 @@ namespace PuppeteerSharp
         /// </remarks>
         /// <seealso cref="ExecutionContext.EvaluateExpressionAsync(string)"/>
         /// <returns>Task which resolves to script return value.</returns>
-        public virtual async Task<T> EvaluateExpressionAsync<T>(string script) =>
-            await GetMainRealm().EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
+        public virtual async Task<T> EvaluateExpressionAsync<T>(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return await GetMainRealm().EvaluateExpressionAsync<T>(script).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Executes a function in browser context.
@@ -137,8 +141,11 @@ namespace PuppeteerSharp
         /// <see cref="IJSHandle"/> instances can be passed as arguments.
         /// </remarks>
         /// <returns>Task which resolves to script return value.</returns>
-        public virtual async Task EvaluateFunctionAsync(string script, params object[] args) =>
+        public virtual async Task EvaluateFunctionAsync(string script, params object[] args)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             await GetMainRealm().EvaluateFunctionAsync(script, args).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Executes a function in the context.
@@ -151,10 +158,13 @@ namespace PuppeteerSharp
         /// <see cref="IJSHandle"/> instances can be passed as arguments.
         /// </remarks>
         /// <returns>Task which resolves to script return value.</returns>
-        public virtual async Task<T> EvaluateFunctionAsync<T>(
-            string script,
-            params object[] args
-        ) => await GetMainRealm().EvaluateFunctionAsync<T>(script, args).ConfigureAwait(false);
+        public virtual async Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return await GetMainRealm()
+                .EvaluateFunctionAsync<T>(script, args)
+                .ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Executes a script in browser context.
@@ -165,8 +175,11 @@ namespace PuppeteerSharp
         /// </remarks>
         /// <returns>Task which resolves to script return value.</returns>
         /// <seealso cref="ExecutionContext.EvaluateExpressionHandleAsync(string)"/>
-        public virtual async Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
-            await GetMainRealm().EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
+        public virtual async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return await GetMainRealm().EvaluateExpressionHandleAsync(script).ConfigureAwait(false);
+        }
 
         /// <summary>
         /// Waits for the provided function, <paramref name="script"/>, to return a truthy value when

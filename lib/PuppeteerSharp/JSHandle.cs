@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 using PuppeteerSharp.Cdp.Messaging;
+using PuppeteerSharp.Helpers;
 
 namespace PuppeteerSharp
 {
@@ -82,12 +83,14 @@ namespace PuppeteerSharp
             params object[] args
         )
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(pageFunction);
             return Realm.EvaluateFunctionHandleAsync(pageFunction, [this, .. args]);
         }
 
         /// <inheritdoc/>
         public async Task<JsonElement?> EvaluateFunctionAsync(string script, params object[] args)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             var adoptedThis = await Realm.AdoptHandleAsync(this).ConfigureAwait(false);
             return await Realm
                 .EvaluateFunctionAsync<JsonElement?>(script, [adoptedThis, .. args])
@@ -97,6 +100,7 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
         {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
             return Realm.EvaluateFunctionAsync<T>(script, [this, .. args]);
         }
 

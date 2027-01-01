@@ -7,7 +7,6 @@ namespace PuppeteerSharp.Tests.UtilTests;
 
 public class GetEvaluationStackLinesTests
 {
-    // PuppeteerSharp has no PuppeteerURL, so upstream's pptr:evaluate frames are not part of this test.
     [
         Test,
         PuppeteerTest(
@@ -22,6 +21,8 @@ public class GetEvaluationStackLinesTests
             CreateCallFrame("inner", "http://localhost/app.js"),
             CreateCallFrame(string.Empty, "http://localhost/app.js"),
             CreateCallFrame("poll", "pptr:internal"),
+            CreateCallFrame("named", "pptr:evaluate;test.js%3A1%3A2"),
+            CreateCallFrame(string.Empty, "pptr:evaluate;test.js%3A1%3A2"),
         ]);
 
         Assert.That(
@@ -32,6 +33,8 @@ public class GetEvaluationStackLinesTests
                     "    at inner (http://localhost/app.js:1:7)",
                     "    at <anonymous> (http://localhost/app.js:1:7)",
                     "    at poll (pptr:internal:1:7)",
+                    "    at named (evaluate at test.js:1:2, <anonymous>:1:7)",
+                    "    at evaluate (evaluate at test.js:1:2, <anonymous>:1:7)",
                 }
             )
         );

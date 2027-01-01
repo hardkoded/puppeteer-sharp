@@ -19,6 +19,8 @@ namespace PuppeteerSharp
             IAsyncDisposable,
             IPuppeteerUtilWrapper
     {
+        private const string DefaultEvaluationScriptUrl = "__puppeteer_evaluation_script__";
+
 #if NETSTANDARD2_0
         private static readonly Regex _sourceUrlRegex = new(
             @"^[\040\t]*\/\/[@#] sourceURL=\s*\S*?\s*$",
@@ -26,7 +28,7 @@ namespace PuppeteerSharp
         );
 #endif
 
-        private static string _evaluationScriptUrl = "__puppeteer_evaluation_script__";
+        private static string _evaluationScriptUrl = DefaultEvaluationScriptUrl;
 
         private readonly TaskQueue _puppeteerUtilQueue = new();
         private IJSHandle _puppeteerUtil;
@@ -49,6 +51,11 @@ namespace PuppeteerSharp
         /// Gets or sets the URL used to identify evaluation scripts.
         /// This can be changed to avoid bot detection by services that look for known automation markers.
         /// </summary>
+        /// <remarks>
+        /// While it has its default value, the scripts passed to the evaluation methods are named
+        /// with a <c>pptr:</c> URL that holds the method and the .NET call site, which the page can
+        /// see in its stack traces. With any other value, every script has that value as its URL.
+        /// </remarks>
         public static string EvaluationScriptUrl
         {
             get => _evaluationScriptUrl;
@@ -57,6 +64,9 @@ namespace PuppeteerSharp
 
         /// <inheritdoc/>
         IFrame IExecutionContext.Frame => World?.Frame;
+
+        internal static bool IsDefaultEvaluationScriptUrl =>
+            EvaluationScriptUrl == DefaultEvaluationScriptUrl;
 
         internal int ContextId { get; }
 
@@ -78,31 +88,43 @@ namespace PuppeteerSharp
             EvaluateExpressionAsync<JsonElement?>(script);
 
         /// <inheritdoc/>
-        public Task<T> EvaluateExpressionAsync<T>(string script) =>
-            RemoteObjectTaskToObject<T>(EvaluateExpressionInternalAsync(true, script));
+        public Task<T> EvaluateExpressionAsync<T>(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return RemoteObjectTaskToObject<T>(EvaluateExpressionInternalAsync(true, script));
+        }
 
         /// <inheritdoc/>
-        public async Task<IJSHandle> EvaluateExpressionHandleAsync(string script) =>
-            CreateJSHandle(
+        public async Task<IJSHandle> EvaluateExpressionHandleAsync(string script)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return CreateJSHandle(
                 await EvaluateExpressionInternalAsync(false, script).ConfigureAwait(false)
             );
+        }
 
         /// <inheritdoc/>
         public async Task<IJSHandle> EvaluateFunctionHandleAsync(
             string script,
             params object[] args
-        ) =>
-            CreateJSHandle(
+        )
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return CreateJSHandle(
                 await EvaluateFunctionInternalAsync(false, script, args).ConfigureAwait(false)
             );
+        }
 
         /// <inheritdoc/>
         public Task<JsonElement?> EvaluateFunctionAsync(string script, params object[] args) =>
             EvaluateFunctionAsync<JsonElement?>(script, args);
 
         /// <inheritdoc/>
-        public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args) =>
-            RemoteObjectTaskToObject<T>(EvaluateFunctionInternalAsync(true, script, args));
+        public Task<T> EvaluateFunctionAsync<T>(string script, params object[] args)
+        {
+            using var sourceUrl = PuppeteerUrl.WithSourcePuppeteerUrlIfNone(script);
+            return RemoteObjectTaskToObject<T>(EvaluateFunctionInternalAsync(true, script, args));
+        }
 
         /// <inheritdoc />
         public async ValueTask DisposeAsync()
@@ -197,15 +219,39 @@ namespace PuppeteerSharp
         private static Regex GetSourceUrlRegex() => _sourceUrlRegex;
 #endif
 
+        private static string GetSourceUrl(string script) =>
+            PuppeteerUrl.GetSourcePuppeteerUrlIfAvailable(script)?.ToString()
+            ?? EvaluationScriptUrl;
+
         private static string GetExceptionMessage(EvaluateExceptionResponseDetails exceptionDetails)
         {
+            var message = exceptionDetails.Text;
+            var callFrames = exceptionDetails.StackTrace?.CallFrames;
+
             if (exceptionDetails.Exception != null)
             {
-                return exceptionDetails.Exception.Description ?? exceptionDetails.Exception.Value;
+                var description = exceptionDetails.Exception.Description;
+
+                if (description == null)
+                {
+                    return exceptionDetails.Exception.Value;
+                }
+
+                // As upstream, only a thrown primitive has no stack.
+                if (
+                    exceptionDetails.Exception.Subtype != RemoteObjectSubtype.Error
+                    && exceptionDetails.Exception.ObjectId == null
+                )
+                {
+                    return description;
+                }
+
+                // As upstream, the frames come from the call frames, which can name the call site.
+                message = description.Split(["\n    at "], StringSplitOptions.None)[0];
             }
 
             var stackLines = EvaluationStackHelper.GetEvaluationStackLines(
-                exceptionDetails.StackTrace?.CallFrames.Select(frame => new ConsoleMessageLocation
+                callFrames?.Select(frame => new ConsoleMessageLocation
                 {
                     URL = frame.Url,
                     LineNumber = frame.LineNumber,
@@ -214,7 +260,7 @@ namespace PuppeteerSharp
                 })
             );
 
-            return string.Join("\n", new[] { exceptionDetails.Text }.Concat(stackLines));
+            return string.Join("\n", new[] { message }.Concat(stackLines));
         }
 
         private void OnSessionDisconnected(object sender, EventArgs e)
@@ -265,7 +311,7 @@ namespace PuppeteerSharp
                 {
                     ["expression"] = GetSourceUrlRegex().IsMatch(script)
                         ? script
-                        : $"{script}\n//# sourceURL={EvaluationScriptUrl}",
+                        : $"{script}\n//# sourceURL={GetSourceUrl(script)}",
                     ["contextId"] = ContextId,
                     ["returnByValue"] = returnByValue,
                     ["awaitPromise"] = true,
@@ -282,7 +328,7 @@ namespace PuppeteerSharp
                     "Runtime.callFunctionOn",
                     new RuntimeCallFunctionOnRequest
                     {
-                        FunctionDeclaration = $"{script}\n//# sourceURL={EvaluationScriptUrl}\n",
+                        FunctionDeclaration = $"{script}\n//# sourceURL={GetSourceUrl(script)}\n",
                         ExecutionContextId = ContextId,
                         Arguments = await Task.WhenAll(args.Select(FormatArgumentAsync).ToArray())
                             .ConfigureAwait(false),
