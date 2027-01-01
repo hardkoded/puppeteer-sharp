@@ -1756,8 +1756,9 @@ public class CdpPage : Page
         {
             X = x,
             Y = y,
-            Width = Math.Min(clip.X + clip.Width, viewport.X + viewport.Width) - x,
-            Height = Math.Min(clip.Y + clip.Height, viewport.Y + viewport.Height) - y,
+            Width = Math.Max(Math.Min(clip.X + clip.Width, viewport.X + viewport.Width) - x, 0),
+            Height = Math.Max(Math.Min(clip.Y + clip.Height, viewport.Y + viewport.Height) - y, 0),
+            Scale = clip.Scale,
         };
     }
 
