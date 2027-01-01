@@ -211,6 +211,29 @@ namespace PuppeteerSharp.Tests.WaitTaskTests
             PuppeteerTest(
                 "waittask.spec",
                 "waittask specs Frame.waitForSelector",
+                "should work when the text of a node changes in place"
+            )
+        ]
+        public async Task ShouldWorkWhenTheTextOfANodeChangesInPlace()
+        {
+            await Page.SetContentAsync("<div>pending</div>");
+            var watchdog = Page.WaitForSelectorAsync("::-p-text(done)");
+            Assert.That(await Task.WhenAny(watchdog, Task.Delay(40)), Is.Not.SameAs(watchdog));
+            await Page.EvaluateFunctionAsync(
+                "() => { document.querySelector('div').firstChild.nodeValue = 'done'; }"
+            );
+            await using var element = await watchdog;
+            Assert.That(
+                await element.EvaluateFunctionAsync<string>("el => el.textContent"),
+                Is.EqualTo("done")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "waittask.spec",
+                "waittask specs Frame.waitForSelector",
                 "should work for selector with a pseudo class"
             )
         ]

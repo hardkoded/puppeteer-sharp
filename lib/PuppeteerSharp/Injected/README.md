@@ -13,4 +13,4 @@ npx esbuild src/injected/injected.ts --bundle --format=cjs --target=chrome125,fi
 
 The C# code calls the script's exports by name, so check the callers when an export changes.
 
-The current file was built from upstream commit `bc9321a`.
+The current file was built from upstream commit `6422f84`.
