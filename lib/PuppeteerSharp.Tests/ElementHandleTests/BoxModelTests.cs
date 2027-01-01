@@ -272,5 +272,64 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             Assert.That(box.Border[2].X, Is.EqualTo((5 + 10 + 30 + 20) * 2));
             Assert.That(box.Border[2].Y, Is.EqualTo((5 + 10 + 40 + 10) * 2));
         }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.boxModel",
+                "should work with fractional padding and margin"
+            )
+        ]
+        public async Task ShouldWorkWithFractionalPaddingAndMargin()
+        {
+            await Page.SetContentAsync(
+                "<div style=\"position: absolute; left: 100px; top: 100px; width: 200px; height: 100px; border: 10px solid green; padding: 7.75px; margin: 10.5px;\" id=\"box\"></div>"
+            );
+            await using var element = await Page.QuerySelectorAsync("#box");
+            var boxModel = await element.BoxModelAsync();
+
+            // The top left and bottom right corners of each box.
+            Assert.That(
+                new[] { boxModel.Margin[0], boxModel.Margin[2] },
+                Is.EqualTo(
+                    new[]
+                    {
+                        new BoxModelPoint { X = 100, Y = 100 },
+                        new BoxModelPoint { X = 356.5m, Y = 256.5m },
+                    }
+                )
+            );
+            Assert.That(
+                new[] { boxModel.Border[0], boxModel.Border[2] },
+                Is.EqualTo(
+                    new[]
+                    {
+                        new BoxModelPoint { X = 110.5m, Y = 110.5m },
+                        new BoxModelPoint { X = 346, Y = 246 },
+                    }
+                )
+            );
+            Assert.That(
+                new[] { boxModel.Padding[0], boxModel.Padding[2] },
+                Is.EqualTo(
+                    new[]
+                    {
+                        new BoxModelPoint { X = 120.5m, Y = 120.5m },
+                        new BoxModelPoint { X = 336, Y = 236 },
+                    }
+                )
+            );
+            Assert.That(
+                new[] { boxModel.Content[0], boxModel.Content[2] },
+                Is.EqualTo(
+                    new[]
+                    {
+                        new BoxModelPoint { X = 128.25m, Y = 128.25m },
+                        new BoxModelPoint { X = 328.25m, Y = 228.25m },
+                    }
+                )
+            );
+        }
     }
 }

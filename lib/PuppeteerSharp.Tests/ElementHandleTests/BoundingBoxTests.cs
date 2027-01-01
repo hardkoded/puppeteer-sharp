@@ -95,6 +95,52 @@ namespace PuppeteerSharp.Tests.ElementHandleTests
             PuppeteerTest(
                 "elementhandle.spec",
                 "ElementHandle specs ElementHandle.boundingBox",
+                "should work in frames with fractional padding"
+            )
+        ]
+        public async Task ShouldWorkInFramesWithFractionalPadding()
+        {
+            await Page.SetContentAsync(
+                @"<style>
+                    body {
+                        margin: 0;
+                    }
+                </style>
+                <iframe
+                    style=""border: 5px solid; padding: 10.75px""
+                    srcdoc=""<div style='position: absolute; left: 30px; top: 40px; width: 20px; height: 10px'></div>""
+                ></iframe>"
+            );
+            var frame = Page.Frames[1];
+            await using var divHandle = await frame.QuerySelectorAsync("div");
+            Assert.That(
+                await divHandle.BoundingBoxAsync(),
+                Is.EqualTo(
+                    new BoundingBox(
+                        5 + 10.75m + 30, // frame.border + frame.padding + div.left
+                        5 + 10.75m + 40,
+                        20,
+                        10
+                    )
+                )
+            );
+            Assert.That(
+                await divHandle.ClickablePointAsync(),
+                Is.EqualTo(
+                    new BoxModelPoint
+                    {
+                        X = 5 + 10.75m + 30 + (20 / 2), // ... + div.width / 2
+                        Y = 5 + 10.75m + 40 + (10 / 2),
+                    }
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "elementhandle.spec",
+                "ElementHandle specs ElementHandle.boundingBox",
                 "should work with SVG nodes"
             )
         ]
