@@ -17,6 +17,11 @@ StyleCop enforces a strict member ordering inside a class, applied in this prior
 
 Always verify which git branch you are on before making commits or creating PRs. Never commit to main/master. If the task requires a new branch, create it immediately and confirm with `git branch --show-current` before proceeding.
 
+Claude must not show up as a contributor (issue #4289). This rule wins over the default attribution of an agent session:
+
+- Author and commit as the GitHub account that opens the PR, with its `users.noreply.github.com` address, not as `Claude <noreply@anthropic.com>`. Cloud sessions set Claude in the global git config, so set `user.name` and `user.email` in the clone before the first commit.
+- Do not add a `Co-Authored-By` trailer for Claude or another AI model to a commit or a PR. A `Claude-Session` link is fine.
+
 ## Formatting
 
 CSharpier owns formatting. Run `dotnet csharpier format .` from the repo root before every commit/push. The Husky.Net pre-push hook runs `dotnet csharpier check .` and blocks unformatted pushes. Do not run `dotnet format whitespace` or a plain `dotnet format`, because their whitespace pass fights CSharpier. Use `dotnet format style` / `dotnet format analyzers` only.
