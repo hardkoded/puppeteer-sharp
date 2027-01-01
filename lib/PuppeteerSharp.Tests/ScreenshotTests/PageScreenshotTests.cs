@@ -153,6 +153,68 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             );
         }
 
+        [
+            Test,
+            PuppeteerTest(
+                "screenshot.spec",
+                "Screenshots Cdp",
+                "should use scale for clip without \"captureBeyondViewport\""
+            )
+        ]
+        public async Task ShouldUseScaleForClipWithoutCaptureBeyondViewport()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            var screenshot = await page.ScreenshotDataAsync(
+                new ScreenshotOptions
+                {
+                    CaptureBeyondViewport = false,
+                    Clip = new Clip
+                    {
+                        X = 50,
+                        Y = 100,
+                        Width = 150,
+                        Height = 100,
+                        Scale = 2,
+                    },
+                }
+            );
+            Assert.That(
+                ScreenshotHelper.PixelMatch("screenshot-clip-rect-scale2.png", screenshot),
+                Is.True
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest("screenshot.spec", "Screenshots Cdp", "should use scale for element clip")
+        ]
+        public async Task ShouldUseScaleForElementClip()
+        {
+            await using var page = await Context.NewPageAsync();
+            await page.SetViewportAsync(new ViewPortOptions { Width = 500, Height = 500 });
+            await page.GoToAsync(TestConstants.ServerUrl + "/grid.html");
+            await using var elementHandle = await page.QuerySelectorAsync("body");
+            var screenshot = await elementHandle.ScreenshotDataAsync(
+                new ElementScreenshotOptions
+                {
+                    Clip = new Clip
+                    {
+                        X = 50,
+                        Y = 100,
+                        Width = 150,
+                        Height = 100,
+                        Scale = 2,
+                    },
+                }
+            );
+            Assert.That(
+                ScreenshotHelper.PixelMatch("screenshot-clip-rect-scale2.png", screenshot),
+                Is.True
+            );
+        }
+
         [Test, Ignore("previously not marked as a test")]
         public async Task ShouldClipScale()
         {

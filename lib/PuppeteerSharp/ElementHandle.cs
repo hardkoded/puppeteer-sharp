@@ -152,6 +152,11 @@ namespace PuppeteerSharp
                 var pageOptions = options.Copy();
                 pageOptions.Clip = elementClip.ToClip();
 
+                if (userClip != null)
+                {
+                    pageOptions.Clip.Scale = userClip.Scale;
+                }
+
                 return await page.ScreenshotBase64Async(pageOptions).ConfigureAwait(false);
             });
 
