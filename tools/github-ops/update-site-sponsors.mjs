@@ -10,7 +10,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const owner = "hardkoded";
 const repo = "puppeteer-sharp";
 const dataDir = new URL("../../docs-site/src/data/", import.meta.url);
-const excludedLogins = new Set(["actions-user"]);
+const excludedLogins = new Set(["actions-user", "claude"]);
 
 async function rest(path, token) {
     const headers = { Accept: "application/vnd.github+json", "User-Agent": "puppeteer-sharp-site" };
