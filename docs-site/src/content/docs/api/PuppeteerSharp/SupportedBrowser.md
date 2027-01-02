@@ -41,6 +41,22 @@ Chrome.
 
 [View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/SupportedBrowser.cs#L11)
 
+<a id="PuppeteerSharp_SupportedBrowser_ChromeDriver"></a>
+
+### ChromeDriver
+
+
+```csharp
+ChromeDriver = 4
+```
+
+
+ChromeDriver. It can be downloaded, but not launched with `Puppeteer.LaunchAsync()`.
+
+**Value:** [SupportedBrowser](./)
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/SupportedBrowser.cs#L31)
+
 <a id="PuppeteerSharp_SupportedBrowser_ChromeHeadlessShell"></a>
 
 ### ChromeHeadlessShell

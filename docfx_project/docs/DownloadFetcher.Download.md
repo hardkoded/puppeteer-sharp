@@ -57,6 +57,17 @@ await using (
 <!-- endSnippet -->
 ```
 
+## ChromeDriver
+
+`BrowserFetcher` can also download ChromeDriver, for tools that drive Chrome through WebDriver. PuppeteerSharp does not launch it.
+
+```cs
+var browserFetcher = new BrowserFetcher(SupportedBrowser.ChromeDriver);
+var chromeDriver = await browserFetcher.DownloadAsync(BrowserTag.Stable);
+
+Console.WriteLine(chromeDriver.GetExecutablePath());
+```
+
 ## Command line tool
 
 If you just need to download a browser without writing code, install the `PuppeteerSharp.Browsers` dotnet tool, the .NET counterpart of `@puppeteer/browsers`:
@@ -72,6 +83,7 @@ puppeteer-browsers install chrome@116.0.5793.0
 
 # Other browsers and tags.
 puppeteer-browsers install firefox@nightly
+puppeteer-browsers install chromedriver@stable
 
 # Use a custom cache directory.
 puppeteer-browsers install chrome@stable --path ./browsers

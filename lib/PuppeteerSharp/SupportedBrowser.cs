@@ -24,5 +24,10 @@ namespace PuppeteerSharp
         /// Chrome headless shell.
         /// </summary>
         ChromeHeadlessShell,
+
+        /// <summary>
+        /// ChromeDriver. It can be downloaded, but not launched with <see cref="Puppeteer.LaunchAsync"/>.
+        /// </summary>
+        ChromeDriver,
     }
 }

@@ -127,8 +127,9 @@ namespace PuppeteerSharp
                 SupportedBrowser.Firefox => await Firefox
                     .GetDefaultBuildIdAsync()
                     .ConfigureAwait(false),
-                SupportedBrowser.Chrome or SupportedBrowser.ChromeHeadlessShell =>
-                    Chrome.DefaultBuildId,
+                SupportedBrowser.Chrome
+                or SupportedBrowser.ChromeDriver
+                or SupportedBrowser.ChromeHeadlessShell => Chrome.DefaultBuildId,
                 SupportedBrowser.Chromium => await Chromium
                     .ResolveBuildIdAsync(Platform)
                     .ConfigureAwait(false),
@@ -825,6 +826,25 @@ namespace PuppeteerSharp
                         ),
                         _ => throw new PuppeteerException($"{tag} is not supported for {Browser}."),
                     };
+                case SupportedBrowser.ChromeDriver:
+                    return tag switch
+                    {
+                        BrowserTag.Latest or BrowserTag.Canary => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Canary
+                        ),
+                        BrowserTag.Beta => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Beta
+                        ),
+                        BrowserTag.Dev => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Dev
+                        ),
+                        BrowserTag.Stable => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Stable
+                        ),
+                        _ => throw new PuppeteerException(
+                            $"{tag.ToString().ToUpperInvariant()} is not available for ChromeDriver"
+                        ),
+                    };
                 case SupportedBrowser.ChromeHeadlessShell:
                     return tag switch
                     {
@@ -932,6 +952,7 @@ namespace PuppeteerSharp
             var dashboardKey = browser switch
             {
                 SupportedBrowser.Chrome => "chrome",
+                SupportedBrowser.ChromeDriver => "chromedriver",
                 SupportedBrowser.ChromeHeadlessShell => "chrome-headless-shell",
                 _ => null,
             };

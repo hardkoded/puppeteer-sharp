@@ -44,6 +44,9 @@ namespace PuppeteerSharp.Tests.Browsers
             {
                 var executable = folder switch
                 {
+                    "chromedriver-win32" or "chromedriver-win64" => "chromedriver.exe",
+                    _ when folder.StartsWith("chromedriver-", StringComparison.Ordinal) =>
+                        "chromedriver",
                     "chrome-win64" => "chrome.exe",
                     "chrome-mac-x64" =>
                         "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
@@ -69,6 +72,7 @@ namespace PuppeteerSharp.Tests.Browsers
                     if (
                         (ServeEveryRequest || path.EndsWith(".zip", StringComparison.Ordinal))
                         && !path.Contains("non-existent-build")
+                        && !path.Contains("/unknown/")
                     )
                     {
                         var body = CreateZip(Path.GetFileNameWithoutExtension(path));
