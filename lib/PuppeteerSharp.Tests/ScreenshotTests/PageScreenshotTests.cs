@@ -337,7 +337,7 @@ namespace PuppeteerSharp.Tests.ScreenshotTests
             }
 
             await Task.WhenAll(tasks);
-            Assert.That(ScreenshotHelper.PixelMatch("grid-cell-1.png", tasks[0].Result), Is.True);
+            Assert.That(ScreenshotHelper.PixelMatch("grid-cell-1.png", tasks[1].Result), Is.True);
         }
 
         [
