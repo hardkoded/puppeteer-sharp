@@ -66,4 +66,14 @@ Multiple providers can be chained. They are tried in order until one succeeds, w
 
 `BrowserProvider.BuildArchiveFilename` builds a standard archive file name, such as `chrome-linux-120.0.6099.109.zip`.
 
+## Limitations
+
+These behaviors are the same as in Puppeteer:
+
+- The download URL cannot have a query string, such as a token. The download fails with `Unsupported archive format`.
+- `GetExecutablePathAsync` is not checked on the first installation. If the path is wrong, the first `DownloadAsync` succeeds and the next one reports an incomplete installation.
+- If a custom provider fails to download a build and another provider installs it, `GetExecutablePath` still returns the custom provider's path. Call `Uninstall` with that build ID, then download it again without that provider.
+- An archive left by `DownloadArchiveAsync` is reused when the file name and build ID match, even if another provider downloaded it.
+- `CanDownloadAsync` throws when a provider throws. `DownloadAsync` goes on to the next provider.
+
 **Caution:** Custom providers are NOT officially supported by Puppeteer. You accept full responsibility for binary compatibility, testing, and maintenance.

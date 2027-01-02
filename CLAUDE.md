@@ -179,6 +179,16 @@ Upstream runs the chromium-bidi mapper in Node. PuppeteerSharp runs it in a Chro
 
 The chromium-bidi mapper gives a same-process child frame its parent's CDP target, so `goog:cdp.getSession` returns the same ID for both. `BidiCdpSession` keeps one receiver per ID, as upstream's `bidi/CDPSession.ts` does, so only one of the frames gets the CDP events. For example, JS coverage on a page with a same-process iframe can return no entries. Upstream Puppeteer 26.3.0 does the same with Chrome 159. PuppeteerSharp requests the ID on a frame's first CDP command, so a child frame takes the events only after it sends one; upstream requests it when the frame is created. Keep the single-entry map: do not send an event to several sessions unless upstream does (issue #4169).
 
+### Known upstream limitations of custom browser providers
+
+`BrowserFetcher` behaves as upstream's `packages/browsers/src/install.ts` in these cases (issue #4314). Keep them: change one only when upstream does.
+
+- A custom provider's executable path is written to `.metadata` before the download starts, and stays when that provider fails. If another provider installs the same build, `GetExecutablePath` still returns the stored path, and the next `DownloadAsync` reports an incomplete installation. `Uninstall` removes the entry.
+- A fresh installation is not checked for its executable, so a provider with a wrong path succeeds once and the next `DownloadAsync` fails.
+- The archive file name is the last `/` segment of the whole URL, so a query string breaks it (`Unsupported archive format`).
+- An archive left by `DownloadArchiveAsync` is reused by file name, even if another provider downloaded it.
+- `CanDownloadAsync` does not catch a provider's exception, while `DownloadAsync` goes on to the next provider.
+
 ## Continuous improvement
 
 Every time you find a code style error during builds, for instance rules failures like "SA1648". Update this document to include the new rule and a brief description of how the codebase adheres to it. This will help maintain a high standard of code quality and consistency throughout the project.
