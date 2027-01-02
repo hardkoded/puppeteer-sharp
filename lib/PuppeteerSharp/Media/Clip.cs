@@ -10,6 +10,6 @@ namespace PuppeteerSharp.Media
         /// Scale of the webpage rendering. Defaults to 1.
         /// </summary>
         /// <value>The scale.</value>
-        public int Scale { get; set; } = 1;
+        public decimal Scale { get; set; } = 1;
     }
 }
