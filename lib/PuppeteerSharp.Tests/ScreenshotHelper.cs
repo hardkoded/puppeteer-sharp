@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using NUnit.Framework;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -10,55 +11,94 @@ namespace PuppeteerSharp.Tests
         public static bool PixelMatch(string screenShotFile, string fileName) =>
             PixelMatch(screenShotFile, File.ReadAllBytes(fileName));
 
+        /// <summary>
+        /// Upstream's <c>toBeGolden</c> for images (test/src/golden-utils.ts).
+        /// </summary>
+        /// <param name="screenShotFile">Name of the golden image.</param>
+        /// <param name="screenshot">Image to compare with the golden image.</param>
+        /// <returns>Whether both images have the same size and no mismatched pixel.</returns>
         public static bool PixelMatch(string screenShotFile, byte[] screenshot)
         {
-            const int pixelThreshold = 10;
-            const decimal totalTolerance = 0.05m;
+            var browser = TestConstants.IsChrome ? "chromium" : "firefox";
 
-            var baseImage = Image.Load<Rgb24>(
-                Path.Combine(
-                    TestUtils.FindParentDirectory("Screenshots"),
-                    TestConstants.IsChrome ? "golden-chromium" : "golden-firefox",
-                    screenShotFile
-                )
+            var expectedPath = Path.Combine(
+                TestUtils.FindParentDirectory("Screenshots"),
+                $"golden-{browser}",
+                screenShotFile
             );
-            var compareImage = Image.Load<Rgb24>(screenshot);
-
-            //Just  for debugging purpose
-            compareImage.Save(
-                Path.Combine(
-                    TestUtils.FindParentDirectory("Screenshots"),
-                    TestConstants.IsChrome ? "golden-chromium" : "golden-firefox",
-                    "test.png"
-                )
+            var outputPath = Path.Combine(
+                TestContext.CurrentContext.WorkDirectory,
+                $"output-{browser}"
             );
+            var actualPath = Path.Combine(outputPath, screenShotFile);
 
-            if (baseImage.Width != compareImage.Width || baseImage.Height != compareImage.Height)
+            if (!File.Exists(expectedPath))
             {
+                Directory.CreateDirectory(outputPath);
+                File.WriteAllBytes(actualPath, screenshot);
+                TestContext.Out.WriteLine(
+                    $"{screenShotFile} is missing in golden results. Output is saved in {outputPath}"
+                );
                 return false;
             }
 
-            var invalidPixelsCount = 0;
+            using var expected = Image.Load<Rgba32>(expectedPath);
+            using var actual = Image.Load<Rgba32>(screenshot);
 
-            for (var y = 0; y < baseImage.Height; y++)
+            if (expected.Width != actual.Width || expected.Height != actual.Height)
             {
-                for (var x = 0; x < baseImage.Width; x++)
-                {
-                    var rgb1 = baseImage[x, y];
-                    var rgb2 = compareImage[x, y];
-
-                    if (
-                        Math.Abs(rgb1.R - rgb2.R) > pixelThreshold
-                        || Math.Abs(rgb1.G - rgb2.G) > pixelThreshold
-                        || Math.Abs(rgb1.B - rgb2.B) > pixelThreshold
-                    )
-                    {
-                        invalidPixelsCount++;
-                    }
-                }
+                throw new InvalidOperationException(
+                    $"Sizes differ: expected image {expected.Width}px X {expected.Height}px, but got {actual.Width}px X {actual.Height}px."
+                );
             }
 
-            return (invalidPixelsCount / (baseImage.Height * baseImage.Width)) < totalTolerance;
+            var diff = new byte[expected.Width * expected.Height * 4];
+
+            if (
+                Pixelmatch.Match(
+                    GetData(expected),
+                    GetData(actual),
+                    diff,
+                    expected.Width,
+                    expected.Height
+                ) == 0
+            )
+            {
+                return true;
+            }
+
+            Directory.CreateDirectory(outputPath);
+            File.WriteAllBytes(actualPath, screenshot);
+            File.Copy(expectedPath, AddSuffix(actualPath, "-expected"), true);
+            using var diffImage = Image.LoadPixelData<Rgba32>(
+                diff,
+                expected.Width,
+                expected.Height
+            );
+            diffImage.SaveAsPng(AddSuffix(actualPath, "-diff", ".png"));
+            TestContext.Out.WriteLine(
+                $"{screenShotFile} mismatch! Output is saved in {outputPath}"
+            );
+            return false;
+        }
+
+        private static string AddSuffix(
+            string filePath,
+            string suffix,
+            string customExtension = null
+        ) =>
+            Path.Combine(
+                Path.GetDirectoryName(filePath),
+                Path.GetFileNameWithoutExtension(filePath)
+                    + suffix
+                    + (customExtension ?? Path.GetExtension(filePath))
+            );
+
+        private static byte[] GetData(Image<Rgba32> image)
+        {
+            var data = new byte[image.Width * image.Height * 4];
+            image.CopyPixelDataTo(data);
+            return data;
         }
     }
 }
