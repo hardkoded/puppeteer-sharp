@@ -255,7 +255,7 @@ namespace PuppeteerSharp
 
         private static string GetFileName(Uri url)
         {
-            var fileName = Uri.UnescapeDataString(url.OriginalString).Split('/').Last();
+            var fileName = Uri.UnescapeDataString(url.AbsoluteUri).Split('/').Last();
             if (fileName.Length == 0)
             {
                 throw new PuppeteerException($"A malformed download URL was found: {url}.");
