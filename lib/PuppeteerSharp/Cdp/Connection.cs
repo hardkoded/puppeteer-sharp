@@ -237,11 +237,12 @@ namespace PuppeteerSharp.Cdp
         internal static Connection CreateFromTransport(
             IConnectionTransport transport,
             IConnectionOptions connectionOptions,
-            ILoggerFactory loggerFactory = null
+            ILoggerFactory loggerFactory = null,
+            string url = ""
         )
         {
             return new Connection(
-                string.Empty,
+                url,
                 connectionOptions.SlowMo,
                 connectionOptions.EnqueueAsyncMessages,
                 transport,

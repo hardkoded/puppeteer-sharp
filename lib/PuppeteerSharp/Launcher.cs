@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -474,6 +475,7 @@ namespace PuppeteerSharp
 
         private async Task<IBrowser> ConnectBidiAsync(
             string browserWSEndpoint,
+            IConnectionTransport connectionTransport,
             ConnectOptions options
         )
         {
@@ -482,7 +484,7 @@ namespace PuppeteerSharp
             try
             {
                 // Try pure BiDi first.
-                if (options.Transport == null)
+                if (connectionTransport == null)
                 {
                     driver = await CreateBidiDriverAsync(browserWSEndpoint, options)
                         .ConfigureAwait(false);
@@ -490,7 +492,7 @@ namespace PuppeteerSharp
                 else
                 {
 #pragma warning disable CA2000 // The driver owns the transport, and the returned browser owns the driver.
-                    callerTransport = new CallerOwnedTransport(options.Transport);
+                    callerTransport = new CallerOwnedTransport(connectionTransport);
                     driver = await CreateBidiDriverAsync(
                             callerTransport,
                             CallerTransportUrl,
@@ -522,11 +524,13 @@ namespace PuppeteerSharp
                 throw new ProcessException("Failed to create connection", ex);
             }
 
-            return await ConnectBidiOverCdpAsync(browserWSEndpoint, options).ConfigureAwait(false);
+            return await ConnectBidiOverCdpAsync(browserWSEndpoint, connectionTransport, options)
+                .ConfigureAwait(false);
         }
 
         private async Task<IBrowser> ConnectBidiOverCdpAsync(
             string browserWSEndpoint,
+            IConnectionTransport connectionTransport,
             ConnectOptions options
         )
         {
@@ -535,7 +539,11 @@ namespace PuppeteerSharp
             var transportOwnsConnection = false;
             try
             {
-                cdpConnection = await CreateCdpConnectionAsync(browserWSEndpoint, options)
+                cdpConnection = await CreateCdpConnectionAsync(
+                        browserWSEndpoint,
+                        connectionTransport,
+                        options
+                    )
                     .ConfigureAwait(false);
 
                 var version = await cdpConnection
@@ -605,13 +613,18 @@ namespace PuppeteerSharp
 
         private async Task<IBrowser> ConnectCdpAsync(
             string browserWSEndpoint,
+            IConnectionTransport connectionTransport,
             ConnectOptions options
         )
         {
             CdpConnection connection = null;
             try
             {
-                connection = await CreateCdpConnectionAsync(browserWSEndpoint, options)
+                connection = await CreateCdpConnectionAsync(
+                        browserWSEndpoint,
+                        connectionTransport,
+                        options
+                    )
                     .ConfigureAwait(false);
 
                 var version = await connection
@@ -659,10 +672,11 @@ namespace PuppeteerSharp
 
         private async Task<CdpConnection> CreateCdpConnectionAsync(
             string browserWSEndpoint,
+            IConnectionTransport connectionTransport,
             ConnectOptions options
         )
         {
-            if (options.Transport == null)
+            if (connectionTransport == null)
             {
                 return await CdpConnection
                     .Create(browserWSEndpoint, options, _loggerFactory)
@@ -671,9 +685,10 @@ namespace PuppeteerSharp
 
 #pragma warning disable CA2000 // Ownership is transferred to the connection
             return CdpConnection.CreateFromTransport(
-                new CallerOwnedTransport(options.Transport),
+                new CallerOwnedTransport(connectionTransport),
                 options,
-                _loggerFactory
+                _loggerFactory,
+                browserWSEndpoint
             );
 #pragma warning restore CA2000
         }
@@ -1082,19 +1097,26 @@ namespace PuppeteerSharp
             var endpointCount =
                 (string.IsNullOrEmpty(options.BrowserWSEndpoint) ? 0 : 1)
                 + (string.IsNullOrEmpty(options.BrowserURL) ? 0 : 1)
-                + (options.Transport == null ? 0 : 1);
+                + (options.Transport == null ? 0 : 1)
+                + (options.Channel.HasValue ? 1 : 0);
 
             if (endpointCount != 1)
             {
                 throw new PuppeteerException(
-                    "Exactly one of browserWSEndpoint, browserURL or transport must be passed to puppeteer.connect"
+                    "Exactly one of browserWSEndpoint, browserURL, transport or channel must be passed to puppeteer.connect"
                 );
             }
 
             // As upstream, the endpoint of a transport of the caller is empty.
             var browserWSEndpoint = string.Empty;
+            var connectionTransport = options.Transport;
 
-            if (!string.IsNullOrEmpty(options.BrowserURL))
+            if (options.Channel.HasValue)
+            {
+                (connectionTransport, browserWSEndpoint) = await GetChannelTransportAsync(options)
+                    .ConfigureAwait(false);
+            }
+            else if (!string.IsNullOrEmpty(options.BrowserURL))
             {
                 browserWSEndpoint = await GetWSEndpointAsync(
                         options.BrowserURL,
@@ -1107,16 +1129,113 @@ namespace PuppeteerSharp
                 browserWSEndpoint = options.BrowserWSEndpoint;
             }
 
-            if (options.Protocol == ProtocolType.WebdriverBiDi)
+            try
             {
+                if (options.Protocol == ProtocolType.WebdriverBiDi)
+                {
 #if !CDP_ONLY
-                return await ConnectBidiAsync(browserWSEndpoint, options).ConfigureAwait(false);
+                    return await ConnectBidiAsync(browserWSEndpoint, connectionTransport, options)
+                        .ConfigureAwait(false);
 #else
-                throw new ArgumentException("Invalid browser. Only CDP is supported");
+                    throw new ArgumentException("Invalid browser. Only CDP is supported");
 #endif
+                }
+
+                return await ConnectCdpAsync(browserWSEndpoint, connectionTransport, options)
+                    .ConfigureAwait(false);
+            }
+            catch when (options.Channel.HasValue)
+            {
+                // The connect opened this transport, so a failed connect closes it.
+                connectionTransport.Dispose();
+                throw;
+            }
+        }
+
+        // The `channel` branch of upstream's getConnectionTransport.
+        private async Task<(
+            IConnectionTransport ConnectionTransport,
+            string EndpointUrl
+        )> GetChannelTransportAsync(ConnectOptions options)
+        {
+            var channel = options.Channel.Value;
+            var channelName = channel switch
+            {
+                ChromeReleaseChannel.Stable => "chrome",
+                ChromeReleaseChannel.Beta => "chrome-beta",
+                ChromeReleaseChannel.Canary => "chrome-canary",
+                ChromeReleaseChannel.Dev => "chrome-dev",
+                _ => throw new PuppeteerException($"{channel} is not supported"),
+            };
+            var platform = BrowserFetcher.GetCurrentPlatform();
+            if (platform == Platform.Unknown)
+            {
+                throw new PuppeteerException("Could not detect required browser platform");
             }
 
-            return await ConnectCdpAsync(browserWSEndpoint, options).ConfigureAwait(false);
+            var portPath = Path.Combine(
+                Chrome.ResolveDefaultUserDataDir(platform, channel),
+                "DevToolsActivePort"
+            );
+
+            try
+            {
+                var fileContent = await options.ReadFile(portPath).ConfigureAwait(false);
+                var lines = fileContent
+                    .Split('\n')
+                    .Select(line => line.Trim())
+                    .Where(line => line.Length > 0)
+                    .ToArray();
+
+                if (lines.Length < 2)
+                {
+                    throw new PuppeteerException(
+                        $"Invalid DevToolsActivePort '{fileContent}' found"
+                    );
+                }
+
+                // Upstream uses parseInt, which ignores what follows the leading digits.
+                var digits = Regex.Match(lines[0], @"^\+?[0-9]+").Value;
+                if (
+                    !int.TryParse(
+                        digits,
+                        NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture,
+                        out var port
+                    )
+                    || port <= 0
+                    || port > 65535
+                )
+                {
+                    throw new PuppeteerException($"Invalid port '{lines[0]}' found");
+                }
+
+                var browserWSEndpoint = $"ws://localhost:{port}{lines[1]}";
+                var transportFactory = options.TransportFactory
+                    ?? WebSocketTransport.DefaultTransportFactory;
+                var connectionTransport = await transportFactory(
+                        new Uri(browserWSEndpoint),
+                        options,
+                        CancellationToken.None
+                    )
+                    .ConfigureAwait(false);
+
+                return (connectionTransport, browserWSEndpoint);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new ProcessException(
+                    $"Could not read DevToolsActivePort for {channelName} at {portPath}: permission denied",
+                    ex
+                );
+            }
+            catch (Exception ex)
+            {
+                throw new ProcessException(
+                    $"Could not find DevToolsActivePort for {channelName} at {portPath}",
+                    ex
+                );
+            }
         }
 
         private void EnsureSingleLaunchOrConnect()

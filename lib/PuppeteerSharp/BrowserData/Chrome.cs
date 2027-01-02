@@ -96,6 +96,62 @@ namespace PuppeteerSharp.BrowserData
             }
         }
 
+        internal static string ResolveDefaultUserDataDir(
+            Platform platform,
+            ChromeReleaseChannel channel
+        )
+        {
+            switch (platform)
+            {
+                case Platform.Win64:
+                case Platform.Win32:
+                    // https://source.chromium.org/chromium/chromium/src/+/main:chrome/common/chrome_paths_win.cc;l=42;drc=4c86c7940a47c36b8bf52c134483ef2da86caa62
+                    return Path.Combine(
+                        GetLocalAppDataWin(),
+                        "Google",
+                        channel switch
+                        {
+                            ChromeReleaseChannel.Stable => "Chrome",
+                            ChromeReleaseChannel.Beta => "Chrome Beta",
+                            ChromeReleaseChannel.Canary => "Chrome SxS",
+                            ChromeReleaseChannel.Dev => "Chrome Dev",
+                            _ => throw new PuppeteerException($"{channel} is not supported"),
+                        },
+                        "User Data"
+                    );
+                case Platform.MacOS:
+                case Platform.MacOSArm64:
+                    // https://source.chromium.org/chromium/chromium/src/+/main:chrome/common/chrome_paths_mac.mm;l=86;drc=4c86c7940a47c36b8bf52c134483ef2da86caa62
+                    return Path.Combine(
+                        GetBaseUserDataDirPathMac(),
+                        channel switch
+                        {
+                            ChromeReleaseChannel.Stable => "Chrome",
+                            ChromeReleaseChannel.Beta => "Chrome Beta",
+                            ChromeReleaseChannel.Canary => "Chrome Canary",
+                            ChromeReleaseChannel.Dev => "Chrome Dev",
+                            _ => throw new PuppeteerException($"{channel} is not supported"),
+                        }
+                    );
+                case Platform.LinuxArm64:
+                case Platform.Linux:
+                    // https://source.chromium.org/chromium/chromium/src/+/main:chrome/common/chrome_paths_linux.cc;l=80;drc=4c86c7940a47c36b8bf52c134483ef2da86caa62
+                    return Path.Combine(
+                        GetConfigHomeLinux(),
+                        channel switch
+                        {
+                            ChromeReleaseChannel.Stable => "google-chrome",
+                            ChromeReleaseChannel.Beta => "google-chrome-beta",
+                            ChromeReleaseChannel.Canary => "google-chrome-canary",
+                            ChromeReleaseChannel.Dev => "google-chrome-unstable",
+                            _ => throw new PuppeteerException($"{channel} is not supported"),
+                        }
+                    );
+                default:
+                    throw new PuppeteerException($"{platform} is not supported");
+            }
+        }
+
         internal static string GetFolder(Platform platform, string buildId) =>
             platform switch
             {
@@ -149,6 +205,27 @@ namespace PuppeteerSharp.BrowserData
                 .Split('.')
                 .Select(part => int.Parse(part, CultureInfo.InvariantCulture))
                 .ToArray();
+        }
+
+        private static string GetLocalAppDataWin() =>
+            GetNonEmptyEnvironmentVariable("LOCALAPPDATA")
+            ?? Path.Combine(GetHomeDirectory(), "AppData", "Local");
+
+        private static string GetConfigHomeLinux() =>
+            GetNonEmptyEnvironmentVariable("CHROME_CONFIG_HOME")
+            ?? GetNonEmptyEnvironmentVariable("XDG_CONFIG_HOME")
+            ?? Path.Combine(GetHomeDirectory(), ".config");
+
+        private static string GetBaseUserDataDirPathMac() =>
+            Path.Combine(GetHomeDirectory(), "Library", "Application Support", "Google");
+
+        private static string GetHomeDirectory() =>
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        private static string GetNonEmptyEnvironmentVariable(string name)
+        {
+            var value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrEmpty(value) ? null : value;
         }
 
         private static string[] GetChromeWindowsLocations(ChromeReleaseChannel channel)

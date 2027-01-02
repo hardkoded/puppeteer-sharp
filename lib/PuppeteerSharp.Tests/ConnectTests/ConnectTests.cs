@@ -62,7 +62,7 @@ public class ConnectTests : PuppeteerPageBaseTest
         Assert.That(
             exception.Message,
             Does.Contain(
-                "Exactly one of browserWSEndpoint, browserURL or transport must be passed to puppeteer.connect"
+                "Exactly one of browserWSEndpoint, browserURL, transport or channel must be passed to puppeteer.connect"
             )
         );
 

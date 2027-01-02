@@ -9,6 +9,31 @@ namespace PuppeteerSharp.Tests.Browsers.Chrome
 {
     public class ChromeDataTests
     {
+        private static readonly string[] _userDataDirVariables =
+        [
+            "LOCALAPPDATA",
+            "CHROME_CONFIG_HOME",
+            "XDG_CONFIG_HOME",
+        ];
+
+        private string[] _userDataDirValues;
+
+        [SetUp]
+        public void SaveUserDataDirVariables() =>
+            _userDataDirValues = Array.ConvertAll(
+                _userDataDirVariables,
+                Environment.GetEnvironmentVariable
+            );
+
+        [TearDown]
+        public void RestoreUserDataDirVariables()
+        {
+            for (var i = 0; i < _userDataDirVariables.Length; i++)
+            {
+                Environment.SetEnvironmentVariable(_userDataDirVariables[i], _userDataDirValues[i]);
+            }
+        }
+
         public async Task ReuseChromeExample()
         {
             #region reusechrome_example
@@ -331,6 +356,358 @@ namespace PuppeteerSharp.Tests.Browsers.Chrome
             );
             Assert.Throws<PuppeteerException>(() =>
                 BrowserData.Chrome.CompareVersions("115.-1.0", "115.0.5790")
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Windows",
+                "should resolve for WIN32 STABLE"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForWin32Stable()
+        {
+            var configDir = Path.Combine("C:", "Users", "Test", "AppData", "Local");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Win32,
+                    ChromeReleaseChannel.Stable
+                ),
+                Is.EqualTo(Path.Combine(configDir, "Google", "Chrome", "User Data"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Windows",
+                "should resolve for WIN64 BETA"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForWin64Beta()
+        {
+            var configDir = Path.Combine("C:", "Users", "Test", "AppData", "Local");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Win64,
+                    ChromeReleaseChannel.Beta
+                ),
+                Is.EqualTo(Path.Combine(configDir, "Google", "Chrome Beta", "User Data"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Windows",
+                "should resolve for WIN32 CANARY"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForWin32Canary()
+        {
+            var configDir = Path.Combine("C:", "Users", "Test", "AppData", "Local");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Win32,
+                    ChromeReleaseChannel.Canary
+                ),
+                Is.EqualTo(Path.Combine(configDir, "Google", "Chrome SxS", "User Data"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Windows",
+                "should resolve for WIN64 DEV"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForWin64Dev()
+        {
+            var configDir = Path.Combine("C:", "Users", "Test", "AppData", "Local");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Win64,
+                    ChromeReleaseChannel.Dev
+                ),
+                Is.EqualTo(Path.Combine(configDir, "Google", "Chrome Dev", "User Data"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Windows",
+                "should resolve to homedir if LOCALAPPDATA is not set"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirToHomedirIfLocalAppDataIsNotSet()
+        {
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", null);
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Win32,
+                    ChromeReleaseChannel.Stable
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        "AppData",
+                        "Local",
+                        "Google",
+                        "Chrome",
+                        "User Data"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on macOS",
+                "should resolve for MAC STABLE"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForMacOSStable()
+        {
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.MacOS,
+                    ChromeReleaseChannel.Stable
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        "Library",
+                        "Application Support",
+                        "Google",
+                        "Chrome"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on macOS",
+                "should resolve for MAC_ARM BETA"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForMacOSArm64Beta()
+        {
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.MacOSArm64,
+                    ChromeReleaseChannel.Beta
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        "Library",
+                        "Application Support",
+                        "Google",
+                        "Chrome Beta"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on macOS",
+                "should resolve for MAC CANARY"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForMacOSCanary()
+        {
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.MacOS,
+                    ChromeReleaseChannel.Canary
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        "Library",
+                        "Application Support",
+                        "Google",
+                        "Chrome Canary"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on macOS",
+                "should resolve for MAC_ARM DEV"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirForMacOSArm64Dev()
+        {
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.MacOSArm64,
+                    ChromeReleaseChannel.Dev
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        "Library",
+                        "Application Support",
+                        "Google",
+                        "Chrome Dev"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Linux",
+                "should resolve with CHROME_CONFIG_HOME set"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirWithChromeConfigHomeSet()
+        {
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", null);
+            var configDir = Path.Combine("home", "test", ".config", "chrome");
+            Environment.SetEnvironmentVariable("CHROME_CONFIG_HOME", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Linux,
+                    ChromeReleaseChannel.Stable
+                ),
+                Is.EqualTo(Path.Combine(configDir, "google-chrome"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Linux",
+                "should resolve with XDG_CONFIG_HOME set"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirWithXdgConfigHomeSet()
+        {
+            Environment.SetEnvironmentVariable("CHROME_CONFIG_HOME", null);
+            var configDir = Path.Combine("home", "test", ".config", "xdg");
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", configDir);
+
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.LinuxArm64,
+                    ChromeReleaseChannel.Beta
+                ),
+                Is.EqualTo(Path.Combine(configDir, "google-chrome-beta"))
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Linux",
+                "should resolve to homedir fallback for CANARY"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirToHomedirFallbackForCanary()
+        {
+            Environment.SetEnvironmentVariable("CHROME_CONFIG_HOME", null);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", null);
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Linux,
+                    ChromeReleaseChannel.Canary
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        ".config",
+                        "google-chrome-canary"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Linux",
+                "should resolve to homedir fallback for DEV"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirToHomedirFallbackForDev()
+        {
+            Environment.SetEnvironmentVariable("CHROME_CONFIG_HOME", null);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", null);
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.LinuxArm64,
+                    ChromeReleaseChannel.Dev
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        ".config",
+                        "google-chrome-unstable"
+                    )
+                )
+            );
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "chrome-data.spec",
+                "Chrome should resolve default user data dir on Linux",
+                "should resolve to homedir fallback for STABLE"
+            )
+        ]
+        public void ShouldResolveDefaultUserDataDirToHomedirFallbackForStable()
+        {
+            Environment.SetEnvironmentVariable("CHROME_CONFIG_HOME", null);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", null);
+            Assert.That(
+                BrowserData.Chrome.ResolveDefaultUserDataDir(
+                    Platform.Linux,
+                    ChromeReleaseChannel.Stable
+                ),
+                Is.EqualTo(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        ".config",
+                        "google-chrome"
+                    )
+                )
             );
         }
     }

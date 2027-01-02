@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Net.WebSockets;
+using System.Text;
+using System.Threading.Tasks;
+using PuppeteerSharp.BrowserData;
 using PuppeteerSharp.Cdp;
+using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Transport;
 
 namespace PuppeteerSharp
@@ -28,7 +32,7 @@ namespace PuppeteerSharp
         public string BrowserURL { get; set; }
 
         /// <summary>
-        /// A transport to use to talk to the browser. Use it instead of <see cref="BrowserWSEndpoint"/> or <see cref="BrowserURL"/>.
+        /// A transport to use to talk to the browser. Use it instead of <see cref="BrowserWSEndpoint"/>, <see cref="BrowserURL"/> or <see cref="Channel"/>.
         /// </summary>
         /// <remarks>
         /// The caller owns the transport until the connect succeeds: if it fails, the transport stays open.
@@ -36,6 +40,17 @@ namespace PuppeteerSharp
         /// <see cref="TransportFactory"/>, <see cref="WebSocketFactory"/> and <see cref="WsOptions"/> are not used with it.
         /// </remarks>
         public IConnectionTransport Transport { get; set; }
+
+        /// <summary>
+        /// Connects to a running Chrome of this release channel. Puppeteer reads the <c>DevToolsActivePort</c> file
+        /// in the default user data directory of the channel, and connects to the WebSocket it names on <c>localhost</c>.
+        /// Use it instead of <see cref="BrowserWSEndpoint"/>, <see cref="BrowserURL"/> or <see cref="Transport"/>.
+        /// Only works for Chrome.
+        /// </summary>
+        /// <remarks>
+        /// This option is experimental.
+        /// </remarks>
+        public ChromeReleaseChannel? Channel { get; set; }
 
         /// <summary>
         /// Slows down Puppeteer operations by the specified amount of milliseconds. Useful so that you can see what is going on.
@@ -218,5 +233,11 @@ namespace PuppeteerSharp
         /// Callback to decide if Puppeteer should connect to a given target or not.
         /// </summary>
         internal Func<Target, bool> IsPageTarget { get; set; }
+
+        /// <summary>
+        /// Reads the <c>DevToolsActivePort</c> file of <see cref="Channel"/>. Upstream's <c>environment.value.readFile</c>.
+        /// </summary>
+        internal Func<string, Task<string>> ReadFile { get; set; } =
+            path => AsyncFileHelper.ReadAllText(path, Encoding.ASCII);
     }
 }
