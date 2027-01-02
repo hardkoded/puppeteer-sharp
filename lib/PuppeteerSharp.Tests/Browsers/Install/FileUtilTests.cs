@@ -137,6 +137,10 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             // As upstream, there are no POSIX permissions on Windows.
             if (!OperatingSystem.IsWindows())
             {
+                // Upstream expects these modes under a umask of 022. A new directory shows
+                // which bits the current umask removes.
+                var probe = Directory.CreateDirectory(Path.Combine(_tmpDir, "umask-probe"));
+                var allowed = (int)probe.UnixFileMode;
                 var modes = new List<string>();
                 foreach (var entry in expected)
                 {
@@ -144,7 +148,10 @@ namespace PuppeteerSharp.Tests.Browsers.Install
                     modes.Add(Convert.ToString((int)mode & 0b111_111_111, 8));
                 }
 
-                Assert.That(modes, Is.EqualTo(new[] { "750", "750", "750", "751", "750" }));
+                var expectedModes = new[] { "750", "750", "750", "751", "750" }.Select(mode =>
+                    Convert.ToString(Convert.ToInt32(mode, 8) & allowed, 8)
+                );
+                Assert.That(modes, Is.EqualTo(expectedModes));
             }
         }
 

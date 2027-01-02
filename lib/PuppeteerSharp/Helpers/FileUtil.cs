@@ -41,9 +41,11 @@ namespace PuppeteerSharp.Helpers
                     false
                 );
 
+                // Process.Dispose does not close a redirected output that was read.
+                using var unpacked = unpack.StandardOutput;
                 var feed = FeedAsync(archive, unpack.StandardInput.BaseStream);
                 var tarStoppedReading = await PipeAsync(
-                        unpack.StandardOutput.BaseStream,
+                        unpacked.BaseStream,
                         tar.StandardInput.BaseStream
                     )
                     .ConfigureAwait(false);
