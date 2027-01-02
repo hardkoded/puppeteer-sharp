@@ -98,7 +98,7 @@ Get the relative path to the executable within the extracted archive.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Relative path to the executable.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L65)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L70)
 
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetName_"></a>
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetName"></a>
@@ -115,7 +115,7 @@ Get the name of this provider. Used for error messages and logging purposes.
 
 **Returns:** [string](https://learn.microsoft.com/dotnet/api/system.string) — The provider name (e.g. "DefaultProvider", "CustomProvider").
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L78)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L83)
 
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_SupportsAsync_"></a>
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_SupportsAsync_PuppeteerSharp_BrowserData_DownloadOptions_"></a>

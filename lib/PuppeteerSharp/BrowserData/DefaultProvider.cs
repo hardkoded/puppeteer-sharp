@@ -40,6 +40,11 @@ namespace PuppeteerSharp.BrowserData
                     options.BuildId,
                     _baseUrl
                 ),
+                SupportedBrowser.ChromeDriver => ChromeDriver.ResolveDownloadUrl(
+                    options.Platform,
+                    options.BuildId,
+                    _baseUrl
+                ),
                 SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.ResolveDownloadUrl(
                     options.Platform,
                     options.BuildId,

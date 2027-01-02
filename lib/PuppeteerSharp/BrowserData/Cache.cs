@@ -290,6 +290,10 @@ namespace PuppeteerSharp.BrowserData
             browser switch
             {
                 SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
+                SupportedBrowser.ChromeDriver => ChromeDriver.RelativeExecutablePath(
+                    platform,
+                    buildId
+                ),
                 SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
                     platform,
                     buildId
@@ -356,8 +360,9 @@ namespace PuppeteerSharp.BrowserData
             public int Compare(string x, string y) =>
                 browser switch
                 {
-                    SupportedBrowser.Chrome or SupportedBrowser.ChromeHeadlessShell =>
-                        Chrome.CompareVersions(x, y),
+                    SupportedBrowser.Chrome
+                    or SupportedBrowser.ChromeDriver
+                    or SupportedBrowser.ChromeHeadlessShell => Chrome.CompareVersions(x, y),
                     SupportedBrowser.Chromium => Chromium.CompareVersions(x, y),
                     SupportedBrowser.Firefox => Firefox.CompareVersions(x, y),
                     _ => throw new NotSupportedException(),

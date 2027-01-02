@@ -44,6 +44,9 @@ namespace PuppeteerSharp.Tests.Browsers
             {
                 var executable = folder switch
                 {
+                    "chromedriver-win32" or "chromedriver-win64" => "chromedriver.exe",
+                    _ when folder.StartsWith("chromedriver-", StringComparison.Ordinal) =>
+                        "chromedriver",
                     "chrome-win64" => "chrome.exe",
                     "chrome-mac-x64" =>
                         "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
@@ -69,11 +72,17 @@ namespace PuppeteerSharp.Tests.Browsers
                     if (
                         (ServeEveryRequest || path.EndsWith(".zip", StringComparison.Ordinal))
                         && !path.Contains("non-existent-build")
+                        && !path.Contains("/unknown/")
                     )
                     {
                         var body = CreateZip(Path.GetFileNameWithoutExtension(path));
                         context.Response.ContentLength64 = body.Length;
-                        await context.Response.OutputStream.WriteAsync(body, 0, body.Length);
+
+                        // Windows rejects a body in the response to a HEAD request, and the request then hangs.
+                        if (context.Request.HttpMethod != "HEAD")
+                        {
+                            await context.Response.OutputStream.WriteAsync(body, 0, body.Length);
+                        }
                     }
                     else
                     {

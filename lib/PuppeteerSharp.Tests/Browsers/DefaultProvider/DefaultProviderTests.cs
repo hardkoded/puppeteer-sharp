@@ -109,7 +109,6 @@ namespace PuppeteerSharp.Tests.Browsers.DefaultProvider
             Assert.That(result, Is.True);
         }
 
-        // Upstream's ChromeDriver case: PuppeteerSharp has no ChromeDriver, so headless shell stands in.
         [
             Test,
             PuppeteerTest(
@@ -121,7 +120,7 @@ namespace PuppeteerSharp.Tests.Browsers.DefaultProvider
         public async Task ShouldHandleChromeDriver()
         {
             var result = await _provider.SupportsAsync(
-                CreateOptions(SupportedBrowser.ChromeHeadlessShell, Platform.Linux)
+                CreateOptions(SupportedBrowser.ChromeDriver, Platform.Linux)
             );
 
             // Chrome for Testing supports all browsers

@@ -26,12 +26,13 @@ namespace PuppeteerSharp.Browsers
             var browser = parts[0].ToLowerInvariant() switch
             {
                 "chrome" => SupportedBrowser.Chrome,
+                "chromedriver" => SupportedBrowser.ChromeDriver,
                 "chrome-headless-shell" or "chromeheadlessshell" =>
                     SupportedBrowser.ChromeHeadlessShell,
                 "chromium" => SupportedBrowser.Chromium,
                 "firefox" => SupportedBrowser.Firefox,
                 _ => throw new ArgumentException(
-                    $"Unknown browser '{parts[0]}'. Supported: chrome, chrome-headless-shell, chromium, firefox."
+                    $"Unknown browser '{parts[0]}'. Supported: chrome, chromedriver, chrome-headless-shell, chromium, firefox."
                 ),
             };
 

@@ -26,6 +26,7 @@ namespace PuppeteerSharp.BrowserData
             var browserName = browser switch
             {
                 SupportedBrowser.Chrome => "chrome",
+                SupportedBrowser.ChromeDriver => "chromedriver",
                 SupportedBrowser.ChromeHeadlessShell => "chrome-headless-shell",
                 SupportedBrowser.Chromium => "chromium",
                 SupportedBrowser.Firefox => "firefox",

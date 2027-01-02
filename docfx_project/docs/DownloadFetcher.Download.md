@@ -12,7 +12,6 @@ Thank to [Google for testing](https://developer.chrome.com/docs/automation-and-t
 You will find the available versions [here](https://googlechromelabs.github.io/chrome-for-testing/known-good-versions.json).
 Once you have the version you want, you can download it using the `BrowserFetcher` class.
 
-```cs
 <!-- snippet: customversions_example -->
 <a id='snippet-customversions_example'></a>
 ```cs
@@ -55,6 +54,16 @@ await using (
 ```
 <sup><a href='https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp.Tests/Browsers/Chrome/ChromeDataTests.cs#L49-L86' title='Snippet source file'>snippet source</a> | <a href='#snippet-customversions_example' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
+
+## ChromeDriver
+
+`BrowserFetcher` can also download ChromeDriver, for tools that drive Chrome through WebDriver. PuppeteerSharp does not launch it.
+
+```cs
+var browserFetcher = new BrowserFetcher(SupportedBrowser.ChromeDriver);
+var chromeDriver = await browserFetcher.DownloadAsync(BrowserTag.Stable);
+
+Console.WriteLine(chromeDriver.GetExecutablePath());
 ```
 
 ## Command line tool
@@ -72,6 +81,7 @@ puppeteer-browsers install chrome@116.0.5793.0
 
 # Other browsers and tags.
 puppeteer-browsers install firefox@nightly
+puppeteer-browsers install chromedriver@stable
 
 # Use a custom cache directory.
 puppeteer-browsers install chrome@stable --path ./browsers
