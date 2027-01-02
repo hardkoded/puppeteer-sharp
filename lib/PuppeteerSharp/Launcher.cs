@@ -33,6 +33,12 @@ namespace PuppeteerSharp
     /// </summary>
     public class Launcher
     {
+#if !CDP_ONLY
+        // The BiDi driver wants a URL, also for the transports which are already connected.
+        private const string BidiOverCdpUrl = "bidi-over-cdp://local";
+        private const string CallerTransportUrl = "bidi://caller-transport";
+#endif
+
         private readonly ILoggerFactory _loggerFactory;
         private bool _processLaunched;
         private SupportedBrowser _browser;
@@ -166,7 +172,7 @@ namespace PuppeteerSharp
                 .CreateAsync(cdpConnection, _loggerFactory)
                 .ConfigureAwait(false);
 #pragma warning disable CA2000 // The driver is owned by the returned browser.
-            var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, options)
+            var driver = await CreateBidiDriverAsync(bidiOverCdpTransport, BidiOverCdpUrl, options)
                 .ConfigureAwait(false);
 #pragma warning restore CA2000
             return await CreateBidiBrowserAsync(
@@ -327,7 +333,8 @@ namespace PuppeteerSharp
 
 #if !CDP_ONLY
         private static async Task<BidiConnection> CreateBidiDriverAsync(
-            BidiOverCdpTransport transport,
+            IConnectionTransport transport,
+            string connectionString,
             IConnectionOptions options
         )
         {
@@ -342,7 +349,7 @@ namespace PuppeteerSharp
                     TimeSpan.FromMilliseconds(options.ProtocolTimeout),
                     puppeteerConnection
                 );
-                await driver.StartAsync("bidi-over-cdp://local").ConfigureAwait(false);
+                await driver.StartAsync(connectionString).ConfigureAwait(false);
                 return driver;
             }
             catch
@@ -398,37 +405,8 @@ namespace PuppeteerSharp
                         handshakeCts.Token
                     )
                     .ConfigureAwait(false);
-                PuppeteerConnection puppeteerConnection = null;
-                BidiConnection driver = null;
-                try
-                {
-#pragma warning disable CA2000 // Ownership is transferred to the driver
-                    puppeteerConnection = new PuppeteerConnection(transport);
-#pragma warning restore CA2000
-                    driver = BidiConnection.Create(
-                        TimeSpan.FromMilliseconds(options.ProtocolTimeout),
-                        puppeteerConnection
-                    );
-                    await driver.StartAsync(browserWSEndpoint).ConfigureAwait(false);
-                    return driver;
-                }
-                catch
-                {
-                    if (driver != null)
-                    {
-                        await driver.StopAsync().ConfigureAwait(false);
-                    }
-                    else if (puppeteerConnection != null)
-                    {
-                        await puppeteerConnection.DisposeAsync().ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        transport.Dispose();
-                    }
-
-                    throw;
-                }
+                return await CreateBidiDriverAsync(transport, browserWSEndpoint, options)
+                    .ConfigureAwait(false);
             }
 
 #pragma warning disable CA2000 // Ownership is transferred to the driver
@@ -500,17 +478,35 @@ namespace PuppeteerSharp
         )
         {
             BidiConnection driver = null;
+            CallerOwnedTransport callerTransport = null;
             try
             {
                 // Try pure BiDi first.
-                driver = await CreateBidiDriverAsync(browserWSEndpoint, options)
-                    .ConfigureAwait(false);
+                if (options.Transport == null)
+                {
+                    driver = await CreateBidiDriverAsync(browserWSEndpoint, options)
+                        .ConfigureAwait(false);
+                }
+                else
+                {
+#pragma warning disable CA2000 // The driver owns the transport, and the returned browser owns the driver.
+                    callerTransport = new CallerOwnedTransport(options.Transport);
+                    driver = await CreateBidiDriverAsync(
+                            callerTransport,
+                            CallerTransportUrl,
+                            options
+                        )
+                        .ConfigureAwait(false);
+#pragma warning restore CA2000
+                }
 
                 if (await SupportsPureBidiAsync(driver).ConfigureAwait(false))
                 {
-                    return await BidiBrowser
+                    var browser = await BidiBrowser
                         .CreateAsync(driver, options, _loggerFactory, null, null, browserWSEndpoint)
                         .ConfigureAwait(false);
+                    callerTransport?.Adopt();
+                    return browser;
                 }
 
                 await driver.StopAsync().ConfigureAwait(false);
@@ -539,8 +535,7 @@ namespace PuppeteerSharp
             var transportOwnsConnection = false;
             try
             {
-                cdpConnection = await CdpConnection
-                    .Create(browserWSEndpoint, options, _loggerFactory)
+                cdpConnection = await CreateCdpConnectionAsync(browserWSEndpoint, options)
                     .ConfigureAwait(false);
 
                 var version = await cdpConnection
@@ -559,7 +554,8 @@ namespace PuppeteerSharp
                     .CreateAsync(cdpConnection, _loggerFactory)
                     .ConfigureAwait(false);
 #pragma warning disable CA2000 // The driver is owned by the returned browser.
-                driver = await CreateBidiDriverAsync(transport, options).ConfigureAwait(false);
+                driver = await CreateBidiDriverAsync(transport, BidiOverCdpUrl, options)
+                    .ConfigureAwait(false);
 #pragma warning restore CA2000
 
                 // In case of BiDi over CDP, we need to close browser via CDP.
@@ -577,7 +573,7 @@ namespace PuppeteerSharp
                     }
                 }
 
-                return await BidiBrowser
+                var browser = await BidiBrowser
                     .CreateAsync(
                         driver,
                         options,
@@ -588,6 +584,8 @@ namespace PuppeteerSharp
                         cdpConnection
                     )
                     .ConfigureAwait(false);
+                (cdpConnection.Transport as CallerOwnedTransport)?.Adopt();
+                return browser;
             }
             catch (Exception ex)
             {
@@ -613,8 +611,7 @@ namespace PuppeteerSharp
             CdpConnection connection = null;
             try
             {
-                connection = await CdpConnection
-                    .Create(browserWSEndpoint, options, _loggerFactory)
+                connection = await CreateCdpConnectionAsync(browserWSEndpoint, options)
                     .ConfigureAwait(false);
 
                 var version = await connection
@@ -630,7 +627,7 @@ namespace PuppeteerSharp
                 var response = await connection
                     .SendAsync<GetBrowserContextsResponse>("Target.getBrowserContexts")
                     .ConfigureAwait(false);
-                return await CdpBrowser
+                var cdpBrowser = await CdpBrowser
                     .CreateAsync(
                         browser,
                         connection,
@@ -650,12 +647,35 @@ namespace PuppeteerSharp
                         options.DownloadBehavior
                     )
                     .ConfigureAwait(false);
+                (connection.Transport as CallerOwnedTransport)?.Adopt();
+                return cdpBrowser;
             }
             catch (Exception ex)
             {
                 connection?.Dispose();
                 throw new ProcessException("Failed to create connection", ex);
             }
+        }
+
+        private async Task<CdpConnection> CreateCdpConnectionAsync(
+            string browserWSEndpoint,
+            ConnectOptions options
+        )
+        {
+            if (options.Transport == null)
+            {
+                return await CdpConnection
+                    .Create(browserWSEndpoint, options, _loggerFactory)
+                    .ConfigureAwait(false);
+            }
+
+#pragma warning disable CA2000 // Ownership is transferred to the connection
+            return CdpConnection.CreateFromTransport(
+                new CallerOwnedTransport(options.Transport),
+                options,
+                _loggerFactory
+            );
+#pragma warning restore CA2000
         }
 
         private async Task<string> GetWSEndpointAsync(
@@ -1046,16 +1066,6 @@ namespace PuppeteerSharp
 
             EnsureSingleLaunchOrConnect();
 
-            if (
-                !string.IsNullOrEmpty(options.BrowserURL)
-                && !string.IsNullOrEmpty(options.BrowserWSEndpoint)
-            )
-            {
-                throw new PuppeteerException(
-                    "Exactly one of browserWSEndpoint or browserURL must be passed to puppeteer.connect"
-                );
-            }
-
             UrlRestrictionsValidator.AssertSupportedUrlRestrictions(
                 options.Protocol,
                 options.BlockList,
@@ -1069,13 +1079,33 @@ namespace PuppeteerSharp
                 );
             }
 
-            var browserWSEndpoint = string.IsNullOrEmpty(options.BrowserURL)
-                ? options.BrowserWSEndpoint
-                : await GetWSEndpointAsync(
+            var endpointCount =
+                (string.IsNullOrEmpty(options.BrowserWSEndpoint) ? 0 : 1)
+                + (string.IsNullOrEmpty(options.BrowserURL) ? 0 : 1)
+                + (options.Transport == null ? 0 : 1);
+
+            if (endpointCount != 1)
+            {
+                throw new PuppeteerException(
+                    "Exactly one of browserWSEndpoint, browserURL or transport must be passed to puppeteer.connect"
+                );
+            }
+
+            // As upstream, the endpoint of a transport of the caller is empty.
+            var browserWSEndpoint = string.Empty;
+
+            if (!string.IsNullOrEmpty(options.BrowserURL))
+            {
+                browserWSEndpoint = await GetWSEndpointAsync(
                         options.BrowserURL,
                         ConnectionOptionsHelper.GetEffectiveHeaders(options)
                     )
                     .ConfigureAwait(false);
+            }
+            else if (options.Transport == null)
+            {
+                browserWSEndpoint = options.BrowserWSEndpoint;
+            }
 
             if (options.Protocol == ProtocolType.WebdriverBiDi)
             {

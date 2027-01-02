@@ -50,13 +50,19 @@ public class ConnectTests : PuppeteerPageBaseTest
         var originalBrowser = await LaunchAsync(options);
         var browserURL = "http://127.0.0.1:21222";
 
-        Assert.ThrowsAsync<PuppeteerException>(() =>
+        var exception = Assert.ThrowsAsync<PuppeteerException>(() =>
             Puppeteer.ConnectAsync(
                 new ConnectOptions
                 {
                     BrowserURL = browserURL,
                     BrowserWSEndpoint = originalBrowser.WebSocketEndpoint,
                 }
+            )
+        );
+        Assert.That(
+            exception.Message,
+            Does.Contain(
+                "Exactly one of browserWSEndpoint, browserURL or transport must be passed to puppeteer.connect"
             )
         );
 
