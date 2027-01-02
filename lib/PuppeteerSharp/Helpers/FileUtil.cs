@@ -43,7 +43,7 @@ namespace PuppeteerSharp.Helpers
 
                 // Process.Dispose does not close a redirected output that was read.
                 using var unpacked = unpack.StandardOutput;
-                var feed = FeedAsync(archive, unpack.StandardInput.BaseStream);
+                var feed = PipeAsync(archive, unpack.StandardInput.BaseStream);
                 var tarStoppedReading = await PipeAsync(
                         unpacked.BaseStream,
                         tar.StandardInput.BaseStream
@@ -111,55 +111,46 @@ namespace PuppeteerSharp.Helpers
             return process;
         }
 
-        private static async Task FeedAsync(Stream archive, Stream destination)
-        {
-            try
-            {
-                using (destination)
-                {
-                    await archive.CopyToAsync(destination).ConfigureAwait(false);
-                }
-            }
-            catch (IOException)
-            {
-                // The decompressor exited before reading the whole file. Its exit code tells why.
-            }
-        }
-
-        // Returns true when the destination stopped reading. The source is still read to the end,
-        // so that the process writing it can exit.
+        // Returns true when the destination stopped reading, which the exit codes explain. The
+        // source is still read to the end, so that a process writing it can exit. A read error
+        // propagates: a partial archive must not pass as a whole one.
         private static async Task<bool> PipeAsync(Stream source, Stream destination)
         {
             var buffer = new byte[81920];
             var stopped = false;
-            int read;
 
-            while (
-                (read = await source.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0
-            )
+            // Closes the destination also when a read fails, so that its process can exit.
+            using (destination)
             {
-                if (stopped)
+                int read;
+                while (
+                    (read = await source.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false))
+                    > 0
+                )
                 {
-                    continue;
+                    if (stopped)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        await destination.WriteAsync(buffer, 0, read).ConfigureAwait(false);
+                    }
+                    catch (IOException)
+                    {
+                        stopped = true;
+                    }
                 }
 
                 try
                 {
-                    await destination.WriteAsync(buffer, 0, read).ConfigureAwait(false);
+                    destination.Dispose();
                 }
                 catch (IOException)
                 {
                     stopped = true;
                 }
-            }
-
-            try
-            {
-                destination.Dispose();
-            }
-            catch (IOException)
-            {
-                stopped = true;
             }
 
             return stopped;
