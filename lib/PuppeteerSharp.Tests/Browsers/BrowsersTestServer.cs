@@ -77,7 +77,12 @@ namespace PuppeteerSharp.Tests.Browsers
                     {
                         var body = CreateZip(Path.GetFileNameWithoutExtension(path));
                         context.Response.ContentLength64 = body.Length;
-                        await context.Response.OutputStream.WriteAsync(body, 0, body.Length);
+
+                        // Windows rejects a body in the response to a HEAD request, and the request then hangs.
+                        if (context.Request.HttpMethod != "HEAD")
+                        {
+                            await context.Response.OutputStream.WriteAsync(body, 0, body.Length);
+                        }
                     }
                     else
                     {
