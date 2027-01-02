@@ -12,7 +12,6 @@ Thank to [Google for testing](https://developer.chrome.com/docs/automation-and-t
 You will find the available versions [here](https://googlechromelabs.github.io/chrome-for-testing/known-good-versions.json).
 Once you have the version you want, you can download it using the `BrowserFetcher` class.
 
-```cs
 <!-- snippet: customversions_example -->
 <a id='snippet-customversions_example'></a>
 ```cs
@@ -55,7 +54,6 @@ await using (
 ```
 <sup><a href='https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp.Tests/Browsers/Chrome/ChromeDataTests.cs#L49-L86' title='Snippet source file'>snippet source</a> | <a href='#snippet-customversions_example' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
-```
 
 ## ChromeDriver
 
