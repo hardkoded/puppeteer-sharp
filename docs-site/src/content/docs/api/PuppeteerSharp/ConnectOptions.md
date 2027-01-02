@@ -25,7 +25,7 @@ Options for connecting to an existing browser.
 
 **Implements:** [IBrowserOptions](/api/PuppeteerSharp/IBrowserOptions/), [IConnectionOptions](/api/PuppeteerSharp/IConnectionOptions/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L12)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L16)
 
 ## Properties
 
@@ -44,7 +44,7 @@ Whether to ignore HTTPS errors during navigation. Defaults to false.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L17)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L21)
 
 <a id="PuppeteerSharp_ConnectOptions_Allowlist_"></a>
 <a id="PuppeteerSharp_ConnectOptions_Allowlist"></a>
@@ -107,7 +107,7 @@ Cannot be used along with [BlockList](#PuppeteerSharp_ConnectOptions_BlockList).
 Pattern to allow a specific domain: `*://example.com/*`
 Pattern to allow all subdomains: `*://*.example.com/*`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L215)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L230)
 
 <a id="PuppeteerSharp_ConnectOptions_BlockList_"></a>
 <a id="PuppeteerSharp_ConnectOptions_BlockList"></a>
@@ -163,7 +163,7 @@ Cannot be used along with [Allowlist](#PuppeteerSharp_ConnectOptions_Allowlist).
 Pattern to block a specific domain: `*://example.com/*`
 Pattern to block all subdomains: `*://*.evil.com/*`.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L174)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L189)
 
 <a id="PuppeteerSharp_ConnectOptions_BrowserURL_"></a>
 <a id="PuppeteerSharp_ConnectOptions_BrowserURL"></a>
@@ -181,7 +181,7 @@ Use interchangeably with `browserWSEndpoint` to let Puppeteer fetch it from [met
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L28)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L32)
 
 <a id="PuppeteerSharp_ConnectOptions_BrowserWSEndpoint_"></a>
 <a id="PuppeteerSharp_ConnectOptions_BrowserWSEndpoint"></a>
@@ -198,7 +198,29 @@ A browser websocket endpoint to connect to.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L22)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L26)
+
+<a id="PuppeteerSharp_ConnectOptions_Channel_"></a>
+<a id="PuppeteerSharp_ConnectOptions_Channel"></a>
+
+### Channel
+
+
+```csharp
+public ChromeReleaseChannel? Channel { get; set; }
+```
+
+
+Connects to a running Chrome of this release channel. Puppeteer reads the `DevToolsActivePort` file
+in the default user data directory of the channel, and connects to the WebSocket it names on `localhost`.
+Use it instead of [BrowserWSEndpoint](#PuppeteerSharp_ConnectOptions_BrowserWSEndpoint), [BrowserURL](#PuppeteerSharp_ConnectOptions_BrowserURL) or [Transport](#PuppeteerSharp_ConnectOptions_Transport).
+Only works for Chrome.
+
+**Value:** `ChromeReleaseChannel?`
+
+This option is experimental.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L53)
 
 <a id="PuppeteerSharp_ConnectOptions_DefaultViewport_"></a>
 <a id="PuppeteerSharp_ConnectOptions_DefaultViewport"></a>
@@ -215,7 +237,7 @@ Gets or sets the default Viewport.
 
 **Value:** [ViewPortOptions](/api/PuppeteerSharp/ViewPortOptions/) — The default Viewport.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L80)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L95)
 
 <a id="PuppeteerSharp_ConnectOptions_DownloadBehavior_"></a>
 <a id="PuppeteerSharp_ConnectOptions_DownloadBehavior"></a>
@@ -232,7 +254,7 @@ Gets or sets the download behavior applied to the default browser context.
 
 **Value:** [DownloadBehavior](/api/PuppeteerSharp/DownloadBehavior/) — The download behavior.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L86)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L101)
 
 <a id="PuppeteerSharp_ConnectOptions_EnqueueAsyncMessages_"></a>
 <a id="PuppeteerSharp_ConnectOptions_EnqueueAsyncMessages"></a>
@@ -255,7 +277,7 @@ This should normally be set to `true` to support applications that aren't `async
 has legacy code that is not async which makes calls into PuppeteerSharp. If you experience issues, or your application is not mixed sync/async use, you
 can set this to `false` (default).
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L112)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L127)
 
 <a id="PuppeteerSharp_ConnectOptions_EnqueueTransportMessages_"></a>
 <a id="PuppeteerSharp_ConnectOptions_EnqueueTransportMessages"></a>
@@ -275,7 +297,7 @@ If [TransportFactory](#PuppeteerSharp_ConnectOptions_TransportFactory) is not se
 It's set to `true` by default because it's the safest way to send commands to Chromium.
 Setting this to `false` proved to work in .NET Core but it tends to fail on .NET Framework.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L100)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L115)
 
 <a id="PuppeteerSharp_ConnectOptions_HandleDevToolsAsPage_"></a>
 <a id="PuppeteerSharp_ConnectOptions_HandleDevToolsAsPage"></a>
@@ -292,7 +314,7 @@ Whether to handle the DevTools windows as pages in Puppeteer. Supported only in 
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L131)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L146)
 
 <a id="PuppeteerSharp_ConnectOptions_Headers_"></a>
 <a id="PuppeteerSharp_ConnectOptions_Headers"></a>
@@ -314,7 +336,7 @@ Headers that should be sent with connection-related HTTP and WebSocket requests.
 This API is obsolete.
 :::
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L59)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L74)
 
 <a id="PuppeteerSharp_ConnectOptions_InitAction_"></a>
 <a id="PuppeteerSharp_ConnectOptions_InitAction"></a>
@@ -331,7 +353,7 @@ Optional callback to initialize properties as soon as the [IBrowser](/api/Puppet
 
 **Value:** [Action&lt;IBrowser&gt;](https://learn.microsoft.com/dotnet/api/system.action-1)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L126)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L141)
 
 <a id="PuppeteerSharp_ConnectOptions_IssuesEnabled_"></a>
 <a id="PuppeteerSharp_ConnectOptions_IssuesEnabled"></a>
@@ -348,7 +370,7 @@ Experimental setting to disable monitoring issue events by default.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L74)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L89)
 
 <a id="PuppeteerSharp_ConnectOptions_NetworkEnabled_"></a>
 <a id="PuppeteerSharp_ConnectOptions_NetworkEnabled"></a>
@@ -367,7 +389,7 @@ work such as [IRequest](/api/PuppeteerSharp/IRequest/) and [IResponse](/api/Pupp
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L69)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L84)
 
 <a id="PuppeteerSharp_ConnectOptions_Protocol_"></a>
 <a id="PuppeteerSharp_ConnectOptions_Protocol"></a>
@@ -386,7 +408,7 @@ Firefox always uses WebDriver BiDi regardless of this setting.
 
 **Value:** [ProtocolType](/api/PuppeteerSharp/ProtocolType/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L138)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L153)
 
 <a id="PuppeteerSharp_ConnectOptions_ProtocolTimeout_"></a>
 <a id="PuppeteerSharp_ConnectOptions_ProtocolTimeout"></a>
@@ -404,7 +426,7 @@ Defaults to 180_000.
 
 **Value:** [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L121)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L136)
 
 <a id="PuppeteerSharp_ConnectOptions_SlowMo_"></a>
 <a id="PuppeteerSharp_ConnectOptions_SlowMo"></a>
@@ -421,7 +443,7 @@ Slows down Puppeteer operations by the specified amount of milliseconds. Useful 
 
 **Value:** [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L43)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L58)
 
 <a id="PuppeteerSharp_ConnectOptions_TargetFilter_"></a>
 <a id="PuppeteerSharp_ConnectOptions_TargetFilter"></a>
@@ -439,7 +461,7 @@ Supported only with CDP.
 
 **Value:** [Func&lt;Target, bool&gt;](https://learn.microsoft.com/dotnet/api/system.func-2)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L118)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L133)
 
 <a id="PuppeteerSharp_ConnectOptions_Transport_"></a>
 <a id="PuppeteerSharp_ConnectOptions_Transport"></a>
@@ -452,7 +474,7 @@ public IConnectionTransport Transport { get; set; }
 ```
 
 
-A transport to use to talk to the browser. Use it instead of [BrowserWSEndpoint](#PuppeteerSharp_ConnectOptions_BrowserWSEndpoint) or [BrowserURL](#PuppeteerSharp_ConnectOptions_BrowserURL).
+A transport to use to talk to the browser. Use it instead of [BrowserWSEndpoint](#PuppeteerSharp_ConnectOptions_BrowserWSEndpoint), [BrowserURL](#PuppeteerSharp_ConnectOptions_BrowserURL) or [Channel](#PuppeteerSharp_ConnectOptions_Channel).
 
 **Value:** [IConnectionTransport](/api/PuppeteerSharp.Transport/IConnectionTransport/)
 
@@ -460,7 +482,7 @@ The caller owns the transport until the connect succeeds: if it fails, the trans
 Once connected, disconnecting the browser disposes it.
 [TransportFactory](#PuppeteerSharp_ConnectOptions_TransportFactory), [WebSocketFactory](#PuppeteerSharp_ConnectOptions_WebSocketFactory) and [WsOptions](#PuppeteerSharp_ConnectOptions_WsOptions) are not used with it.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L38)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L42)
 
 <a id="PuppeteerSharp_ConnectOptions_TransportFactory_"></a>
 <a id="PuppeteerSharp_ConnectOptions_TransportFactory"></a>
@@ -477,7 +499,7 @@ Optional factory for [IConnectionTransport](/api/PuppeteerSharp.Transport/IConne
 
 **Value:** [TransportFactory](/api/PuppeteerSharp.Transport/TransportFactory/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L91)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L106)
 
 <a id="PuppeteerSharp_ConnectOptions_WebSocketFactory_"></a>
 <a id="PuppeteerSharp_ConnectOptions_WebSocketFactory"></a>
@@ -495,7 +517,7 @@ If [Transport](#PuppeteerSharp_ConnectOptions_Transport) or [TransportFactory](#
 
 **Value:** [WebSocketFactory](/api/PuppeteerSharp.Transport/WebSocketFactory/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L49)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L64)
 
 <a id="PuppeteerSharp_ConnectOptions_WsOptions_"></a>
 <a id="PuppeteerSharp_ConnectOptions_WsOptions"></a>
@@ -512,4 +534,4 @@ Options for the WebSocket connection to the browser.
 
 **Value:** [WsOptions](/api/PuppeteerSharp/WsOptions/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L54)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/ConnectOptions.cs#L69)

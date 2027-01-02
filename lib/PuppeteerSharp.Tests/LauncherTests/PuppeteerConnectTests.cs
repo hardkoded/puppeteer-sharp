@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Http;
 using NUnit.Framework;
+using PuppeteerSharp.BrowserData;
 using PuppeteerSharp.Helpers;
 using PuppeteerSharp.Nunit;
 using PuppeteerSharp.Transport;
@@ -267,6 +269,71 @@ namespace PuppeteerSharp.Tests.LauncherTests
             Assert.That(exception.InnerException, Is.SameAs(error));
             Assert.That(transport.DisposeCount, Is.EqualTo(1));
             Assert.That(transport.StopReadingCount, Is.EqualTo(stopReadingCount));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "BrowserConnector.test",
+                "BrowserConnector _connectToBrowser",
+                "reports permission denied when reading DevToolsActivePort fails with EPERM or EACCES"
+            )
+        ]
+        public void ShouldReportPermissionDeniedWhenReadingDevToolsActivePortFails()
+        {
+            // EPERM and EACCES are both an UnauthorizedAccessException in .NET.
+            var fsError = new UnauthorizedAccessException("operation not permitted");
+
+            var exception = Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.ConnectAsync(
+                    new ConnectOptions
+                    {
+                        Channel = ChromeReleaseChannel.Stable,
+                        ReadFile = _ => Task.FromException<string>(fsError),
+                    },
+                    TestConstants.LoggerFactory
+                )
+            );
+
+            Assert.That(
+                exception!.Message,
+                Does.Match(
+                    @"^Could not read DevToolsActivePort for chrome at .*DevToolsActivePort: permission denied\z"
+                )
+            );
+            Assert.That(exception.InnerException, Is.SameAs(fsError));
+        }
+
+        [
+            Test,
+            PuppeteerTest(
+                "BrowserConnector.test",
+                "BrowserConnector _connectToBrowser",
+                "reports not found DevToolsActivePort when reading fails with ENOENT"
+            )
+        ]
+        public void ShouldReportNotFoundDevToolsActivePortWhenReadingFails()
+        {
+            var enoentError = new FileNotFoundException("no such file or directory");
+
+            var exception = Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.ConnectAsync(
+                    new ConnectOptions
+                    {
+                        Channel = ChromeReleaseChannel.Stable,
+                        ReadFile = _ => Task.FromException<string>(enoentError),
+                    },
+                    TestConstants.LoggerFactory
+                )
+            );
+
+            Assert.That(
+                exception!.Message,
+                Does.Match(
+                    @"^Could not find DevToolsActivePort for chrome at .*DevToolsActivePort\z"
+                )
+            );
+            Assert.That(exception.InnerException, Is.SameAs(enoentError));
         }
 
         [
