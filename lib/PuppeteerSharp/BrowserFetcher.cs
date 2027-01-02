@@ -253,6 +253,73 @@ namespace PuppeteerSharp
             return assemblyDirectory.FullName;
         }
 
+        internal async Task UnpackArchiveAsync(
+            string archivePath,
+            string outputPath,
+            string archiveName
+        )
+        {
+            if (archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                ZipFile.ExtractToDirectory(archivePath, outputPath);
+            }
+            else if (archivePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                ExecuteSetup(archivePath, outputPath);
+            }
+            else if (archivePath.Contains(".tar."))
+            {
+                await FileUtil
+                    .ExtractTarAsync(archivePath, outputPath, _logger)
+                    .ConfigureAwait(false);
+            }
+            else if (archivePath.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
+            {
+                await InstallDmgAsync(archivePath, outputPath).ConfigureAwait(false);
+            }
+            else
+            {
+                throw new PuppeteerException($"Unsupported archive format: {archivePath}");
+            }
+
+            if (GetCurrentPlatform() is Platform.Linux or Platform.LinuxArm64)
+            {
+                var executables = new[]
+                {
+                    "chrome",
+                    "chrome_crashpad_handler",
+                    "chrome-management-service",
+                    "chrome_sandbox", // setuid
+                    "crashpad_handler",
+                    "google-chrome",
+                    "libvulkan.so.1",
+                    "nacl_helper",
+                    "nacl_helper_bootstrap",
+                    "xdg-mime",
+                    "xdg-settings",
+                    "cron/google-chrome",
+                };
+
+                foreach (var executable in executables)
+                {
+                    var execPath = Path.Combine(outputPath, archiveName, executable);
+
+                    if (File.Exists(execPath))
+                    {
+                        var code = LinuxSysCall.Chmod(
+                            execPath,
+                            LinuxSysCall.ExecutableFilePermissions
+                        );
+
+                        if (code != 0)
+                        {
+                            throw new PuppeteerException("Chmod operation failed");
+                        }
+                    }
+                }
+            }
+        }
+
         private static string GetFileName(Uri url)
         {
             var fileName = Uri.UnescapeDataString(url.AbsoluteUri).Split('/').Last();
@@ -276,25 +343,6 @@ namespace PuppeteerSharp
                     $"The browser folder ({outputPath}) exists but the executable ({executablePath}) is missing. "
                         + "An earlier install of this build probably did not finish. "
                         + $"Delete {outputPath} and install the browser again."
-                );
-            }
-        }
-
-        private static void ExtractTar(string zipPath, string folderPath)
-        {
-            var compression = zipPath.EndsWith("xz", StringComparison.InvariantCulture) ? "J" : "j";
-            new DirectoryInfo(folderPath).Create();
-            using var process = new Process();
-            process.StartInfo.FileName = "tar";
-            process.StartInfo.Arguments = $"-xv{compression}f \"{zipPath}\" -C \"{folderPath}\"";
-            process.StartInfo.RedirectStandardOutput = true;
-            process.StartInfo.UseShellExecute = false;
-            process.Start();
-            process.WaitForExit();
-            if (process.ExitCode != 0)
-            {
-                throw new PuppeteerException(
-                    $"Failed to extract {zipPath}. tar exited with code {process.ExitCode}."
                 );
             }
         }
@@ -851,71 +899,6 @@ namespace PuppeteerSharp
                     };
                 default:
                     throw new PuppeteerException($"{Browser} not supported.");
-            }
-        }
-
-        private async Task UnpackArchiveAsync(
-            string archivePath,
-            string outputPath,
-            string archiveName
-        )
-        {
-            if (archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                ZipFile.ExtractToDirectory(archivePath, outputPath);
-            }
-            else if (archivePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            {
-                ExecuteSetup(archivePath, outputPath);
-            }
-            else if (archivePath.Contains(".tar."))
-            {
-                ExtractTar(archivePath, outputPath);
-            }
-            else if (archivePath.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
-            {
-                await InstallDmgAsync(archivePath, outputPath).ConfigureAwait(false);
-            }
-            else
-            {
-                throw new PuppeteerException($"Unsupported archive format: {archivePath}");
-            }
-
-            if (GetCurrentPlatform() is Platform.Linux or Platform.LinuxArm64)
-            {
-                var executables = new[]
-                {
-                    "chrome",
-                    "chrome_crashpad_handler",
-                    "chrome-management-service",
-                    "chrome_sandbox", // setuid
-                    "crashpad_handler",
-                    "google-chrome",
-                    "libvulkan.so.1",
-                    "nacl_helper",
-                    "nacl_helper_bootstrap",
-                    "xdg-mime",
-                    "xdg-settings",
-                    "cron/google-chrome",
-                };
-
-                foreach (var executable in executables)
-                {
-                    var execPath = Path.Combine(outputPath, archiveName, executable);
-
-                    if (File.Exists(execPath))
-                    {
-                        var code = LinuxSysCall.Chmod(
-                            execPath,
-                            LinuxSysCall.ExecutableFilePermissions
-                        );
-
-                        if (code != 0)
-                        {
-                            throw new PuppeteerException("Chmod operation failed");
-                        }
-                    }
-                }
             }
         }
 

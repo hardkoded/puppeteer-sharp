@@ -391,6 +391,13 @@ namespace PuppeteerSharp.Helpers
         [LoggerMessage(Level = LogLevel.Error, Message = "Failed to unmount dmg")]
         internal static partial void FailedToUnmountDmg(this ILogger logger, Exception exception);
 
+        [LoggerMessage(Level = LogLevel.Debug, Message = "{Utility} exited, code={ExitCode}")]
+        internal static partial void DecompressUtilityExited(
+            this ILogger logger,
+            string utility,
+            int exitCode
+        );
+
         [LoggerMessage(
             Level = LogLevel.Error,
             Message = "INTERNAL ERROR: missing context with id = {ContextId}"
