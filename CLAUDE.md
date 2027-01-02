@@ -185,7 +185,7 @@ The chromium-bidi mapper gives a same-process child frame its parent's CDP targe
 
 - A custom provider's executable path is written to `.metadata` before the download starts, and stays when that provider fails. If the default provider installs the same build, `GetExecutablePath` still returns the stored path, and the next `DownloadAsync` reports an incomplete installation. `Uninstall` removes the entry.
 - A fresh installation is not checked for its executable, so a provider with a wrong path succeeds once and the next `DownloadAsync` fails.
-- The archive file name is the last `/` segment of the whole URL, so a query string breaks it (`Unsupported archive format`).
+- The archive file name is the last `/` segment of the whole URL, so a query string breaks a `.zip`, `.exe` or `.dmg` download. A `.tar.bz2` one can still unpack, unlike upstream, because `UnpackArchiveAsync` matches `.tar.` anywhere in the name (issue #4318).
 - An archive left by `DownloadArchiveAsync` is reused by file name, even if another provider downloaded it.
 - `CanDownloadAsync` does not catch a provider's exception, while `DownloadAsync` goes on to the next provider.
 
