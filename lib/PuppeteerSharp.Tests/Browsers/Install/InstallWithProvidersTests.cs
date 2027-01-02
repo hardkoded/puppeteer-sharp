@@ -406,7 +406,7 @@ namespace PuppeteerSharp.Tests.Browsers.Install
         // Port-only: upstream has no test for the unsupported format error of unpackArchive.
         // As upstream, only the end of the file name selects the format.
         [TestCase("chrome-linux64.rar")]
-        [TestCase("browser.tar.bz2?token=abc")]
+        [TestCase("browser.tar.bz2;token=abc")]
         [TestCase("browser.tar.xz.sig")]
         [TestCase("browser.tar.gz")]
         [TestCase("chrome-linux64.ZIP")]
