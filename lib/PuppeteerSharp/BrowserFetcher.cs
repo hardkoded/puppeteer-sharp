@@ -27,6 +27,7 @@ namespace PuppeteerSharp
         private readonly ILogger<BrowserFetcher> _logger;
         private readonly bool _skipChromeHeadlessShellDownload;
         private readonly int _retry;
+        private readonly IBrowserProvider[] _providers = [];
 
         /// <inheritdoc cref="BrowserFetcher"/>
         public BrowserFetcher()
@@ -64,6 +65,7 @@ namespace PuppeteerSharp
             }
 
             _retry = options.Retry;
+            _providers = options.Providers?.ToArray() ?? [];
             _logger = loggerFactory?.CreateLogger<BrowserFetcher>();
         }
 
@@ -82,16 +84,39 @@ namespace PuppeteerSharp
         /// <inheritdoc/>
         public IWebProxy WebProxy { get; set; }
 
+        /// <summary>
+        /// Adds the default host as a fallback even when <see cref="BaseUrl"/> is set.
+        /// </summary>
+        internal bool ForceFallbackForTesting { get; set; }
+
         /// <inheritdoc/>
         public async Task<bool> CanDownloadAsync(string revision)
         {
-            var url = GetDownloadURL(Browser, Platform, BaseUrl, revision);
+            var options = CreateDownloadOptions(Browser, revision);
 
-            return await HttpUtil
-                .HeadHttpRequestAsync(url, WebProxy, ex =>
-                    _logger?.FailedToCheckDownload(ex, Browser, Platform, BaseUrl)
+            // Check if any provider can provide a valid, downloadable URL.
+            foreach (var provider in _providers.Append(new DefaultProvider(BaseUrl)))
+            {
+                if (!await provider.SupportsAsync(options).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
+                var url = await provider.GetDownloadUrlAsync(options).ConfigureAwait(false);
+                if (
+                    url != null
+                    && await HttpUtil
+                        .HeadHttpRequestAsync(url.OriginalString, WebProxy, ex =>
+                            _logger?.FailedToCheckDownload(ex, Browser, Platform, BaseUrl)
+                        )
+                        .ConfigureAwait(false)
                 )
-                .ConfigureAwait(false);
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <inheritdoc/>
@@ -228,28 +253,32 @@ namespace PuppeteerSharp
             return assemblyDirectory.FullName;
         }
 
-        private static string GetDownloadURL(
-            SupportedBrowser browser,
-            Platform platform,
-            string baseUrl,
-            string buildId
-        ) =>
-            browser switch
+        private static string GetFileName(Uri url)
+        {
+            var fileName = Uri.UnescapeDataString(url.AbsoluteUri).Split('/').Last();
+            if (fileName.Length == 0)
             {
-                SupportedBrowser.Chrome => Chrome.ResolveDownloadUrl(platform, buildId, baseUrl),
-                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.ResolveDownloadUrl(
-                    platform,
-                    buildId,
-                    baseUrl
-                ),
-                SupportedBrowser.Chromium => Chromium.ResolveDownloadUrl(
-                    platform,
-                    buildId,
-                    baseUrl
-                ),
-                SupportedBrowser.Firefox => Firefox.ResolveDownloadUrl(platform, buildId, baseUrl),
-                _ => throw new NotSupportedException(),
-            };
+                throw new PuppeteerException($"A malformed download URL was found: {url}.");
+            }
+
+            return fileName;
+        }
+
+        private static void ThrowIfExecutableIsMissing(
+            InstalledBrowser installedBrowser,
+            string outputPath
+        )
+        {
+            var executablePath = installedBrowser.GetExecutablePath();
+            if (!File.Exists(executablePath))
+            {
+                throw new IncompleteInstallationException(
+                    $"The browser folder ({outputPath}) exists but the executable ({executablePath}) is missing. "
+                        + "An earlier install of this build probably did not finish. "
+                        + $"Delete {outputPath} and install the browser again."
+                );
+            }
+        }
 
         private static void ExtractTar(string zipPath, string folderPath)
         {
@@ -341,6 +370,8 @@ namespace PuppeteerSharp
                     StringComparison.Ordinal
                 )
                 || Path.GetFileName(archivePath) != archiveName
+                // A custom provider chooses the file name, and it ends up in a quoted process argument.
+                || archiveName.Contains("\"")
             )
             {
                 throw new PuppeteerException($"Invalid archive path: {archiveName}");
@@ -349,12 +380,114 @@ namespace PuppeteerSharp
             return Path.GetFullPath(archivePath);
         }
 
-        private async Task<string> DownloadArchiveAsync(SupportedBrowser browser, string buildId)
+        private Task<string> DownloadArchiveAsync(SupportedBrowser browser, string buildId) =>
+            InstallWithProvidersAsync(browser, buildId, (url, provider) =>
+                DownloadArchiveFromUrlAsync(url, provider, browser, buildId)
+            );
+
+        private DownloadOptions CreateDownloadOptions(SupportedBrowser browser, string buildId)
         {
-            var url = GetDownloadURL(browser, Platform, BaseUrl, buildId);
-            var fileName = url.Split('/').Last();
-            var cache = new Cache(CacheDir);
-            var browserRoot = cache.GetBrowserRoot(browser);
+            if (Platform == Platform.Unknown)
+            {
+                throw new PuppeteerException(
+                    "Cannot download a binary for the provided platform: "
+                        + $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})"
+                );
+            }
+
+            return new DownloadOptions
+            {
+                Browser = browser,
+                Platform = Platform,
+                BuildId = buildId,
+            };
+        }
+
+        // Tries each provider in order until one succeeds, with the default provider as the last one.
+        private async Task<T> InstallWithProvidersAsync<T>(
+            SupportedBrowser browser,
+            string buildId,
+            Func<Uri, IBrowserProvider, Task<T>> installUrl
+        )
+        {
+            var options = CreateDownloadOptions(browser, buildId);
+            var providers = new List<IBrowserProvider>(_providers);
+
+            // If a custom base URL is provided, add it as a provider.
+            if (!string.IsNullOrEmpty(BaseUrl))
+            {
+                providers.Add(new DefaultProvider(BaseUrl));
+            }
+
+            if (string.IsNullOrEmpty(BaseUrl) || ForceFallbackForTesting)
+            {
+                providers.Add(new DefaultProvider());
+            }
+
+            var errors = new List<(string ProviderName, Exception Error)>();
+
+            foreach (var provider in providers)
+            {
+                try
+                {
+                    if (!await provider.SupportsAsync(options).ConfigureAwait(false))
+                    {
+                        _logger?.ProviderDoesNotSupport(provider.GetName(), browser, Platform);
+                        continue;
+                    }
+
+                    if (provider is not DefaultProvider)
+                    {
+                        _logger?.UsingCustomDownloader(provider.GetName());
+                    }
+
+                    _logger?.TryingProvider(provider.GetName(), browser, buildId);
+
+                    var url = await provider.GetDownloadUrlAsync(options).ConfigureAwait(false);
+                    if (url == null)
+                    {
+                        _logger?.ProviderReturnedNoUrl(provider.GetName(), browser, buildId);
+                        continue;
+                    }
+
+                    _logger?.GotUrlFromProvider(provider.GetName(), url);
+
+                    return await installUrl(url, provider).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.ProviderFailed(ex, provider.GetName());
+                    errors.Add((provider.GetName(), ex));
+                }
+            }
+
+            var errorDetails = string.Join(
+                "\n",
+                errors.Select(e => $"  - {e.ProviderName}: {e.Error.Message}")
+            );
+            var message = $"All providers failed for {browser} {buildId}:\n{errorDetails}";
+            var innerException =
+                errors.Count == 1
+                    ? errors[0].Error
+                    : new AggregateException(errors.Select(e => e.Error));
+
+            if (errors.Count > 0 && errors.All(e => e.Error is IncompleteInstallationException))
+            {
+                throw new IncompleteInstallationException(message, innerException);
+            }
+
+            throw new PuppeteerException(message, innerException);
+        }
+
+        private async Task<string> DownloadArchiveFromUrlAsync(
+            Uri url,
+            IBrowserProvider provider,
+            SupportedBrowser browser,
+            string buildId
+        )
+        {
+            var fileName = GetFileName(url);
+            var browserRoot = new Cache(CacheDir).GetBrowserRoot(browser);
             var archivePath = GetArchivePath(browserRoot, buildId, fileName);
             Directory.CreateDirectory(browserRoot);
 
@@ -371,7 +504,7 @@ namespace PuppeteerSharp
             try
             {
                 var stagedArchivePath = Path.Combine(stagingDir, Path.GetFileName(archivePath));
-                await DownloadToAsync(browser, buildId, url, stagedArchivePath)
+                await DownloadToAsync(provider, browser, buildId, url, stagedArchivePath)
                     .ConfigureAwait(false);
 
                 try
@@ -392,24 +525,29 @@ namespace PuppeteerSharp
         }
 
         private async Task DownloadToAsync(
+            IBrowserProvider provider,
             SupportedBrowser browser,
             string buildId,
-            string url,
+            Uri downloadUrl,
             string destination
         )
         {
+            var url = downloadUrl.OriginalString;
             try
             {
                 await _customFileDownload(url, destination).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                var fallbackUrl = await TryResolveFallbackDownloadUrlAsync(browser, buildId)
-                    .ConfigureAwait(false);
+                var fallbackUrl =
+                    provider is DefaultProvider
+                        ? await TryResolveFallbackDownloadUrlAsync(browser, buildId)
+                            .ConfigureAwait(false)
+                        : null;
                 if (fallbackUrl == null)
                 {
                     throw new PuppeteerException(
-                        $"Failed to download {browser} for {Platform} from {url}",
+                        $"Failed to download {browser} for {Platform} from {url}: {ex.Message}",
                         ex
                     );
                 }
@@ -422,17 +560,26 @@ namespace PuppeteerSharp
                 catch (Exception fallbackEx)
                 {
                     throw new PuppeteerException(
-                        $"Failed to download {browser} for {Platform} from {fallbackUrl}",
+                        $"Failed to download {browser} for {Platform} from {fallbackUrl}: {fallbackEx.Message}",
                         fallbackEx
                     );
                 }
             }
         }
 
-        private async Task<InstalledBrowser> DownloadAsync(SupportedBrowser browser, string buildId)
+        private Task<InstalledBrowser> DownloadAsync(SupportedBrowser browser, string buildId) =>
+            InstallWithProvidersAsync(browser, buildId, (url, provider) =>
+                InstallUrlAsync(url, provider, browser, buildId)
+            );
+
+        private async Task<InstalledBrowser> InstallUrlAsync(
+            Uri url,
+            IBrowserProvider provider,
+            SupportedBrowser browser,
+            string buildId
+        )
         {
-            var url = GetDownloadURL(browser, Platform, BaseUrl, buildId);
-            var fileName = url.Split('/').Last();
+            var fileName = GetFileName(url);
             var cache = new Cache(CacheDir);
             var browserRoot = cache.GetBrowserRoot(browser);
             var archivePath = GetArchivePath(browserRoot, buildId, fileName);
@@ -440,11 +587,23 @@ namespace PuppeteerSharp
 
             var outputPath = cache.GetInstallationDir(browser, Platform, buildId);
 
-            var installedBrowserCandidate = new InstalledBrowser(cache, browser, buildId, Platform);
-            if (new FileInfo(installedBrowserCandidate.GetExecutablePath()).Exists)
+            var relativeExecutablePath = await provider
+                .GetExecutablePathAsync(CreateDownloadOptions(browser, buildId))
+                .ConfigureAwait(false);
+            _logger?.UsingExecutablePathFromProvider(relativeExecutablePath);
+            var installedBrowser = new InstalledBrowser(cache, browser, buildId, Platform);
+
+            // Only non-default providers need to persist where their executable is.
+            if (provider is not DefaultProvider)
             {
-                installedBrowserCandidate.PermissionsFixed = RunSetup(installedBrowserCandidate);
-                return installedBrowserCandidate;
+                cache.WriteExecutablePath(browser, Platform, buildId, relativeExecutablePath);
+            }
+
+            if (Directory.Exists(outputPath))
+            {
+                ThrowIfExecutableIsMissing(installedBrowser, outputPath);
+                installedBrowser.PermissionsFixed = RunSetup(installedBrowser);
+                return installedBrowser;
             }
 
             // Download and extract into a staging directory, then move it into place.
@@ -459,10 +618,10 @@ namespace PuppeteerSharp
                 // Reuse an archive downloaded earlier with DownloadArchiveAsync.
                 var archiveToUnpack = usedExistingArchive
                     ? archivePath
-                    : Path.Combine(stagingDir, fileName);
+                    : Path.Combine(stagingDir, Path.GetFileName(archivePath));
                 if (!usedExistingArchive)
                 {
-                    await DownloadToAsync(browser, buildId, url, archiveToUnpack)
+                    await DownloadToAsync(provider, browser, buildId, url, archiveToUnpack)
                         .ConfigureAwait(false);
                 }
 
@@ -477,15 +636,7 @@ namespace PuppeteerSharp
                 catch (Exception ex)
                     when (IsConcurrentPublishError(ex) && Directory.Exists(outputPath))
                 {
-                    if (!new FileInfo(installedBrowserCandidate.GetExecutablePath()).Exists)
-                    {
-                        throw new PuppeteerException(
-                            $"The browser folder ({outputPath}) exists but the executable ({installedBrowserCandidate.GetExecutablePath()}) is missing. "
-                                + "An earlier install of this build probably did not finish. "
-                                + $"Delete {outputPath} and install the browser again.",
-                            ex
-                        );
-                    }
+                    ThrowIfExecutableIsMissing(installedBrowser, outputPath);
                 }
             }
             finally
@@ -498,7 +649,6 @@ namespace PuppeteerSharp
                 await RemovePathBestEffortAsync(stagingDir).ConfigureAwait(false);
             }
 
-            var installedBrowser = new InstalledBrowser(cache, browser, buildId, Platform);
             installedBrowser.PermissionsFixed = RunSetup(installedBrowser);
             return installedBrowser;
         }
@@ -722,9 +872,13 @@ namespace PuppeteerSharp
             {
                 ExtractTar(archivePath, outputPath);
             }
-            else
+            else if (archivePath.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
             {
                 await InstallDmgAsync(archivePath, outputPath).ConfigureAwait(false);
+            }
+            else
+            {
+                throw new PuppeteerException($"Unsupported archive format: {archivePath}");
             }
 
             if (GetCurrentPlatform() is Platform.Linux or Platform.LinuxArm64)

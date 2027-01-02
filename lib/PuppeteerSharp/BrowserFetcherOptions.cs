@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using PuppeteerSharp.BrowserData;
 
 namespace PuppeteerSharp
 {
@@ -48,6 +50,18 @@ namespace PuppeteerSharp
         /// Mirrors upstream's <c>retry</c> install option.
         /// </summary>
         public int Retry { get; set; }
+
+        /// <summary>
+        /// Custom providers for alternative download sources. They are tried in order, and the default provider
+        /// is added as the final fallback (with <see cref="BrowserFetcher.BaseUrl"/> set, the fallback downloads
+        /// from that URL).
+        /// Mirrors upstream's <c>providers</c> install option.
+        /// </summary>
+        /// <remarks>
+        /// Custom providers are NOT officially supported by Puppeteer. You accept full responsibility for binary
+        /// compatibility, testing, and maintenance.
+        /// </remarks>
+        public IEnumerable<IBrowserProvider> Providers { get; set; }
 
         /// <summary>
         /// Gets the default or a custom download delegate.

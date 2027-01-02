@@ -10,6 +10,9 @@ namespace PuppeteerSharp.BrowserData
 {
     internal class Cache
     {
+        // Node runs upstream's .metadata read-modify-writes without interleaving; installs here run on several threads.
+        private static readonly object _metadataLock = new();
+
         private readonly string _rootDir;
 
         public Cache() => _rootDir = BrowserFetcher.GetBrowsersLocation();
@@ -24,49 +27,55 @@ namespace PuppeteerSharp.BrowserData
 
         public Metadata ReadMetadata(SupportedBrowser browser)
         {
-            var metadataPath = GetMetadataFile(browser);
-            if (!File.Exists(metadataPath))
+            lock (_metadataLock)
             {
-                return new Metadata();
-            }
+                var metadataPath = GetMetadataFile(browser);
+                if (!File.Exists(metadataPath))
+                {
+                    return new Metadata();
+                }
 
-            using var document = JsonDocument.Parse(File.ReadAllText(metadataPath));
-            if (document.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                throw new PuppeteerException(".metadata is not an object");
-            }
+                using var document = JsonDocument.Parse(File.ReadAllText(metadataPath));
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    throw new PuppeteerException(".metadata is not an object");
+                }
 
-            var metadata = new Metadata();
-            if (document.RootElement.TryGetProperty("aliases", out var aliases))
-            {
-                metadata.Aliases = ReadStringMap(aliases) ?? [];
-            }
+                var metadata = new Metadata();
+                if (document.RootElement.TryGetProperty("aliases", out var aliases))
+                {
+                    metadata.Aliases = ReadStringMap(aliases) ?? [];
+                }
 
-            if (document.RootElement.TryGetProperty("executablePaths", out var executablePaths))
-            {
-                metadata.ExecutablePaths = ReadStringMap(executablePaths);
-            }
+                if (document.RootElement.TryGetProperty("executablePaths", out var executablePaths))
+                {
+                    metadata.ExecutablePaths = ReadStringMap(executablePaths);
+                }
 
-            return metadata;
+                return metadata;
+            }
         }
 
         public void WriteMetadata(SupportedBrowser browser, Metadata metadata)
         {
-            var metadataPath = GetMetadataFile(browser);
-            Directory.CreateDirectory(Path.GetDirectoryName(metadataPath));
-            using var stream = File.Create(metadataPath);
-            using var writer = new Utf8JsonWriter(
-                stream,
-                new JsonWriterOptions { Indented = true }
-            );
-            writer.WriteStartObject();
-            WriteStringMap(writer, "aliases", metadata.Aliases);
-            if (metadata.ExecutablePaths != null)
+            lock (_metadataLock)
             {
-                WriteStringMap(writer, "executablePaths", metadata.ExecutablePaths);
-            }
+                var metadataPath = GetMetadataFile(browser);
+                Directory.CreateDirectory(Path.GetDirectoryName(metadataPath));
+                using var stream = File.Create(metadataPath);
+                using var writer = new Utf8JsonWriter(
+                    stream,
+                    new JsonWriterOptions { Indented = true }
+                );
+                writer.WriteStartObject();
+                WriteStringMap(writer, "aliases", metadata.Aliases);
+                if (metadata.ExecutablePaths != null)
+                {
+                    WriteStringMap(writer, "executablePaths", metadata.ExecutablePaths);
+                }
 
-            writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
         }
 
         public string ReadExecutablePath(
@@ -90,10 +99,13 @@ namespace PuppeteerSharp.BrowserData
             string executablePath
         )
         {
-            var metadata = ReadMetadata(browser);
-            metadata.ExecutablePaths ??= [];
-            metadata.ExecutablePaths[$"{platform}-{buildId}"] = executablePath;
-            WriteMetadata(browser, metadata);
+            lock (_metadataLock)
+            {
+                var metadata = ReadMetadata(browser);
+                metadata.ExecutablePaths ??= [];
+                metadata.ExecutablePaths[$"{platform}-{buildId}"] = executablePath;
+                WriteMetadata(browser, metadata);
+            }
         }
 
         public string ResolveAlias(SupportedBrowser browser, string alias)
@@ -161,7 +173,14 @@ namespace PuppeteerSharp.BrowserData
             if (!string.IsNullOrEmpty(storedExecutablePath))
             {
                 // The metadata contains a resolved relative path from the installation dir.
-                return Path.Combine(installationDir, storedExecutablePath);
+                // A leading separator must not replace the installation dir (upstream's path.join).
+                return Path.Combine(
+                    installationDir,
+                    storedExecutablePath.TrimStart(
+                        Path.DirectorySeparatorChar,
+                        Path.AltDirectorySeparatorChar
+                    )
+                );
             }
 
             return Path.Combine(
@@ -218,30 +237,33 @@ namespace PuppeteerSharp.BrowserData
         public void Uninstall(SupportedBrowser browser, Platform platform, string buildId)
         {
             var installationDir = GetInstallationDir(browser, platform, buildId);
-            var metadata = ReadMetadata(browser);
-            var changed = false;
-            foreach (
-                var alias in metadata
-                    .Aliases.Where(a => a.Value == buildId)
-                    .Select(a => a.Key)
-                    .ToList()
-            )
+            lock (_metadataLock)
             {
-                metadata.Aliases.Remove(alias);
-                changed = true;
-            }
+                var metadata = ReadMetadata(browser);
+                var changed = false;
+                foreach (
+                    var alias in metadata
+                        .Aliases.Where(a => a.Value == buildId)
+                        .Select(a => a.Key)
+                        .ToList()
+                )
+                {
+                    metadata.Aliases.Remove(alias);
+                    changed = true;
+                }
 
-            // Clean up executable path entry.
-            if (metadata.ExecutablePaths?.Remove($"{platform}-{buildId}") == true)
-            {
-                changed = true;
-            }
+                // Clean up executable path entry.
+                if (metadata.ExecutablePaths?.Remove($"{platform}-{buildId}") == true)
+                {
+                    changed = true;
+                }
 
-            // Only touch the file if something was actually removed so that we do not
-            // create a .metadata for a browser that never had one.
-            if (changed)
-            {
-                WriteMetadata(browser, metadata);
+                // Only touch the file if something was actually removed so that we do not
+                // create a .metadata for a browser that never had one.
+                if (changed)
+                {
+                    WriteMetadata(browser, metadata);
+                }
             }
 
             var dir = new DirectoryInfo(installationDir);
@@ -259,6 +281,23 @@ namespace PuppeteerSharp.BrowserData
                 dir.Delete(true);
             }
         }
+
+        internal static string RelativeExecutablePath(
+            SupportedBrowser browser,
+            Platform platform,
+            string buildId
+        ) =>
+            browser switch
+            {
+                SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
+                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
+                    platform,
+                    buildId
+                ),
+                SupportedBrowser.Chromium => Chromium.RelativeExecutablePath(platform, buildId),
+                SupportedBrowser.Firefox => Firefox.RelativeExecutablePath(platform, buildId),
+                _ => throw new NotSupportedException(),
+            };
 
         private static Dictionary<string, string> ReadStringMap(JsonElement element)
         {
@@ -290,23 +329,6 @@ namespace PuppeteerSharp.BrowserData
 
             writer.WriteEndObject();
         }
-
-        private static string RelativeExecutablePath(
-            SupportedBrowser browser,
-            Platform platform,
-            string buildId
-        ) =>
-            browser switch
-            {
-                SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
-                    platform,
-                    buildId
-                ),
-                SupportedBrowser.Chromium => Chromium.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.Firefox => Firefox.RelativeExecutablePath(platform, buildId),
-                _ => throw new NotSupportedException(),
-            };
 
         private static (Platform Platform, string BuildId)? ParseFolderPath(DirectoryInfo directory)
         {

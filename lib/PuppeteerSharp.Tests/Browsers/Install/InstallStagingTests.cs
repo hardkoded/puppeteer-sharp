@@ -134,7 +134,10 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             _servedBody = System.Text.Encoding.UTF8.GetBytes("not a valid zip archive");
             _chunkDelayMs = 0;
 
-            Assert.ThrowsAsync<InvalidDataException>(() => CreateFetcher().DownloadAsync(BuildId));
+            var error = Assert.ThrowsAsync<PuppeteerException>(() =>
+                CreateFetcher().DownloadAsync(BuildId)
+            );
+            Assert.That(error.Message, Does.Contain("All providers failed"));
 
             var outputPath = Path.Combine(_tmpDir, "Chrome", $"{Platform.Linux}-{BuildId}");
             Assert.That(Directory.Exists(outputPath), Is.False);

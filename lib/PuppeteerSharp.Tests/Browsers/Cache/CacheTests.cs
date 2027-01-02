@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using PuppeteerSharp.BrowserData;
 
@@ -102,6 +103,25 @@ namespace PuppeteerSharp.Tests.Browsers.Cache
                     installed[0].BuildId
                 ),
                 Is.EqualTo(dir)
+            );
+        }
+
+        // Port-only: Node cannot interleave these writes, so upstream has no test.
+        [Test]
+        public void KeepsEveryExecutablePathOfConcurrentWrites()
+        {
+            Parallel.For(0, 50, i =>
+                new BrowserData.Cache(_tmpDir).WriteExecutablePath(
+                    SupportedBrowser.Chrome,
+                    Platform.Linux,
+                    $"{i}",
+                    "chrome"
+                )
+            );
+
+            Assert.That(
+                _cache.ReadMetadata(SupportedBrowser.Chrome).ExecutablePaths,
+                Has.Count.EqualTo(50)
             );
         }
 
