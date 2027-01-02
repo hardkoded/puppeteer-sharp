@@ -215,30 +215,19 @@ namespace PuppeteerSharp.Tests.LauncherTests
                 )
             );
 
-            // The caller supplies a transport through TransportFactory. A transport that is never
-            // created can't be opened or closed.
-            var transportCreated = false;
+            using var transport = new FailingSendTransport(new InvalidOperationException());
             Assert.ThrowsAsync<NotSupportedException>(() =>
                 Puppeteer.ConnectAsync(
                     new ConnectOptions
                     {
-                        BrowserWSEndpoint = "ws://localhost:1234",
-                        TransportFactory = (url, options, cancellationToken) =>
-                        {
-                            transportCreated = true;
-                            return WebSocketTransport.DefaultTransportFactory(
-                                url,
-                                options,
-                                cancellationToken
-                            );
-                        },
+                        Transport = transport,
                         Protocol = ProtocolType.WebdriverBiDi,
                         TargetFilter = _ => true,
                     },
                     TestConstants.LoggerFactory
                 )
             );
-            Assert.That(transportCreated, Is.False);
+            Assert.That(transport.DisposeCount, Is.Zero);
         }
 
         [
@@ -262,6 +251,15 @@ namespace PuppeteerSharp.Tests.LauncherTests
                         TransportFactory = (_, _, _) =>
                             Task.FromResult<IConnectionTransport>(transport),
                     },
+                    TestConstants.LoggerFactory
+                )
+            );
+            Assert.That(exception.InnerException, Is.SameAs(error));
+            Assert.That(transport.DisposeCount, Is.EqualTo(1));
+
+            exception = Assert.ThrowsAsync<ProcessException>(() =>
+                Puppeteer.ConnectAsync(
+                    new ConnectOptions { Transport = transport },
                     TestConstants.LoggerFactory
                 )
             );

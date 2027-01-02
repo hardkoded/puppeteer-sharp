@@ -28,13 +28,23 @@ namespace PuppeteerSharp
         public string BrowserURL { get; set; }
 
         /// <summary>
+        /// A transport to use to talk to the browser. Use it instead of <see cref="BrowserWSEndpoint"/> or <see cref="BrowserURL"/>.
+        /// </summary>
+        /// <remarks>
+        /// The caller owns the transport until the connect succeeds: if it fails, the transport stays open.
+        /// Once connected, disconnecting the browser disposes it.
+        /// <see cref="TransportFactory"/>, <see cref="WebSocketFactory"/> and <see cref="WsOptions"/> are not used with it.
+        /// </remarks>
+        public IConnectionTransport Transport { get; set; }
+
+        /// <summary>
         /// Slows down Puppeteer operations by the specified amount of milliseconds. Useful so that you can see what is going on.
         /// </summary>
         public int SlowMo { get; set; }
 
         /// <summary>
         /// Optional factory for <see cref="WebSocket"/> implementations.
-        /// If <see cref="Transport"/> is set this property will be ignored.
+        /// If <see cref="Transport"/> or <see cref="TransportFactory"/> is set this property will be ignored.
         /// </summary>
         public WebSocketFactory WebSocketFactory { get; set; }
 
@@ -81,7 +91,7 @@ namespace PuppeteerSharp
         public TransportFactory TransportFactory { get; set; }
 
         /// <summary>
-        /// If not <see cref="Transport"/> is set this will be use to determine is the default <see cref="WebSocketTransport"/> will enqueue messages.
+        /// If <see cref="TransportFactory"/> is not set this will be use to determine is the default <see cref="WebSocketTransport"/> will enqueue messages.
         /// </summary>
         /// <remarks>
         /// It's set to <c>true</c> by default because it's the safest way to send commands to Chromium.
