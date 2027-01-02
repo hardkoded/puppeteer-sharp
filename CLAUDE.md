@@ -183,7 +183,7 @@ The chromium-bidi mapper gives a same-process child frame its parent's CDP targe
 
 `BrowserFetcher` behaves as upstream's `packages/browsers/src/install.ts` in these cases (issue #4314). Keep them: change one only when upstream does.
 
-- A custom provider's executable path is written to `.metadata` before the download starts, and stays when that provider fails. If another provider installs the same build, `GetExecutablePath` still returns the stored path, and the next `DownloadAsync` reports an incomplete installation. `Uninstall` removes the entry.
+- A custom provider's executable path is written to `.metadata` before the download starts, and stays when that provider fails. If the default provider installs the same build, `GetExecutablePath` still returns the stored path, and the next `DownloadAsync` reports an incomplete installation. `Uninstall` removes the entry.
 - A fresh installation is not checked for its executable, so a provider with a wrong path succeeds once and the next `DownloadAsync` fails.
 - The archive file name is the last `/` segment of the whole URL, so a query string breaks it (`Unsupported archive format`).
 - An archive left by `DownloadArchiveAsync` is reused by file name, even if another provider downloaded it.
