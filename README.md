@@ -40,6 +40,8 @@ PuppeteerSharp now supports AOT compilation! Check the [PuppeteerSharp 19 releas
 * If you have issues running Chrome on Linux, the Puppeteer repo has a [great troubleshooting guide](https://github.com/puppeteer/puppeteer/blob/master/docs/troubleshooting.md).
 * X-server is required on Linux.
 
+`BrowserFetcher` needs `tar` on the `PATH` to unpack Firefox for Linux, and `xz` for a `.tar.xz` archive or `bzip2` for a `.tar.bz2` one. This applies on every operating system that downloads it.
+
 ## How to Contribute and Provide Feedback
 
 Some of the best ways to contribute are to try things out file bugs and fix issues.
