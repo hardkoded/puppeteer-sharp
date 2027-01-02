@@ -872,9 +872,13 @@ namespace PuppeteerSharp
             {
                 ExtractTar(archivePath, outputPath);
             }
-            else
+            else if (archivePath.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
             {
                 await InstallDmgAsync(archivePath, outputPath).ConfigureAwait(false);
+            }
+            else
+            {
+                throw new PuppeteerException($"Unsupported archive format: {archivePath}");
             }
 
             if (GetCurrentPlatform() is Platform.Linux or Platform.LinuxArm64)

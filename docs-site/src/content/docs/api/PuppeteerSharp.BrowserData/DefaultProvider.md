@@ -64,20 +64,18 @@ public Task<Uri> GetDownloadUrlAsync(DownloadOptions options)
 ```
 
 
-Get the download URL for the requested browser.
-The build ID can be either an exact version (e.g. "131.0.6778.109") or an alias (e.g. "latest", "stable").
-Custom providers should handle version resolution internally if they support aliases.
-The URL is not validated: the download fails later if the URL doesn't exist.
+Gets the download URL of the default source. The build ID is used as it is, so it must be an exact build ID:
+aliases such as "stable" are not resolved.
 
 **Parameters**
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `options` | [DownloadOptions](/api/PuppeteerSharp.BrowserData/DownloadOptions/) | Download options. The build ID may be an alias or an exact version. |
+| `options` | [DownloadOptions](/api/PuppeteerSharp.BrowserData/DownloadOptions/) | Download options. |
 
-**Returns:** [Task&lt;Uri&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Download URL, or `null` if the version cannot be resolved.
+**Returns:** [Task&lt;Uri&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Download URL.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L24)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L29)
 
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetExecutablePathAsync_"></a>
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetExecutablePathAsync_PuppeteerSharp_BrowserData_DownloadOptions_"></a>
@@ -100,7 +98,7 @@ Get the relative path to the executable within the extracted archive.
 
 **Returns:** [Task&lt;string&gt;](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1) — Relative path to the executable.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L60)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L65)
 
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetName_"></a>
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_GetName"></a>
@@ -117,7 +115,7 @@ Get the name of this provider. Used for error messages and logging purposes.
 
 **Returns:** [string](https://learn.microsoft.com/dotnet/api/system.string) — The provider name (e.g. "DefaultProvider", "CustomProvider").
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L73)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserData/DefaultProvider.cs#L78)
 
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_SupportsAsync_"></a>
 <a id="PuppeteerSharp_BrowserData_DefaultProvider_SupportsAsync_PuppeteerSharp_BrowserData_DownloadOptions_"></a>

@@ -20,7 +20,12 @@ namespace PuppeteerSharp.BrowserData
         /// <inheritdoc/>
         public Task<bool> SupportsAsync(DownloadOptions options) => Task.FromResult(true);
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Gets the download URL of the default source. The build ID is used as it is, so it must be an exact build ID:
+        /// aliases such as "stable" are not resolved.
+        /// </summary>
+        /// <param name="options">Download options.</param>
+        /// <returns>Download URL.</returns>
         public Task<Uri> GetDownloadUrlAsync(DownloadOptions options)
         {
             if (options == null)

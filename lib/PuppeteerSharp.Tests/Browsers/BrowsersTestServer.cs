@@ -30,6 +30,11 @@ namespace PuppeteerSharp.Tests.Browsers
 
         public string Url { get; }
 
+        /// <summary>
+        /// Serves an archive for any path, also one that doesn't end in <c>.zip</c>.
+        /// </summary>
+        public bool ServeEveryRequest { get; set; }
+
         public void Dispose() => _listener.Close();
 
         private static byte[] CreateZip(string folder)
@@ -62,7 +67,7 @@ namespace PuppeteerSharp.Tests.Browsers
                     var context = await _listener.GetContextAsync();
                     var path = context.Request.Url.AbsolutePath;
                     if (
-                        path.EndsWith(".zip", StringComparison.Ordinal)
+                        (ServeEveryRequest || path.EndsWith(".zip", StringComparison.Ordinal))
                         && !path.Contains("non-existent-build")
                     )
                     {

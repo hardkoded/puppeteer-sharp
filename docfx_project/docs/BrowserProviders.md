@@ -49,6 +49,8 @@ public sealed class SimpleMirrorProvider(string mirrorUrl) : IBrowserProvider
 <sup><a href='https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp.Tests/Browsers/Install/SimpleMirrorProvider.cs#L8-L49' title='Snippet source file'>snippet source</a> | <a href='#snippet-browser_provider_sample' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
+This is Puppeteer's sample. `GetExecutablePathAsync` must return the path that the executable has inside your archives, and the download URL must end with the archive file name (`.zip`, `.tar.bz2`, `.tar.xz`, `.dmg` or `.exe`), so adjust both to your source.
+
 Pass the provider to `BrowserFetcher`:
 
 ```cs

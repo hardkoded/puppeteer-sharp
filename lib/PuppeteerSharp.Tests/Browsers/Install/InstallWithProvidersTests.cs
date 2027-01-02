@@ -403,6 +403,23 @@ namespace PuppeteerSharp.Tests.Browsers.Install
             Assert.That(error.Message, Does.Contain("A malformed download URL was found"));
         }
 
+        // Port-only: upstream has no test for the unsupported format error of unpackArchive.
+        [Test]
+        public void ShouldRejectAnUnsupportedArchiveFormat()
+        {
+            var provider = new MockProvider(
+                getDownloadUrlResult: new Uri(_server.Url + "/chrome-linux64.zip?token=abc")
+            );
+            _server.ServeEveryRequest = true;
+
+            var error = Assert.ThrowsAsync<PuppeteerException>(() =>
+                CreateFetcher(Platform.Linux, _server.Url + "/non-existent-build", provider)
+                    .DownloadAsync("non-existent-build")
+            );
+
+            Assert.That(error.Message, Does.Contain("Unsupported archive format"));
+        }
+
         // Port-only: upstream has no test for buildArchiveFilename.
         [Test]
         public void ShouldBuildAnArchiveFilenameWithUpstreamNames() =>
