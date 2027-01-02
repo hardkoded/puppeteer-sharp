@@ -54,6 +54,7 @@ Browser, page, frame, element, network, and launch APIs.
 | [DownloadBehavior](/api/PuppeteerSharp/DownloadBehavior/) | Behavior definition for when downloading a file. |
 | [DragData](/api/PuppeteerSharp/DragData/) | Data returned by the drag methods. |
 | [DragDataItem](/api/PuppeteerSharp/DragDataItem/) | Item returned by drag methods. |
+| [ElementCoveredException](/api/PuppeteerSharp/ElementCoveredException/) | Exception thrown when ClickAsync(ClickOptions) finds that another element covers the click point, even after the element has been scrolled to the center of the viewport. |
 | [ElementHandle](/api/PuppeteerSharp/ElementHandle/) | Inherits from IJSHandle. It represents an in-page DOM element. ElementHandles can be created by QuerySelectorAsync(string) or QuerySelectorAllAsync(string). |
 | [ElementScreenshotOptions](/api/PuppeteerSharp/ElementScreenshotOptions/) | Options to be used in IElementHandle.ScreenshotAsync(), ScreenshotStreamAsync(ElementScreenshotOptions) and ScreenshotDataAsync(ElementScreenshotOptions). |
 | [EmulateIdleOverrides](/api/PuppeteerSharp/EmulateIdleOverrides/) | Options for EmulateIdleStateAsync(EmulateIdleOverrides). |
@@ -105,6 +106,7 @@ Browser, page, frame, element, network, and launch APIs.
 | [PreconnectedPeripheral](/api/PuppeteerSharp/PreconnectedPeripheral/) | A bluetooth peripheral to be simulated. |
 | [PredefinedNetworkConditions](/api/PuppeteerSharp/PredefinedNetworkConditions/) | Predefined network conditions. |
 | [ProcessException](/api/PuppeteerSharp/ProcessException/) | process exception thrown by Launcher. |
+| [ProcessTimeoutException](/api/PuppeteerSharp/ProcessTimeoutException/) | Exception thrown by Launcher when the browser does not launch within Timeout. This is upstream's TimeoutError for launch. |
 | [Puppeteer](/api/PuppeteerSharp/Puppeteer/) | Provides a method to launch a Chromium instance. |
 | [PuppeteerException](/api/PuppeteerSharp/PuppeteerException/) | Base exception used to identify any exception thrown by PuppeteerSharp. |
 | [PuppeteerHandleExtensions](/api/PuppeteerSharp/PuppeteerHandleExtensions/) | IJSHandle and IElementHandle Extensions. |

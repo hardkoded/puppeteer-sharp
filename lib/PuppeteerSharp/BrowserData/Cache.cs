@@ -161,7 +161,14 @@ namespace PuppeteerSharp.BrowserData
             if (!string.IsNullOrEmpty(storedExecutablePath))
             {
                 // The metadata contains a resolved relative path from the installation dir.
-                return Path.Combine(installationDir, storedExecutablePath);
+                // A leading separator must not replace the installation dir (upstream's path.join).
+                return Path.Combine(
+                    installationDir,
+                    storedExecutablePath.TrimStart(
+                        Path.DirectorySeparatorChar,
+                        Path.AltDirectorySeparatorChar
+                    )
+                );
             }
 
             return Path.Combine(
@@ -260,6 +267,23 @@ namespace PuppeteerSharp.BrowserData
             }
         }
 
+        internal static string RelativeExecutablePath(
+            SupportedBrowser browser,
+            Platform platform,
+            string buildId
+        ) =>
+            browser switch
+            {
+                SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
+                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
+                    platform,
+                    buildId
+                ),
+                SupportedBrowser.Chromium => Chromium.RelativeExecutablePath(platform, buildId),
+                SupportedBrowser.Firefox => Firefox.RelativeExecutablePath(platform, buildId),
+                _ => throw new NotSupportedException(),
+            };
+
         private static Dictionary<string, string> ReadStringMap(JsonElement element)
         {
             if (element.ValueKind != JsonValueKind.Object)
@@ -290,23 +314,6 @@ namespace PuppeteerSharp.BrowserData
 
             writer.WriteEndObject();
         }
-
-        private static string RelativeExecutablePath(
-            SupportedBrowser browser,
-            Platform platform,
-            string buildId
-        ) =>
-            browser switch
-            {
-                SupportedBrowser.Chrome => Chrome.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.ChromeHeadlessShell => ChromeHeadlessShell.RelativeExecutablePath(
-                    platform,
-                    buildId
-                ),
-                SupportedBrowser.Chromium => Chromium.RelativeExecutablePath(platform, buildId),
-                SupportedBrowser.Firefox => Firefox.RelativeExecutablePath(platform, buildId),
-                _ => throw new NotSupportedException(),
-            };
 
         private static (Platform Platform, string BuildId)? ParseFolderPath(DirectoryInfo directory)
         {

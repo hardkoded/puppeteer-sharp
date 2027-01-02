@@ -23,6 +23,7 @@ const groups = [
             ["Page.Request.md", "How to log network requests"],
             ["Files.md", "How to upload files"],
             ["DownloadFetcher.Download.md", "How to download an specific browser"],
+            ["BrowserProviders.md", "Custom browser providers"],
             ["AOT.md", "Using PuppeteerSharp with AOT compilation"],
         ],
     },

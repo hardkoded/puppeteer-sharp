@@ -159,6 +159,71 @@ namespace PuppeteerSharp.Helpers
         );
 
         [LoggerMessage(
+            Level = LogLevel.Debug,
+            Message = "Provider {Provider} does not support {Browser} on {Platform}"
+        )]
+        internal static partial void ProviderDoesNotSupport(
+            this ILogger logger,
+            string provider,
+            SupportedBrowser browser,
+            Platform platform
+        );
+
+        [LoggerMessage(
+            Level = LogLevel.Warning,
+            Message = "Using custom downloader: {Provider}. Puppeteer does not guarantee compatibility with non-default providers"
+        )]
+        internal static partial void UsingCustomDownloader(this ILogger logger, string provider);
+
+        [LoggerMessage(
+            Level = LogLevel.Debug,
+            Message = "Trying provider: {Provider} for {Browser} {BuildId}"
+        )]
+        internal static partial void TryingProvider(
+            this ILogger logger,
+            string provider,
+            SupportedBrowser browser,
+            string buildId
+        );
+
+        [LoggerMessage(
+            Level = LogLevel.Debug,
+            Message = "Provider {Provider} returned no URL for {Browser} {BuildId}"
+        )]
+        internal static partial void ProviderReturnedNoUrl(
+            this ILogger logger,
+            string provider,
+            SupportedBrowser browser,
+            string buildId
+        );
+
+        [LoggerMessage(
+            Level = LogLevel.Debug,
+            Message = "Successfully got URL from {Provider}: {Url}"
+        )]
+        internal static partial void GotUrlFromProvider(
+            this ILogger logger,
+            string provider,
+            Uri url
+        );
+
+        [LoggerMessage(
+            Level = LogLevel.Debug,
+            Message = "Using executable path from provider: {ExecutablePath}"
+        )]
+        internal static partial void UsingExecutablePathFromProvider(
+            this ILogger logger,
+            string executablePath
+        );
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "Provider {Provider} failed")]
+        internal static partial void ProviderFailed(
+            this ILogger logger,
+            Exception exception,
+            string provider
+        );
+
+        [LoggerMessage(
             Level = LogLevel.Warning,
             Message = "Failed to download from {Url}, falling back to dashboard URL: {FallbackUrl}"
         )]

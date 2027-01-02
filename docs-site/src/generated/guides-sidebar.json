@@ -51,6 +51,10 @@
         "slug": "docs/DownloadFetcher.Download"
       },
       {
+        "label": "Custom browser providers",
+        "slug": "docs/BrowserProviders"
+      },
+      {
         "label": "Using PuppeteerSharp with AOT compilation",
         "slug": "docs/AOT"
       }

@@ -20,6 +20,8 @@
       href: Files.md
     - name: How to download an specific browser
       href: DownloadFetcher.Download.md
+    - name: Custom browser providers
+      href: BrowserProviders.md
     - name: Using PuppeteerSharp with AOT compilation
       href: AOT.md
 - name: Locators

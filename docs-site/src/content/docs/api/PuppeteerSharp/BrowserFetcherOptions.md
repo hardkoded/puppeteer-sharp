@@ -23,7 +23,7 @@ Browser fetcher options used to construct a [BrowserFetcher](/api/PuppeteerSharp
 
 **Inheritance:** [object](https://learn.microsoft.com/dotnet/api/system.object)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L8)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L10)
 
 ## Properties
 
@@ -42,7 +42,7 @@ Browser. Defaults to Chrome.
 
 **Value:** [SupportedBrowser](/api/PuppeteerSharp/SupportedBrowser/)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L21)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L23)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_CustomFileDownload_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_CustomFileDownload"></a>
@@ -64,7 +64,7 @@ If browser downloads must trust custom certificates (for example behind a corpor
 in the system store (on Linux you can also point the SSL_CERT_FILE or SSL_CERT_DIR environment variables to it),
 or provide a delegate here that downloads the file with an [HttpClient](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient) configured with your certificates.
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L61)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L75)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_Host_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_Host"></a>
@@ -81,7 +81,7 @@ A download host to be used. Defaults to https://storage.googleapis.com.
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L36)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L38)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_Path_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_Path"></a>
@@ -98,7 +98,7 @@ A path for the downloads folder. Defaults to [root]/.local-chromium, where [root
 
 **Value:** [string](https://learn.microsoft.com/dotnet/api/system.string)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L31)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L33)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_Platform_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_Platform"></a>
@@ -115,7 +115,30 @@ Platform. Defaults to current platform.
 
 **Value:** `Platform?`
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L26)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L28)
+
+<a id="PuppeteerSharp_BrowserFetcherOptions_Providers_"></a>
+<a id="PuppeteerSharp_BrowserFetcherOptions_Providers"></a>
+
+### Providers
+
+
+```csharp
+public IEnumerable<IBrowserProvider> Providers { get; set; }
+```
+
+
+Custom providers for alternative download sources. They are tried in order, and the default provider
+is added as the final fallback (with [BaseUrl](/api/PuppeteerSharp/BrowserFetcher/#PuppeteerSharp_BrowserFetcher_BaseUrl) set, the fallback downloads
+from that URL).
+Mirrors upstream's `providers` install option.
+
+**Value:** [IEnumerable&lt;IBrowserProvider&gt;](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)
+
+Custom providers are NOT officially supported by Puppeteer. You accept full responsibility for binary
+compatibility, testing, and maintenance.
+
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L64)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_Retry_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_Retry"></a>
@@ -135,7 +158,7 @@ Mirrors upstream's `retry` install option.
 
 **Value:** [int](https://learn.microsoft.com/dotnet/api/system.int32)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L50)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L52)
 
 <a id="PuppeteerSharp_BrowserFetcherOptions_SkipChromeHeadlessShellDownload_"></a>
 <a id="PuppeteerSharp_BrowserFetcherOptions_SkipChromeHeadlessShellDownload"></a>
@@ -153,4 +176,4 @@ Mirrors upstream's `skipChromeHeadlessShellDownload` configuration.
 
 **Value:** [bool](https://learn.microsoft.com/dotnet/api/system.boolean)
 
-[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L42)
+[View source](https://github.com/hardkoded/puppeteer-sharp/blob/master/lib/PuppeteerSharp/BrowserFetcherOptions.cs#L44)
