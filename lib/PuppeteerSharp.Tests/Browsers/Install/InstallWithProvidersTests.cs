@@ -404,11 +404,16 @@ namespace PuppeteerSharp.Tests.Browsers.Install
         }
 
         // Port-only: upstream has no test for the unsupported format error of unpackArchive.
-        [Test]
-        public void ShouldRejectAnUnsupportedArchiveFormat()
+        // As upstream, only the end of the file name selects the format.
+        [TestCase("chrome-linux64.rar")]
+        [TestCase("browser.tar.bz2?token=abc")]
+        [TestCase("browser.tar.xz.sig")]
+        [TestCase("browser.tar.gz")]
+        [TestCase("chrome-linux64.ZIP")]
+        public void ShouldRejectAnUnsupportedArchiveFormat(string fileName)
         {
             var provider = new MockProvider(
-                getDownloadUrlResult: new Uri(_server.Url + "/chrome-linux64.rar")
+                getDownloadUrlResult: new Uri($"{_server.Url}/{fileName}")
             );
             _server.ServeEveryRequest = true;
 
