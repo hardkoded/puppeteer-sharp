@@ -256,6 +256,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             );
             Assert.That(exception.InnerException, Is.SameAs(error));
             Assert.That(transport.DisposeCount, Is.EqualTo(1));
+            var stopReadingCount = transport.StopReadingCount;
 
             exception = Assert.ThrowsAsync<ProcessException>(() =>
                 Puppeteer.ConnectAsync(
@@ -265,6 +266,7 @@ namespace PuppeteerSharp.Tests.LauncherTests
             );
             Assert.That(exception.InnerException, Is.SameAs(error));
             Assert.That(transport.DisposeCount, Is.EqualTo(1));
+            Assert.That(transport.StopReadingCount, Is.EqualTo(stopReadingCount));
         }
 
         [
@@ -556,9 +558,11 @@ namespace PuppeteerSharp.Tests.LauncherTests
 
             public int DisposeCount { get; private set; }
 
+            public int StopReadingCount { get; private set; }
+
             public bool IsClosed => false;
 
-            public void StopReading() { }
+            public void StopReading() => StopReadingCount++;
 
             public Task SendAsync(byte[] message) => throw error;
 

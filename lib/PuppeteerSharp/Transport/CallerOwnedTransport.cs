@@ -10,7 +10,9 @@ namespace PuppeteerSharp.Transport
     internal sealed class CallerOwnedTransport : IConnectionTransport
     {
         private readonly IConnectionTransport _transport;
+        private readonly object _ownershipLock = new();
         private volatile bool _isAdopted;
+        private bool _isDisposed;
 
         public CallerOwnedTransport(IConnectionTransport transport)
         {
@@ -41,14 +43,37 @@ namespace PuppeteerSharp.Transport
             _transport.MessageReceived -= OnMessageReceived;
             _transport.Closed -= OnClosed;
 
-            if (_isAdopted)
+            bool isAdopted;
+
+            lock (_ownershipLock)
+            {
+                _isDisposed = true;
+                isAdopted = _isAdopted;
+            }
+
+            if (isAdopted)
             {
                 _transport.Dispose();
             }
         }
 
         // The connect succeeded, so closing the connection closes the transport from now on.
-        internal void Adopt() => _isAdopted = true;
+        internal void Adopt()
+        {
+            bool isDisposed;
+
+            lock (_ownershipLock)
+            {
+                _isAdopted = true;
+                isDisposed = _isDisposed;
+            }
+
+            // The browser was disconnected before the connect returned it.
+            if (isDisposed)
+            {
+                _transport.Dispose();
+            }
+        }
 
         private void OnMessageReceived(object sender, MessageReceivedEventArgs e) =>
             MessageReceived?.Invoke(this, e);
