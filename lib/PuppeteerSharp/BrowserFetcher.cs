@@ -127,8 +127,9 @@ namespace PuppeteerSharp
                 SupportedBrowser.Firefox => await Firefox
                     .GetDefaultBuildIdAsync()
                     .ConfigureAwait(false),
-                SupportedBrowser.Chrome or SupportedBrowser.ChromeHeadlessShell =>
-                    Chrome.DefaultBuildId,
+                SupportedBrowser.Chrome
+                or SupportedBrowser.ChromeDriver
+                or SupportedBrowser.ChromeHeadlessShell => Chrome.DefaultBuildId,
                 SupportedBrowser.Chromium => await Chromium
                     .ResolveBuildIdAsync(Platform)
                     .ConfigureAwait(false),
@@ -259,21 +260,24 @@ namespace PuppeteerSharp
             string archiveName
         )
         {
-            if (archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            if (archivePath.EndsWith(".zip", StringComparison.Ordinal))
             {
                 ZipFile.ExtractToDirectory(archivePath, outputPath);
             }
-            else if (archivePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            else if (archivePath.EndsWith(".exe", StringComparison.Ordinal))
             {
                 ExecuteSetup(archivePath, outputPath);
             }
-            else if (archivePath.Contains(".tar."))
+            else if (
+                archivePath.EndsWith(".tar.bz2", StringComparison.Ordinal)
+                || archivePath.EndsWith(".tar.xz", StringComparison.Ordinal)
+            )
             {
                 await FileUtil
                     .ExtractTarAsync(archivePath, outputPath, _logger)
                     .ConfigureAwait(false);
             }
-            else if (archivePath.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase))
+            else if (archivePath.EndsWith(".dmg", StringComparison.Ordinal))
             {
                 await InstallDmgAsync(archivePath, outputPath).ConfigureAwait(false);
             }
@@ -873,6 +877,25 @@ namespace PuppeteerSharp
                         ),
                         _ => throw new PuppeteerException($"{tag} is not supported for {Browser}."),
                     };
+                case SupportedBrowser.ChromeDriver:
+                    return tag switch
+                    {
+                        BrowserTag.Latest or BrowserTag.Canary => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Canary
+                        ),
+                        BrowserTag.Beta => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Beta
+                        ),
+                        BrowserTag.Dev => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Dev
+                        ),
+                        BrowserTag.Stable => ChromeDriver.ResolveBuildIdAsync(
+                            ChromeReleaseChannel.Stable
+                        ),
+                        _ => throw new PuppeteerException(
+                            $"{tag.ToString().ToUpperInvariant()} is not available for ChromeDriver"
+                        ),
+                    };
                 case SupportedBrowser.ChromeHeadlessShell:
                     return tag switch
                     {
@@ -915,6 +938,7 @@ namespace PuppeteerSharp
             var dashboardKey = browser switch
             {
                 SupportedBrowser.Chrome => "chrome",
+                SupportedBrowser.ChromeDriver => "chromedriver",
                 SupportedBrowser.ChromeHeadlessShell => "chrome-headless-shell",
                 _ => null,
             };

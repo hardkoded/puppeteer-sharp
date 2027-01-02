@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using PuppeteerSharp.Helpers;
 
 namespace PuppeteerSharp.BrowserData
 {
@@ -20,6 +21,36 @@ namespace PuppeteerSharp.BrowserData
 
         internal static async Task<string> ResolveBuildIdAsync(ChromeReleaseChannel channel) =>
             (await GetLastKnownGoodReleaseForChannel(channel).ConfigureAwait(false)).Version;
+
+        // A channel name, a milestone ("115") or a build prefix ("115.0.5790"). Null when it is none of them.
+        internal static async Task<string> ResolveBuildIdAsync(string channel)
+        {
+            foreach (var releaseChannel in EnumHelper.GetValues<ChromeReleaseChannel>())
+            {
+                if (channel == releaseChannel.ToString().ToLowerInvariant())
+                {
+                    return await ResolveBuildIdAsync(releaseChannel).ConfigureAwait(false);
+                }
+            }
+
+            if (Regex.IsMatch(channel, @"^[0-9]+\z"))
+            {
+                // Potentially a milestone.
+                return (
+                    await GetLastKnownGoodReleaseForMilestone(channel).ConfigureAwait(false)
+                )?.Version;
+            }
+
+            if (Regex.IsMatch(channel, @"^[0-9]+\.[0-9]+\.[0-9]+\z"))
+            {
+                // Potentially a build prefix without the patch version.
+                return (
+                    await GetLastKnownGoodReleaseForBuild(channel).ConfigureAwait(false)
+                )?.Version;
+            }
+
+            return null;
+        }
 
         internal static string ResolveDownloadUrl(
             Platform platform,
@@ -316,6 +347,32 @@ namespace PuppeteerSharp.BrowserData
             }
 
             return data.Channels[channel.ToString().ToUpperInvariant()];
+        }
+
+        private static async Task<ChromeGoodVersionsResult.ChromeGoodVersionsResultVersion> GetLastKnownGoodReleaseForMilestone(
+            string milestone
+        )
+        {
+            var data = await JsonUtils
+                .GetAsync<ChromeMilestoneVersionsResult>(
+                    "https://googlechromelabs.github.io/chrome-for-testing/latest-versions-per-milestone.json"
+                )
+                .ConfigureAwait(false);
+
+            return data.Milestones.TryGetValue(milestone, out var version) ? version : null;
+        }
+
+        private static async Task<ChromeGoodVersionsResult.ChromeGoodVersionsResultVersion> GetLastKnownGoodReleaseForBuild(
+            string buildPrefix
+        )
+        {
+            var data = await JsonUtils
+                .GetAsync<ChromeBuildVersionsResult>(
+                    "https://googlechromelabs.github.io/chrome-for-testing/latest-patch-versions-per-build.json"
+                )
+                .ConfigureAwait(false);
+
+            return data.Builds.TryGetValue(buildPrefix, out var version) ? version : null;
         }
 
         private static string[] ResolveDownloadPath(Platform platform, string buildId) =>
