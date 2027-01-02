@@ -408,7 +408,7 @@ namespace PuppeteerSharp.Tests.Browsers.Install
         public void ShouldRejectAnUnsupportedArchiveFormat()
         {
             var provider = new MockProvider(
-                getDownloadUrlResult: new Uri(_server.Url + "/chrome-linux64.zip?token=abc")
+                getDownloadUrlResult: new Uri(_server.Url + "/chrome-linux64.rar")
             );
             _server.ServeEveryRequest = true;
 
